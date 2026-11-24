@@ -41,12 +41,16 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.ui.auth.AuthAction
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
-import com.zhelearn.csustplanet.ui.features.grades.GradeDetailPlaceholderScreen
+import com.zhelearn.csustplanet.ui.features.grades.GradeDetailScreen
+import com.zhelearn.csustplanet.ui.features.grades.GradeDetailUiState
+import com.zhelearn.csustplanet.ui.features.grades.GradeDetailViewModel
 import com.zhelearn.csustplanet.ui.features.grades.GradeQueryScreen
 import com.zhelearn.csustplanet.ui.features.grades.GradeQueryViewModel
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
@@ -62,7 +66,7 @@ internal data object LoginRoute : NavKey
 internal data object GradeQueryRoute : NavKey
 
 @Serializable
-internal data class GradeDetailRoute(val courseName: String) : NavKey
+internal data class GradeDetailRoute(val username: String, val grade: GradeRecord) : NavKey
 
 private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVector) {
     Overview(R.string.tab_overview, Icons.Outlined.Home),
@@ -154,15 +158,27 @@ internal fun CSUSTPlanetApp(
                             backStack.add(LoginRoute)
                         }
                     },
-                    onOpenGrade = { courseName ->
-                        if (backStack.lastOrNull() == GradeQueryRoute) {
-                            backStack.add(GradeDetailRoute(courseName))
+                    onOpenGrade = { grade ->
+                        if (username != null && backStack.lastOrNull() == GradeQueryRoute) {
+                            backStack.add(GradeDetailRoute(username, grade))
                         }
                     },
                 )
             }
             entry<GradeDetailRoute> { route ->
-                GradeDetailPlaceholderScreen(courseName = route.courseName, onBack = goBack)
+                val grade = route.grade.takeIf { authState.account?.username == route.username }
+                val detail: GradeDetailViewModel? = grade?.detailSource?.let { source ->
+                    viewModel { GradeDetailViewModel(gradeRepository, source.url) }
+                }
+                val state = detail?.uiState?.collectAsStateWithLifecycle()?.value
+                GradeDetailScreen(
+                    grade = grade,
+                    state = state ?: GradeDetailUiState(),
+                    isRestoring = authState.action == AuthAction.Restore,
+                    onBack = goBack,
+                    onRefresh = { detail?.refresh() },
+                    onErrorShown = { detail?.clearError() },
+                )
             }
         },
     )

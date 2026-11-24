@@ -79,7 +79,7 @@ internal fun GradeQueryScreen(
     onClearSelection: () -> Unit,
     onToggleSelection: (String) -> Unit,
     onSignIn: () -> Unit,
-    onOpenGrade: (String) -> Unit,
+    onOpenGrade: (GradeRecord) -> Unit,
 ) {
     val account = authState.account
     val isCurrentAccount = account != null && account.username == state.username
@@ -170,7 +170,7 @@ internal fun GradeQueryScreen(
 }
 
 @Composable
-private fun GradeLoading(modifier: Modifier) {
+internal fun GradeLoading(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
     }
@@ -197,7 +197,7 @@ private fun GradeSignInPrompt(modifier: Modifier, expired: Boolean, onSignIn: ()
 }
 
 @Composable
-private fun GradeStatus(@StringRes message: Int, modifier: Modifier, isError: Boolean) {
+internal fun GradeStatus(@StringRes message: Int, modifier: Modifier, isError: Boolean) {
     Box(modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             text = stringResource(message),
@@ -215,7 +215,7 @@ private fun GradeList(
     isSelectionMode: Boolean,
     selectedCourseIds: Set<String>,
     onToggleSelection: (String) -> Unit,
-    onOpenGrade: (String) -> Unit,
+    onOpenGrade: (GradeRecord) -> Unit,
 ) {
     LazyColumn(
         modifier = modifier,
@@ -234,7 +234,7 @@ private fun SemesterCard(
     isSelectionMode: Boolean,
     selectedCourseIds: Set<String>,
     onToggleSelection: (String) -> Unit,
-    onOpenGrade: (String) -> Unit,
+    onOpenGrade: (GradeRecord) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val expansion = stringResource(
@@ -281,7 +281,7 @@ private fun SemesterCard(
                 semester.grades.forEach { grade ->
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     GradeRow(grade, isSelectionMode, grade.courseId in selectedCourseIds) {
-                        if (isSelectionMode) onToggleSelection(grade.courseId) else onOpenGrade(grade.courseName)
+                        if (isSelectionMode) onToggleSelection(grade.courseId) else onOpenGrade(grade)
                     }
                 }
             }
@@ -390,32 +390,8 @@ private fun GradeMetric(
 }
 
 @Composable
-internal fun GradeDetailPlaceholderScreen(courseName: String, onBack: () -> Unit) {
-    Scaffold(
-        topBar = { GradeTopBar(title = stringResource(R.string.grades_detail), onBack = onBack) },
-    ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(courseName, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Text(
-                    text = stringResource(R.string.grades_detail_placeholder),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun GradeTopBar(
+internal fun GradeTopBar(
     title: String,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},

@@ -124,13 +124,7 @@ internal class GradeQueryViewModel(
                 signInChallenge = error.challenge
                 _uiState.update { it.copy(isLoading = false, requiresSignIn = true) }
             } catch (error: Exception) {
-                val message = when (error) {
-                    is EduException.SessionRequest, is SessionInitException,
-                    is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
-                    is SessionStorageException -> R.string.auth_storage_error
-                    is EduException, is SsoException -> R.string.grades_query_error
-                    else -> throw error
-                }
+                val message = error.gradeErrorMessage(R.string.grades_query_error)
                 _uiState.update { it.copy(isLoading = false, errorRes = message) }
             }
         }
@@ -141,6 +135,15 @@ internal class GradeQueryViewModel(
         loadFor(null)
         return challenge
     }
+}
+
+@StringRes
+internal fun Exception.gradeErrorMessage(@StringRes requestError: Int): Int = when (this) {
+    is EduException.SessionRequest, is SessionInitException,
+    is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
+    is SessionStorageException -> R.string.auth_storage_error
+    is EduException, is SsoException -> requestError
+    else -> throw this
 }
 
 private fun GradeQueryUiState.filteredCourseIds(): Set<String> =

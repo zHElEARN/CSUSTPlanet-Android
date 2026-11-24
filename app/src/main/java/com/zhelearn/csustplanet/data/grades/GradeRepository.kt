@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zhelearn.csustkit.CourseGradeQuery
 import com.zhelearn.csustkit.DisplayMode
 import com.zhelearn.csustkit.EduHelperInterface
+import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustkit.StudyMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import java.io.File
@@ -32,6 +33,18 @@ internal data class GradeRecord(
     val grade: Long,
     val credit: Double,
     val gradePoint: Double,
+    val detailSource: GradeDetailSource? = null,
+)
+
+@Serializable
+internal data class GradeDetailSource(
+    val url: String,
+    val totalHours: Double,
+    val studyMode: String,
+    val courseNature: String,
+    val courseCategory: String,
+    val assessmentMethod: String,
+    val examNature: String,
 )
 
 @Serializable
@@ -89,6 +102,15 @@ internal class GradeRepository(
                 grade = it.grade,
                 credit = it.credit,
                 gradePoint = it.gradePoint,
+                detailSource = GradeDetailSource(
+                    url = it.gradeDetailUrl,
+                    totalHours = it.totalHours,
+                    studyMode = it.studyMode,
+                    courseNature = it.courseNature.displayName(),
+                    courseCategory = it.courseCategory,
+                    assessmentMethod = it.assessmentMethod,
+                    examNature = it.examNature,
+                ),
             )
         }
         val saved = CachedGrades(username, grades)
@@ -101,5 +123,9 @@ internal class GradeRepository(
             }
         }
         grades
+    }
+
+    suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession {
+        edu.getGradeDetail(url)
     }
 }
