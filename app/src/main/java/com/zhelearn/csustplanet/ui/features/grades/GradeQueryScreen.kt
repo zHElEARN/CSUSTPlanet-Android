@@ -63,7 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -115,7 +115,7 @@ internal fun GradeQueryScreen(
     GradeSnackbarMessage(snackbarHost, errorRes, onErrorShown)
     GradeSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var pendingExportUsername by rememberSaveable { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         val username = pendingExportUsername
@@ -141,7 +141,7 @@ internal fun GradeQueryScreen(
                         onClick = {
                             pendingExportUsername = account?.username
                             val time = LocalDateTime.now().format(GradeExportTimestamp)
-                            exportLauncher.launch(context.getString(R.string.grades_export_file_name, time))
+                            exportLauncher.launch(resources.getString(R.string.grades_export_file_name, time))
                         },
                         enabled = hasGrades && !state.isLoading && !state.isExporting && pendingExportUsername == null,
                     ) {
