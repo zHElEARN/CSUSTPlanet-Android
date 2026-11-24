@@ -44,15 +44,17 @@
     <string name="grades_statistics_count">课程总数</string>
     <string name="grades_statistics_pending">—</string>
     <string name="grades_statistics_decimal_value">%1$.2f</string>
-    <string name="grades_statistics_credit_value">%1$.1f</string>
+    <string name="grades_one_decimal_value">%1$.1f</string>
     <string name="grades_statistics_count_value">%1$d</string>
-    <string name="grades_semester_gpa">学期 GPA %1$.2f</string>
+    <string name="grades_semester_gpa">学期GPA：%1$.2f</string>
     <string name="grades_semester_expanded">已展开</string>
     <string name="grades_semester_collapsed">已收起</string>
     <plurals name="grades_semester_courses">
         <item quantity="other">%1$d 门课程</item>
     </plurals>
-    <string name="grades_credit_and_points">学分 %1$.1f · 绩点 %2$.1f</string>
+    <string name="grades_course_group">(%1$s)</string>
+    <string name="grades_credit">学分：</string>
+    <string name="grades_points">绩点：</string>
     <string name="grades_score">%1$d 分</string>
     <string name="grades_detail">成绩详情</string>
     <string name="grades_detail_placeholder">详细成绩暂未开放</string>

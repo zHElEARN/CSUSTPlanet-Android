@@ -2,16 +2,19 @@ package com.zhelearn.csustplanet.ui.features.grades
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,8 +33,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
@@ -232,31 +234,96 @@ private fun SemesterCard(semester: SemesterGrades, onOpenGrade: (String) -> Unit
 
 @Composable
 private fun GradeRow(grade: GradeRecord, onClick: () -> Unit) {
-    val courseInfo = listOf(grade.courseAttribute, grade.groupName).filter { it.isNotBlank() }
-    ListItem(
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(grade.courseName) },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (courseInfo.isNotEmpty()) Text(courseInfo.joinToString(" · "))
-                Text(stringResource(R.string.grades_credit_and_points, grade.credit, grade.gradePoint))
-            }
-        },
-        trailingContent = {
+    val colors = gradeColors()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.grades_score, grade.grade),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+                if (grade.courseAttribute.isNotBlank()) {
+                    val accent = MaterialTheme.colorScheme.primary
+                    Text(
+                        text = grade.courseAttribute,
+                        modifier = Modifier
+                            .background(accent.copy(alpha = 0.12f), MaterialTheme.shapes.extraSmall)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        color = accent,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Text(text = grade.courseName, style = MaterialTheme.typography.titleMedium)
             }
-        },
-    )
+            if (grade.groupName.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.grades_course_group, grade.groupName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                GradeMetric(R.string.grades_credit, grade.credit)
+                GradeMetric(
+                    label = R.string.grades_points,
+                    value = grade.gradePoint,
+                    valueColor = colors.point(grade.gradePoint),
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.grades_score, grade.grade),
+                color = colors.score(grade.grade.toDouble()),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GradeMetric(
+    @StringRes label: Int,
+    value: Double,
+    valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val style = MaterialTheme.typography.bodySmall
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(label),
+            style = style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.grades_one_decimal_value, value),
+            style = style,
+            color = valueColor,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }
 
 @Composable
