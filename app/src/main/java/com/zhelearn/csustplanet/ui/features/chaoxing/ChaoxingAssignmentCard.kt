@@ -1,5 +1,8 @@
 package com.zhelearn.csustplanet.ui.features.chaoxing
 
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material3.Card
@@ -23,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,7 +35,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
+import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
+import com.zhelearn.csustplanet.ui.components.RelativeDateStyle
 import java.time.Instant
+import java.time.Period
+import java.time.ZoneId
+import kotlin.math.abs
 
 @Composable
 internal fun ChaoxingAssignmentCard(
@@ -77,7 +83,10 @@ internal fun ChaoxingAssignmentCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    AssignmentBadge(assignment.status.displayName(), scheme.onSurfaceVariant, scheme.surfaceContainerHighest)
+                    RelativeDateBadge(
+                        text = assignment.status.displayName(),
+                        style = RelativeDateStyle.Secondary,
+                    )
                 }
                 Text(
                     assignment.courseName,
@@ -117,14 +126,7 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
         )
         return
     }
-    val remaining = deadline - now.toEpochMilli()
-    val (foreground, background) = when {
-        assignment.isCompleted -> scheme.onSurfaceVariant to scheme.surfaceContainerHighest
-        remaining < DateUtils.DAY_IN_MILLIS -> scheme.onErrorContainer to scheme.errorContainer
-        remaining < 2 * DateUtils.DAY_IN_MILLIS -> scheme.onTertiaryContainer to scheme.tertiaryContainer
-        remaining < 3 * DateUtils.DAY_IN_MILLIS -> scheme.onSecondaryContainer to scheme.secondaryContainer
-        else -> scheme.onPrimaryContainer to scheme.primaryContainer
-    }
+    val style = RelativeDateStyle.assignment(deadline - now.toEpochMilli(), assignment.isCompleted)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -137,27 +139,32 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
             ),
             style = MaterialTheme.typography.bodySmall,
-            color = if (!assignment.isCompleted && remaining < DateUtils.DAY_IN_MILLIS) {
+            color = if (style == RelativeDateStyle.Overdue || style == RelativeDateStyle.Today) {
                 scheme.error
             } else {
                 scheme.onSurfaceVariant
             },
         )
-        AssignmentBadge(
-            DateUtils.getRelativeTimeSpanString(deadline, now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS).toString(),
-            foreground,
-            background,
-        )
+        RelativeDateBadge(relativeDeadline(deadline, now), style)
     }
 }
 
-@Composable
-private fun AssignmentBadge(text: String, foreground: Color, background: Color) {
-    Surface(shape = CircleShape, color = background, contentColor = foreground) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
+private fun relativeDeadline(deadlineMillis: Long, now: Instant): String {
+    val nowMillis = now.toEpochMilli()
+    val duration = abs(deadlineMillis - nowMillis)
+    if (duration < DateUtils.WEEK_IN_MILLIS) {
+        return DateUtils.getRelativeTimeSpanString(deadlineMillis, nowMillis, DateUtils.MINUTE_IN_MILLIS).toString()
     }
+
+    val zone = ZoneId.systemDefault()
+    val today = now.atZone(zone).toLocalDate()
+    val deadline = Instant.ofEpochMilli(deadlineMillis).atZone(zone).toLocalDate()
+    val period = Period.between(minOf(today, deadline), maxOf(today, deadline))
+    val (count, unit) = when {
+        period.years > 0 -> period.years.toDouble() to RelativeUnit.YEARS
+        period.months > 0 -> period.months.toDouble() to RelativeUnit.MONTHS
+        else -> (duration / DateUtils.WEEK_IN_MILLIS).toDouble() to RelativeUnit.WEEKS
+    }
+    val direction = if (deadlineMillis < nowMillis) Direction.LAST else Direction.NEXT
+    return RelativeDateTimeFormatter.getInstance().format(count, direction, unit)
 }
