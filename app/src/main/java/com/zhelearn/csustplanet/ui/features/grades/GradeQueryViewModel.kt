@@ -42,8 +42,23 @@ internal data class GradeQueryUiState(
     val results: GradeResults? = null,
     val isLoading: Boolean = false,
     val requiresSignIn: Boolean = false,
+    val searchText: String = "",
+    val isSelectionMode: Boolean = false,
+    val selectedCourseIds: Set<String> = emptySet(),
     @get:StringRes val errorRes: Int? = null,
-)
+) {
+    val filteredSemesters: List<SemesterGrades>
+        get() = results?.semesters.orEmpty().mapNotNull { semester ->
+            val grades = semester.grades.filter { it.courseName.contains(searchText, ignoreCase = true) }
+            semester.copy(grades = grades).takeIf { grades.isNotEmpty() }
+        }
+
+    val displayedStatistics: GradeStatistics?
+        get() = if (isSelectionMode) {
+            results?.semesters?.flatMap { it.grades }
+                ?.filter { it.courseId in selectedCourseIds }?.statistics()
+        } else results?.statistics
+}
 
 internal class GradeQueryViewModel(
     private val repository: GradeRepository,
@@ -75,6 +90,23 @@ internal class GradeQueryViewModel(
         query(username, readCache = false)
     }
 
+    fun setSearchText(text: String) = _uiState.update { it.copy(searchText = text) }
+
+    fun startSelection() = _uiState.update { state ->
+        state.copy(isSelectionMode = true, selectedCourseIds = state.filteredCourseIds())
+    }
+
+    fun cancelSelection() = _uiState.update { it.copy(isSelectionMode = false, selectedCourseIds = emptySet()) }
+
+    fun selectAll() = _uiState.update { it.copy(selectedCourseIds = it.filteredCourseIds()) }
+
+    fun clearSelection() = _uiState.update { it.copy(selectedCourseIds = emptySet()) }
+
+    fun toggleSelection(courseId: String) = _uiState.update { state ->
+        val selected = state.selectedCourseIds
+        state.copy(selectedCourseIds = if (courseId in selected) selected - courseId else selected + courseId)
+    }
+
     private fun query(username: String, readCache: Boolean) {
         _uiState.update { it.copy(isLoading = true, errorRes = null) }
         queryJob = viewModelScope.launch {
@@ -85,7 +117,9 @@ internal class GradeQueryViewModel(
                     }
                 }
                 val results = repository.refreshGrades(username).toResults()
-                _uiState.update { it.copy(results = results, isLoading = false) }
+                _uiState.update {
+                    it.copy(results = results, isLoading = false, isSelectionMode = false, selectedCourseIds = emptySet())
+                }
             } catch (error: EducationSignInRequired) {
                 signInChallenge = error.challenge
                 _uiState.update { it.copy(isLoading = false, requiresSignIn = true) }
@@ -109,20 +143,27 @@ internal class GradeQueryViewModel(
     }
 }
 
+private fun GradeQueryUiState.filteredCourseIds(): Set<String> =
+    filteredSemesters.flatMap { it.grades }.mapTo(mutableSetOf()) { it.courseId }
+
 private fun List<GradeRecord>.toResults(): GradeResults {
+    val statistics = statistics()
+    val semesters = groupBy { it.semester }.toSortedMap(reverseOrder()).map { (semester, grades) ->
+        val credits = grades.sumOf { it.credit }
+        SemesterGrades(semester, grades, gpa = grades.weightedAverage(credits) { it.gradePoint })
+    }
+    return GradeResults(statistics, semesters)
+}
+
+private fun List<GradeRecord>.statistics(): GradeStatistics {
     val totalCredits = sumOf { it.credit }
-    val statistics = GradeStatistics(
+    return GradeStatistics(
         gpa = weightedAverage(totalCredits) { it.gradePoint },
         averageGrade = if (isEmpty()) 0.0 else sumOf { it.grade }.toDouble() / size,
         weightedAverageGrade = weightedAverage(totalCredits) { it.grade.toDouble() },
         totalCredits = totalCredits,
         totalCourses = size,
     )
-    val semesters = groupBy { it.semester }.toSortedMap(reverseOrder()).map { (semester, grades) ->
-        val credits = grades.sumOf { it.credit }
-        SemesterGrades(semester, grades, gpa = grades.weightedAverage(credits) { it.gradePoint })
-    }
-    return GradeResults(statistics, semesters)
 }
 
 private inline fun List<GradeRecord>.weightedAverage(

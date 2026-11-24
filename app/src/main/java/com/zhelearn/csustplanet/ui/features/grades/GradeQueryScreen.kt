@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,8 +38,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +72,12 @@ internal fun GradeQueryScreen(
     authState: AuthUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onSearchTextChange: (String) -> Unit,
+    onStartSelection: () -> Unit,
+    onCancelSelection: () -> Unit,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onToggleSelection: (String) -> Unit,
     onSignIn: () -> Unit,
     onOpenGrade: (String) -> Unit,
 ) {
@@ -76,15 +88,27 @@ internal fun GradeQueryScreen(
     val errorRes = state.errorRes.takeIf { isCurrentAccount }
     Scaffold(
         topBar = {
-            GradeTopBar(title = stringResource(R.string.feature_grades), onBack = onBack) {
-                IconButton(
-                    onClick = onRefresh,
-                    enabled = isCurrentAccount && !requiresSignIn && !state.isLoading,
-                ) {
-                    if (results != null && state.isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
+            GradeTopBar(
+                title = stringResource(R.string.feature_grades),
+                onBack = onBack,
+            ) {
+                if (state.isSelectionMode) {
+                    TextButton(onClick = onCancelSelection) { Text(stringResource(R.string.auth_cancel)) }
+                    TextButton(onClick = onSelectAll) { Text(stringResource(R.string.grades_select_all)) }
+                    TextButton(onClick = onClearSelection) { Text(stringResource(R.string.grades_select_none)) }
+                } else {
+                    IconButton(onClick = onStartSelection, enabled = results != null && !state.isLoading) {
+                        Icon(Icons.Outlined.Checklist, contentDescription = stringResource(R.string.grades_select))
+                    }
+                    IconButton(
+                        onClick = onRefresh,
+                        enabled = isCurrentAccount && !requiresSignIn && !state.isLoading,
+                    ) {
+                        if (results != null && state.isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
+                        }
                     }
                 }
             }
@@ -95,7 +119,22 @@ internal fun GradeQueryScreen(
             account == null && authState.action != null -> GradeLoading(contentModifier)
             account == null -> GradeSignInPrompt(contentModifier, expired = false, onSignIn = onSignIn)
             else -> Column(contentModifier) {
-                GradeStatisticsPanel(results?.statistics)
+                OutlinedTextField(
+                    value = state.searchText,
+                    onValueChange = onSearchTextChange,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    placeholder = { Text(stringResource(R.string.grades_search)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (state.searchText.isNotEmpty()) {
+                            IconButton(onClick = { onSearchTextChange("") }) {
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.grades_search_clear))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                )
+                GradeStatisticsPanel(state.displayedStatistics.takeIf { isCurrentAccount })
                 val bodyModifier = Modifier.weight(1f).fillMaxWidth()
                 if (requiresSignIn) {
                     GradeSignInPrompt(
@@ -109,7 +148,14 @@ internal fun GradeQueryScreen(
                         if (errorRes != null) {
                             GradeStatus(errorRes, Modifier.fillMaxWidth(), isError = true)
                         }
-                        GradeList(results.semesters, bodyModifier, onOpenGrade)
+                        if (state.filteredSemesters.isEmpty()) {
+                            GradeStatus(R.string.grades_search_empty, bodyModifier, isError = false)
+                        } else {
+                            GradeList(
+                                state.filteredSemesters, bodyModifier, state.isSelectionMode,
+                                state.selectedCourseIds, onToggleSelection, onOpenGrade,
+                            )
+                        }
                     }
                     !isCurrentAccount || (results == null && state.isLoading) -> GradeLoading(bodyModifier)
                     !requiresSignIn || results != null -> GradeStatus(
@@ -166,6 +212,9 @@ private fun GradeStatus(@StringRes message: Int, modifier: Modifier, isError: Bo
 private fun GradeList(
     semesters: List<SemesterGrades>,
     modifier: Modifier,
+    isSelectionMode: Boolean,
+    selectedCourseIds: Set<String>,
+    onToggleSelection: (String) -> Unit,
     onOpenGrade: (String) -> Unit,
 ) {
     LazyColumn(
@@ -174,13 +223,19 @@ private fun GradeList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(semesters, key = { it.semester }) { semester ->
-            SemesterCard(semester, onOpenGrade)
+            SemesterCard(semester, isSelectionMode, selectedCourseIds, onToggleSelection, onOpenGrade)
         }
     }
 }
 
 @Composable
-private fun SemesterCard(semester: SemesterGrades, onOpenGrade: (String) -> Unit) {
+private fun SemesterCard(
+    semester: SemesterGrades,
+    isSelectionMode: Boolean,
+    selectedCourseIds: Set<String>,
+    onToggleSelection: (String) -> Unit,
+    onOpenGrade: (String) -> Unit,
+) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val expansion = stringResource(
         if (expanded) R.string.grades_semester_expanded else R.string.grades_semester_collapsed,
@@ -225,7 +280,9 @@ private fun SemesterCard(semester: SemesterGrades, onOpenGrade: (String) -> Unit
             Column {
                 semester.grades.forEach { grade ->
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    GradeRow(grade, onClick = { onOpenGrade(grade.courseName) })
+                    GradeRow(grade, isSelectionMode, grade.courseId in selectedCourseIds) {
+                        if (isSelectionMode) onToggleSelection(grade.courseId) else onOpenGrade(grade.courseName)
+                    }
                 }
             }
         }
@@ -233,14 +290,20 @@ private fun SemesterCard(semester: SemesterGrades, onOpenGrade: (String) -> Unit
 }
 
 @Composable
-private fun GradeRow(grade: GradeRecord, onClick: () -> Unit) {
+private fun GradeRow(grade: GradeRecord, isSelectionMode: Boolean, selected: Boolean, onClick: () -> Unit) {
     val colors = gradeColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (isSelectionMode) Modifier.toggleable(selected, role = Role.Checkbox) { onClick() }
+                else Modifier.clickable(role = Role.Button, onClick = onClick))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .background(
+                color = if (isSelectionMode && selected) Color.Gray.copy(alpha = 0.2f) else Color.Transparent,
+                shape = MaterialTheme.shapes.small,
+            )
             .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -295,7 +358,7 @@ private fun GradeRow(grade: GradeRecord, onClick: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
-            Icon(
+            if (!isSelectionMode) Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

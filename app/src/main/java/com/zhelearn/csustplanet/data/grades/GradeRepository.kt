@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 internal data class GradeRecord(
     val semester: String,
+    val courseId: String,
     val courseName: String,
     val courseAttribute: String,
     val groupName: String,
@@ -81,6 +82,7 @@ internal class GradeRepository(
         ).map {
             GradeRecord(
                 semester = it.semester,
+                courseId = it.courseId,
                 courseName = it.courseName,
                 courseAttribute = it.courseAttribute,
                 groupName = it.groupName,

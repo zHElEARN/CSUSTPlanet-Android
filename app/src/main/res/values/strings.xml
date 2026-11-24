@@ -33,6 +33,12 @@
 
     <string name="grades_refresh">刷新成绩</string>
     <string name="grades_empty">暂无成绩记录</string>
+    <string name="grades_search">搜索课程</string>
+    <string name="grades_search_clear">清除搜索</string>
+    <string name="grades_search_empty">没有找到匹配的课程</string>
+    <string name="grades_select">选择课程</string>
+    <string name="grades_select_all">全选</string>
+    <string name="grades_select_none">全不选</string>
     <string name="grades_sign_in_required">登录统一身份认证后可查询成绩</string>
     <string name="grades_session_expired">登录已过期，请重新登录后查询成绩</string>
     <string name="grades_query_error">无法获取教务成绩，请刷新重试</string>

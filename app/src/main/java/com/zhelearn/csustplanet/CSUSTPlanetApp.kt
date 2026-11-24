@@ -140,6 +140,12 @@ internal fun CSUSTPlanetApp(
                     authState = authState,
                     onBack = goBack,
                     onRefresh = grades::refresh,
+                    onSearchTextChange = grades::setSearchText,
+                    onStartSelection = grades::startSelection,
+                    onCancelSelection = grades::cancelSelection,
+                    onSelectAll = grades::selectAll,
+                    onClearSelection = grades::clearSelection,
+                    onToggleSelection = grades::toggleSelection,
                     onSignIn = {
                         if (backStack.lastOrNull() == GradeQueryRoute) {
                             if (gradeState.requiresSignIn) {
