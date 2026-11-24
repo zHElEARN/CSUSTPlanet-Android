@@ -32,9 +32,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.ui.auth.AuthUiState
+import com.zhelearn.csustplanet.ui.auth.AuthViewModel
+import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data object MainRoute : NavKey
+
+@Serializable
+internal data object LoginRoute : NavKey
 
 private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVector) {
     Overview(R.string.tab_overview, Icons.Outlined.Home),
@@ -44,8 +59,64 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 internal fun CSUSTPlanetApp(
+    authViewModel: AuthViewModel,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    themeSaveFailed: Boolean,
+    onThemeSaveErrorShown: () -> Unit,
+) {
+    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val backStack = rememberNavBackStack(MainRoute)
+    val closeLogin = {
+        if (backStack.lastOrNull() == LoginRoute) backStack.removeAt(backStack.lastIndex)
+        Unit
+    }
+
+    LaunchedEffect(authState.account, backStack.lastOrNull()) {
+        if (authState.account != null) closeLogin()
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize(),
+        onBack = closeLogin,
+        entryProvider = entryProvider {
+            entry<MainRoute> {
+                MainScreen(
+                    authState = authState,
+                    onOpenLogin = {
+                        if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
+                    },
+                    onRestoreSession = authViewModel::restore,
+                    onSignOut = authViewModel::signOut,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    themeSaveFailed = themeSaveFailed,
+                    onThemeSaveErrorShown = onThemeSaveErrorShown,
+                )
+            }
+            entry<LoginRoute> {
+                LoginScreen(
+                    state = authState,
+                    onBack = closeLogin,
+                    onSignIn = authViewModel::signIn,
+                    onSubmitCaptcha = authViewModel::submitCaptcha,
+                    onRefreshCaptcha = authViewModel::refreshCaptcha,
+                    onUseAnotherAccount = authViewModel::resetLogin,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun MainScreen(
+    authState: AuthUiState,
+    onOpenLogin: () -> Unit,
+    onRestoreSession: () -> Unit,
+    onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
@@ -91,6 +162,10 @@ internal fun CSUSTPlanetApp(
             when (selectedTab) {
                 AppTab.Features -> FeaturesScreen(pageModifier)
                 AppTab.Profile -> ProfileScreen(
+                    authState = authState,
+                    onOpenLogin = onOpenLogin,
+                    onRestoreSession = onRestoreSession,
+                    onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     modifier = pageModifier,

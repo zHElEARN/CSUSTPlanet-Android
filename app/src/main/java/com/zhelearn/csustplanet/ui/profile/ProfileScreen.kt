@@ -23,7 +23,8 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -31,6 +32,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.ui.auth.AuthAction
+import com.zhelearn.csustplanet.ui.auth.AuthUiState
 
 private data class ProfileOption(
     @get:StringRes val titleRes: Int,
@@ -69,6 +73,10 @@ private val supportOptions = listOf(
 
 @Composable
 internal fun ProfileScreen(
+    authState: AuthUiState,
+    onOpenLogin: () -> Unit,
+    onRestoreSession: () -> Unit,
+    onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
@@ -92,7 +100,7 @@ internal fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = R.string.profile_account) {
-            AccountCard()
+            AccountCard(authState, onOpenLogin, onRestoreSession, onSignOut)
         }
         item(key = R.string.profile_settings) {
             ProfileSection(R.string.profile_settings, settingsOptions) { option ->
@@ -114,7 +122,47 @@ internal fun ProfileScreen(
 }
 
 @Composable
-private fun AccountCard() {
+private fun AccountCard(
+    state: AuthUiState,
+    onOpenLogin: () -> Unit,
+    onRestoreSession: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    val account = state.account
+    val restoreFailed = state.failure?.action == AuthAction.Restore
+    val canRetryRestore = restoreFailed && state.failure?.messageRes != R.string.auth_credentials_rejected
+    val summaryRes = when {
+        state.action == AuthAction.Restore -> R.string.auth_restoring
+        state.action == AuthAction.SignOut -> R.string.auth_signing_out
+        state.action != null -> R.string.auth_signing_in
+        state.captcha != null -> R.string.auth_captcha_required
+        canRetryRestore -> R.string.auth_restore_unverified
+        account == null -> R.string.profile_signed_out
+        else -> null
+    }
+
+    if (confirmSignOut && account != null) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text(stringResource(R.string.auth_sign_out)) },
+            text = { Text(stringResource(R.string.auth_sign_out_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    onSignOut()
+                }) {
+                    Text(stringResource(R.string.auth_sign_out))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSignOut = false }) {
+                    Text(stringResource(R.string.auth_cancel))
+                }
+            },
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -141,25 +189,41 @@ private fun AccountCard() {
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stringResource(R.string.profile_account),
+                        text = account?.name?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.profile_account),
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    Text(
-                        text = stringResource(R.string.profile_signed_out),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    if (account != null) {
+                        Text(account.username, style = MaterialTheme.typography.bodyMedium)
+                        if (account.department.isNotBlank()) {
+                            Text(account.department, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    if (summaryRes != null) {
+                        Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
-            Surface(
-                shape = ButtonDefaults.shape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_sign_in),
-                    modifier = Modifier.padding(ButtonDefaults.ContentPadding),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+
+            if (state.failure != null && (restoreFailed || state.failure.action == AuthAction.SignOut)) {
+                Text(stringResource(state.failure.messageRes), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (state.action == null) {
+                val buttonRes = when {
+                    account != null -> R.string.auth_sign_out
+                    state.captcha != null -> R.string.auth_continue_sign_in
+                    else -> R.string.profile_sign_in
+                }
+                FilledTonalButton(
+                    onClick = { if (account != null) confirmSignOut = true else onOpenLogin() },
+                ) {
+                    Text(stringResource(buttonRes))
+                }
+                if (canRetryRestore) {
+                    TextButton(onClick = onRestoreSession) {
+                        Text(stringResource(R.string.auth_retry_restore))
+                    }
+                }
             }
         }
     }
