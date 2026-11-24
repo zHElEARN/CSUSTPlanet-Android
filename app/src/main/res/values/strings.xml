@@ -32,6 +32,7 @@
     <string name="feature_ncre">计算机等级查询</string>
 
     <string name="grades_refresh">刷新成绩</string>
+    <string name="grades_more_actions">更多操作</string>
     <string name="grades_export">导出CSV</string>
     <string name="grades_export_file_name">成绩导出-%1$s.csv</string>
     <string name="grades_export_success">已保存成绩CSV</string>

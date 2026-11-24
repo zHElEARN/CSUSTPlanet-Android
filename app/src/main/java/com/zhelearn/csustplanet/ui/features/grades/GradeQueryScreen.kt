@@ -31,11 +31,14 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -134,25 +137,22 @@ internal fun GradeQueryScreen(
                     TextButton(onClick = onSelectAll) { Text(stringResource(R.string.grades_select_all)) }
                     TextButton(onClick = onClearSelection) { Text(stringResource(R.string.grades_select_none)) }
                 } else {
-                    IconButton(onClick = onStartSelection, enabled = results != null && !state.isLoading) {
-                        Icon(Icons.Outlined.Checklist, contentDescription = stringResource(R.string.grades_select))
-                    }
-                    IconButton(
-                        onClick = {
-                            pendingExportUsername = account?.username
-                            val time = LocalDateTime.now().format(GradeExportTimestamp)
-                            exportLauncher.launch(resources.getString(R.string.grades_export_file_name, time))
-                        },
-                        enabled = hasGrades && !state.isLoading && !state.isExporting && pendingExportUsername == null,
-                    ) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.grades_export))
-                    }
                     IconButton(
                         onClick = onRefresh,
                         enabled = canRefresh && !state.isLoading,
                     ) {
                         Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
                     }
+                    GradeQueryActionsMenu(
+                        canSelect = results != null && !state.isLoading,
+                        canExport = hasGrades && !state.isLoading && !state.isExporting && pendingExportUsername == null,
+                        onSelect = onStartSelection,
+                        onExport = {
+                            pendingExportUsername = account?.username
+                            val time = LocalDateTime.now().format(GradeExportTimestamp)
+                            exportLauncher.launch(resources.getString(R.string.grades_export_file_name, time))
+                        },
+                    )
                 }
             }
         },
@@ -213,6 +213,41 @@ internal fun GradeQueryScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GradeQueryActionsMenu(
+    canSelect: Boolean,
+    canExport: Boolean,
+    onSelect: () -> Unit,
+    onExport: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.grades_more_actions))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.grades_select)) },
+                leadingIcon = { Icon(Icons.Outlined.Checklist, contentDescription = null) },
+                enabled = canSelect,
+                onClick = {
+                    expanded = false
+                    onSelect()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.grades_export)) },
+                leadingIcon = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
+                enabled = canExport,
+                onClick = {
+                    expanded = false
+                    onExport()
+                },
+            )
         }
     }
 }
