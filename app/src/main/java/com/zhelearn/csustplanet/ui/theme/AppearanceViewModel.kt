@@ -6,27 +6,36 @@ import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class AppearanceViewModel(
     private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
-    val themeMode: StateFlow<ThemeMode?> =
-        preferences.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _themeMode = MutableStateFlow<ThemeMode?>(null)
+    val themeMode = _themeMode.asStateFlow()
 
     private val _saveFailed = MutableStateFlow(false)
     val saveFailed = _saveFailed.asStateFlow()
+    private val writeMutex = Mutex()
+
+    init {
+        viewModelScope.launch {
+            _themeMode.value = preferences.readThemeMode()
+        }
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            try {
-                preferences.setThemeMode(mode)
-            } catch (_: IOException) {
-                _saveFailed.value = true
+            writeMutex.withLock {
+                try {
+                    preferences.setThemeMode(mode)
+                    _themeMode.value = mode
+                } catch (_: IOException) {
+                    _saveFailed.value = true
+                }
             }
         }
     }

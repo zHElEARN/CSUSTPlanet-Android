@@ -13,11 +13,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal class CaptchaChallenge(
     val credentials: AccountCredentials,
-    val form: SsoLoginForm,
     val image: ByteArray,
 )
 
-internal data class SignedInAccount(val username: String, val name: String, val department: String)
+internal data class SignedInAccount(
+    val username: String,
+    val name: String,
+    val department: String,
+    val avatarUrl: String,
+)
 
 internal sealed interface LoginResult {
     data object NoSavedSession : LoginResult
@@ -60,14 +64,12 @@ internal class AuthRepository(
 
     suspend fun submitCaptcha(challenge: CaptchaChallenge, answer: String): LoginResult.SignedIn =
         withContext(Dispatchers.IO) {
-            completeSignIn(challenge.credentials, challenge.form, answer)
+            completeSignIn(challenge.credentials, sso.getLoginForm(), answer)
         }
 
     suspend fun refreshCaptcha(challenge: CaptchaChallenge): CaptchaChallenge =
         withContext(Dispatchers.IO) {
-            session.clearCookies()
-            val form = sso.getLoginForm()
-            CaptchaChallenge(challenge.credentials, form, sso.getCaptcha())
+            CaptchaChallenge(challenge.credentials, sso.getCaptcha())
         }
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
@@ -85,7 +87,7 @@ internal class AuthRepository(
         session.clearCookies()
         val form = sso.getLoginForm()
         return if (sso.checkNeedCaptcha(credentials.username)) {
-            LoginResult.RequiresCaptcha(CaptchaChallenge(credentials, form, sso.getCaptcha()))
+            LoginResult.RequiresCaptcha(CaptchaChallenge(credentials, sso.getCaptcha()))
         } else {
             completeSignIn(credentials, form, null)
         }
@@ -96,9 +98,9 @@ internal class AuthRepository(
         form: SsoLoginForm,
         answer: String?,
     ): LoginResult.SignedIn {
+        sso.login(form, credentials.username, credentials.password, answer)
         var finished = false
         try {
-            sso.login(form, credentials.username, credentials.password, answer)
             val result = sso.getProfile().toLoginResult()
             store.write(SavedSession(credentials, exportCookies()))
             finished = true
@@ -119,5 +121,12 @@ internal class AuthRepository(
         .map { SavedCookie(it.origin, it.setCookie) }
 
     private fun SsoProfile.toLoginResult(): LoginResult.SignedIn =
-        LoginResult.SignedIn(SignedInAccount(userAccount, userName, deptName))
+        LoginResult.SignedIn(
+            SignedInAccount(
+                username = userAccount,
+                name = userName,
+                department = deptName,
+                avatarUrl = avatarUrl(),
+            ),
+        )
 }

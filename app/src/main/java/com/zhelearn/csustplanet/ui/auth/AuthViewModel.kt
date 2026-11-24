@@ -21,7 +21,7 @@ internal enum class AuthAction { Restore, SignIn, RefreshCaptcha, SignOut }
 
 internal data class AuthFailure(val action: AuthAction, @get:StringRes val messageRes: Int)
 
-internal class CaptchaPrompt(val username: String, val image: ByteArray?)
+internal class CaptchaPrompt(val username: String, val image: ByteArray)
 
 internal data class AuthUiState(
     val account: SignedInAccount? = null,
@@ -48,31 +48,24 @@ internal class AuthViewModel(private val repository: AuthRepository) : ViewModel
     }
 
     fun signIn(username: String, password: String) {
-        if (_uiState.value.account != null || username.isBlank() || password.isEmpty()) return
+        if (_uiState.value.account != null || username.isEmpty() || password.isEmpty()) return
         perform(AuthAction.SignIn) {
             clearChallenge()
-            applyResult(repository.signIn(AccountCredentials(username.trim(), password)))
+            applyResult(repository.signIn(AccountCredentials(username, password)))
         }
     }
 
     fun submitCaptcha(answer: String) {
         val challenge = pendingChallenge ?: return
-        if (answer.isBlank() || _uiState.value.captcha?.image == null) return
+        if (answer.isEmpty()) return
         perform(AuthAction.SignIn) {
-            try {
-                applyResult(repository.submitCaptcha(challenge, answer.trim()))
-            } finally {
-                if (pendingChallenge === challenge) {
-                    _uiState.update { it.copy(captcha = CaptchaPrompt(challenge.credentials.username, null)) }
-                }
-            }
+            applyResult(repository.submitCaptcha(challenge, answer))
         }
     }
 
     fun refreshCaptcha() {
         val challenge = pendingChallenge ?: return
         perform(AuthAction.RefreshCaptcha) {
-            _uiState.update { it.copy(captcha = CaptchaPrompt(challenge.credentials.username, null)) }
             showChallenge(repository.refreshCaptcha(challenge))
         }
     }

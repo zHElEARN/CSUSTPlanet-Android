@@ -5,10 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.first
 
 internal enum class ThemeMode(val preferenceValue: String) {
     System("system"),
@@ -22,17 +19,14 @@ private val themeModeKey = stringPreferencesKey("theme_mode")
 internal class UserPreferencesRepository(context: Context) {
     private val dataStore = context.applicationContext.userPreferencesDataStore
 
-    val themeMode: Flow<ThemeMode> = dataStore.data
-        .map { preferences ->
-            val value = preferences[themeModeKey]
-            ThemeMode.entries.firstOrNull { it.preferenceValue == value } ?: ThemeMode.System
+    suspend fun readThemeMode(): ThemeMode {
+        val value = try {
+            dataStore.data.first()[themeModeKey]
+        } catch (_: IOException) {
+            null
         }
-        .retryWhen { cause, attempt ->
-            if (cause !is IOException) return@retryWhen false
-            if (attempt == 0L) emit(ThemeMode.System)
-            delay(1_000)
-            true
-        }
+        return ThemeMode.entries.firstOrNull { it.preferenceValue == value } ?: ThemeMode.System
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences ->

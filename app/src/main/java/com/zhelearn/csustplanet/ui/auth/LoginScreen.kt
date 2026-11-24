@@ -74,9 +74,9 @@ internal fun LoginScreen(
     }
     val canEdit = state.action == null && state.account == null
     val canSubmit = canEdit && if (captcha != null) {
-        captchaBitmap != null && answer.isNotBlank()
+        captchaBitmap != null && answer.isNotEmpty()
     } else {
-        username.isNotBlank() && password.isNotEmpty()
+        username.isNotEmpty() && password.isNotEmpty()
     }
     val focusManager = LocalFocusManager.current
     val submit = {
