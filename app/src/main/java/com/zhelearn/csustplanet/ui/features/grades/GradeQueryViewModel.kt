@@ -1,5 +1,6 @@
 package com.zhelearn.csustplanet.ui.features.grades
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,7 @@ import com.zhelearn.csustplanet.data.auth.EducationSignInRequired
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +48,8 @@ internal data class GradeQueryUiState(
     val isSelectionMode: Boolean = false,
     val selectedCourseIds: Set<String> = emptySet(),
     @get:StringRes val errorRes: Int? = null,
+    val isExporting: Boolean = false,
+    @get:StringRes val exportMessageRes: Int? = null,
 ) {
     val filteredSemesters: List<SemesterGrades>
         get() = results?.semesters.orEmpty().mapNotNull { semester ->
@@ -79,7 +83,14 @@ internal class GradeQueryViewModel(
         queryJob?.cancel()
         signInChallenge = null
         val cached = username?.let(repository::peekCachedGrades)?.toResults()
-        _uiState.value = GradeQueryUiState(username = username, results = cached)
+        _uiState.update {
+            GradeQueryUiState(
+                username = username,
+                results = cached,
+                isExporting = it.isExporting,
+                exportMessageRes = it.exportMessageRes,
+            )
+        }
         if (username != null) query(username, readCache = cached == null)
     }
 
@@ -89,6 +100,27 @@ internal class GradeQueryViewModel(
         if (state.isLoading || state.requiresSignIn) return
         query(username, readCache = false)
     }
+
+    fun exportGrades(username: String, destination: Uri) {
+        if (_uiState.value.isExporting) return
+        _uiState.update { it.copy(isExporting = true, exportMessageRes = null) }
+        viewModelScope.launch {
+            val message = try {
+                if (repository.exportGrades(username, destination)) {
+                    R.string.grades_export_success
+                } else {
+                    R.string.grades_export_empty
+                }
+            } catch (_: IOException) {
+                R.string.grades_export_error
+            } catch (_: SecurityException) {
+                R.string.grades_export_error
+            }
+            _uiState.update { it.copy(isExporting = false, exportMessageRes = message) }
+        }
+    }
+
+    fun clearExportMessage() = _uiState.update { it.copy(exportMessageRes = null) }
 
     fun setSearchText(text: String) = _uiState.update { it.copy(searchText = text) }
 

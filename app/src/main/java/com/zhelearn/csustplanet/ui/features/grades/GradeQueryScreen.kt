@@ -1,10 +1,12 @@
 package com.zhelearn.csustplanet.ui.features.grades
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +22,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
@@ -40,17 +44,25 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,13 +77,21 @@ import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+private val GradeExportTimestamp = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm", Locale.ROOT)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeQueryScreen(
     state: GradeQueryUiState,
     authState: AuthUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onExport: (String, Uri) -> Unit,
+    onExportMessageShown: () -> Unit,
     onSearchTextChange: (String) -> Unit,
     onStartSelection: () -> Unit,
     onCancelSelection: () -> Unit,
@@ -86,6 +106,26 @@ internal fun GradeQueryScreen(
     val results = state.results.takeIf { isCurrentAccount }
     val requiresSignIn = isCurrentAccount && state.requiresSignIn
     val errorRes = state.errorRes.takeIf { isCurrentAccount }
+    val canRefresh = isCurrentAccount && !requiresSignIn
+    val hasGrades = !results?.semesters.isNullOrEmpty()
+    val pullState = rememberPullToRefreshState()
+    val snackbarHost = remember { SnackbarHostState() }
+    val exportMessage = state.exportMessageRes?.let { stringResource(it) }
+    LaunchedEffect(exportMessage) {
+        if (exportMessage != null) {
+            snackbarHost.showSnackbar(exportMessage)
+            onExportMessageShown()
+        }
+    }
+
+    val context = LocalContext.current
+    var pendingExportUsername by rememberSaveable { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val username = pendingExportUsername
+        pendingExportUsername = null
+        if (uri != null && username != null) onExport(username, uri)
+    }
+
     Scaffold(
         topBar = {
             GradeTopBar(
@@ -101,18 +141,25 @@ internal fun GradeQueryScreen(
                         Icon(Icons.Outlined.Checklist, contentDescription = stringResource(R.string.grades_select))
                     }
                     IconButton(
-                        onClick = onRefresh,
-                        enabled = isCurrentAccount && !requiresSignIn && !state.isLoading,
+                        onClick = {
+                            pendingExportUsername = account?.username
+                            val time = LocalDateTime.now().format(GradeExportTimestamp)
+                            exportLauncher.launch(context.getString(R.string.grades_export_file_name, time))
+                        },
+                        enabled = hasGrades && !state.isLoading && !state.isExporting && pendingExportUsername == null,
                     ) {
-                        if (results != null && state.isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
-                        }
+                        Icon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.grades_export))
+                    }
+                    IconButton(
+                        onClick = onRefresh,
+                        enabled = canRefresh && !state.isLoading,
+                    ) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
                     }
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when {
@@ -136,33 +183,41 @@ internal fun GradeQueryScreen(
                 )
                 GradeStatisticsPanel(state.displayedStatistics.takeIf { isCurrentAccount })
                 val bodyModifier = Modifier.weight(1f).fillMaxWidth()
-                if (requiresSignIn) {
-                    GradeSignInPrompt(
-                        modifier = if (results == null) bodyModifier else Modifier.fillMaxWidth(),
-                        expired = true,
-                        onSignIn = onSignIn,
-                    )
-                }
                 when {
-                    results != null && results.semesters.isNotEmpty() -> {
-                        if (errorRes != null) {
+                    !isCurrentAccount || (results == null && state.isLoading) -> GradeLoading(bodyModifier)
+                    results == null && requiresSignIn -> GradeSignInPrompt(bodyModifier, expired = true, onSignIn = onSignIn)
+                    else -> {
+                        if (requiresSignIn) {
+                            GradeSignInPrompt(Modifier.fillMaxWidth(), expired = true, onSignIn = onSignIn)
+                        }
+                        if (hasGrades && errorRes != null) {
                             GradeStatus(errorRes, Modifier.fillMaxWidth(), isError = true)
                         }
-                        if (state.filteredSemesters.isEmpty()) {
-                            GradeStatus(R.string.grades_search_empty, bodyModifier, isError = false)
-                        } else {
+                        Box(
+                            modifier = bodyModifier.pullToRefresh(
+                                isRefreshing = state.isLoading,
+                                state = pullState,
+                                enabled = canRefresh,
+                                onRefresh = onRefresh,
+                            ),
+                        ) {
                             GradeList(
-                                state.filteredSemesters, bodyModifier, state.isSelectionMode,
-                                state.selectedCourseIds, onToggleSelection, onOpenGrade,
+                                semesters = state.filteredSemesters,
+                                modifier = Modifier.fillMaxSize(),
+                                isSelectionMode = state.isSelectionMode,
+                                selectedCourseIds = state.selectedCourseIds,
+                                emptyMessage = if (hasGrades) R.string.grades_search_empty else errorRes ?: R.string.grades_empty,
+                                emptyIsError = !hasGrades && errorRes != null,
+                                onToggleSelection = onToggleSelection,
+                                onOpenGrade = onOpenGrade,
+                            )
+                            PullToRefreshDefaults.Indicator(
+                                state = pullState,
+                                isRefreshing = state.isLoading,
+                                modifier = Modifier.align(Alignment.TopCenter),
                             )
                         }
                     }
-                    !isCurrentAccount || (results == null && state.isLoading) -> GradeLoading(bodyModifier)
-                    !requiresSignIn || results != null -> GradeStatus(
-                        errorRes ?: R.string.grades_empty,
-                        bodyModifier,
-                        isError = errorRes != null,
-                    )
                 }
             }
         }
@@ -214,6 +269,8 @@ private fun GradeList(
     modifier: Modifier,
     isSelectionMode: Boolean,
     selectedCourseIds: Set<String>,
+    @StringRes emptyMessage: Int,
+    emptyIsError: Boolean,
     onToggleSelection: (String) -> Unit,
     onOpenGrade: (GradeRecord) -> Unit,
 ) {
@@ -222,6 +279,9 @@ private fun GradeList(
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (semesters.isEmpty()) {
+            item { GradeStatus(emptyMessage, Modifier.fillParentMaxSize(), isError = emptyIsError) }
+        }
         items(semesters, key = { it.semester }) { semester ->
             SemesterCard(semester, isSelectionMode, selectedCourseIds, onToggleSelection, onOpenGrade)
         }

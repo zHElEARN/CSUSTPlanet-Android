@@ -1,6 +1,7 @@
 package com.zhelearn.csustplanet.data.grades
 
 import android.content.Context
+import android.net.Uri
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
@@ -45,6 +46,8 @@ internal data class GradeDetailSource(
     val courseCategory: String,
     val assessmentMethod: String,
     val examNature: String,
+    val gradeIdentifier: String = "",
+    val retakeSemester: String = "",
 )
 
 @Serializable
@@ -56,6 +59,7 @@ internal class GradeRepository(
     edu: Lazy<EduHelperInterface>,
 ) {
     private val edu by edu
+    private val contentResolver = context.contentResolver
     private val cacheFile = File(context.noBackupFilesDir, "course_grades.preferences_pb")
     private val cache = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -110,6 +114,8 @@ internal class GradeRepository(
                     courseCategory = it.courseCategory,
                     assessmentMethod = it.assessmentMethod,
                     examNature = it.examNature,
+                    gradeIdentifier = it.gradeIdentifier,
+                    retakeSemester = it.retakeSemester,
                 ),
             )
         }
@@ -127,5 +133,15 @@ internal class GradeRepository(
 
     suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession {
         edu.getGradeDetail(url)
+    }
+
+    suspend fun exportGrades(username: String, destination: Uri): Boolean = withContext(Dispatchers.IO) {
+        val grades = readCachedGrades(username).orEmpty()
+        if (grades.isEmpty()) return@withContext false
+
+        val output = contentResolver.openOutputStream(destination, "wt")
+            ?: throw IOException("Unable to open the CSV destination")
+        output.bufferedWriter(Charsets.UTF_8).use { it.writeGradesCsv(grades) }
+        true
     }
 }

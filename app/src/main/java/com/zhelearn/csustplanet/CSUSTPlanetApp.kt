@@ -144,6 +144,8 @@ internal fun CSUSTPlanetApp(
                     authState = authState,
                     onBack = goBack,
                     onRefresh = grades::refresh,
+                    onExport = grades::exportGrades,
+                    onExportMessageShown = grades::clearExportMessage,
                     onSearchTextChange = grades::setSearchText,
                     onStartSelection = grades::startSelection,
                     onCancelSelection = grades::cancelSelection,
