@@ -8,9 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -21,6 +23,7 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerPadding
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -94,8 +97,17 @@ internal fun GradeDistributionChart(points: List<GradeChartPoint>, ticks: List<G
     val model = remember(points) {
         CartesianChartModel(ColumnCartesianLayerModel.build { series(y = points.map { it.value }) })
     }
+    val columnWidth = 20.dp
+    val labelStyle = gradeChartLabelStyle()
+    val textMeasurer = rememberTextMeasurer()
+    val labelWidth = with(LocalDensity.current) {
+        points.maxOf { point ->
+            textMeasurer.measure(point.label, style = labelStyle, softWrap = false, maxLines = 1).size.width
+        }.toDp()
+    }
+    val columnSpacing = maxOf(18.dp, labelWidth + 4.dp - columnWidth)
     val columns = points.map {
-        rememberLineComponent(fill = Fill(it.color), thickness = 20.dp, shape = RoundedCornerShape(4.dp))
+        rememberLineComponent(fill = Fill(it.color), thickness = columnWidth, shape = RoundedCornerShape(4.dp))
     }
     val columnProvider = remember(columns) {
         object : ColumnCartesianLayer.ColumnProvider {
@@ -108,10 +120,20 @@ internal fun GradeDistributionChart(points: List<GradeChartPoint>, ticks: List<G
     }
     val dataLabel = rememberGradeChartLabel()
     val formatter = rememberGradeValueFormatter(points)
-    GradeChart(points, ticks, model) { range ->
+    // Vico's automatic edge padding also skips ticks when the labels are wider than the spacing.
+    val itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(addExtremeLabelPadding = false) }
+    // The column layer already reserves half a column at each end. Complete the first and last slots.
+    val edgePadding = columnSpacing / 2
+    GradeChart(
+        points = points,
+        ticks = ticks,
+        model = model,
+        bottomItemPlacer = itemPlacer,
+        layerPadding = CartesianLayerPadding(scalableStart = edgePadding, scalableEnd = edgePadding),
+    ) { range ->
         rememberColumnCartesianLayer(
             columnProvider = columnProvider,
-            columnCollectionSpacing = 18.dp,
+            columnCollectionSpacing = columnSpacing,
             dataLabel = dataLabel,
             dataLabelValueFormatter = formatter,
             rangeProvider = range,
@@ -124,6 +146,8 @@ private fun GradeChart(
     points: List<GradeChartPoint>,
     ticks: List<GradeChartTick>,
     model: CartesianChartModel,
+    bottomItemPlacer: HorizontalAxis.ItemPlacer = remember { HorizontalAxis.ItemPlacer.aligned() },
+    layerPadding: CartesianLayerPadding = CartesianLayerPadding(),
     layer: @Composable (CartesianLayerRangeProvider) -> CartesianLayer<*>,
 ) {
     val horizontalLabels = remember(points) {
@@ -146,7 +170,13 @@ private fun GradeChart(
             chart = rememberCartesianChart(
                 layer(range),
                 startAxis = VerticalAxis.rememberStart(label = axisLabel, valueFormatter = verticalLabels, itemPlacer = tickPlacer),
-                bottomAxis = HorizontalAxis.rememberBottom(label = axisLabel, valueFormatter = horizontalLabels, guideline = null),
+                bottomAxis = HorizontalAxis.rememberBottom(
+                    label = axisLabel,
+                    valueFormatter = horizontalLabels,
+                    guideline = null,
+                    itemPlacer = bottomItemPlacer,
+                ),
+                layerPadding = remember(layerPadding) { { layerPadding } },
             ),
             model = model,
             chartAreaHeight = 164.dp,
@@ -157,12 +187,13 @@ private fun GradeChart(
 }
 
 @Composable
-private fun rememberGradeChartLabel() = rememberTextComponent(
-    style = MaterialTheme.typography.labelSmall.copy(
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontFeatureSettings = "tnum",
-    ),
+private fun gradeChartLabelStyle() = MaterialTheme.typography.labelSmall.copy(
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    fontFeatureSettings = "tnum",
 )
+
+@Composable
+private fun rememberGradeChartLabel() = rememberTextComponent(style = gradeChartLabelStyle())
 
 @Composable
 private fun rememberGradeValueFormatter(points: List<GradeChartPoint>) = remember(points) {
