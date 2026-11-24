@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.zhelearn.CSUSTPlanet"
+    namespace = "com.zhelearn.csustplanet"
     compileSdk = 36
 
     defaultConfig {

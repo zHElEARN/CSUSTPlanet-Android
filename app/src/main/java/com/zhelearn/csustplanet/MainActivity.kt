@@ -1,4 +1,4 @@
-package com.zhelearn.CSUSTPlanet
+package com.zhelearn.csustplanet
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
