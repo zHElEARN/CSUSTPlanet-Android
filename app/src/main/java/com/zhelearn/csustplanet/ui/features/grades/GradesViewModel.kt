@@ -8,9 +8,10 @@ import com.zhelearn.csustkit.EduException
 import com.zhelearn.csustkit.SessionInitException
 import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.auth.CaptchaChallenge
 import com.zhelearn.csustplanet.data.auth.EducationSignInRequired
+import com.zhelearn.csustplanet.data.auth.ReloginCaptchaRequester
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
+import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import java.io.IOException
@@ -24,6 +25,7 @@ internal data class SemesterGrades(
     val semester: String,
     val grades: List<GradeRecord>,
     val gpa: Double,
+    val averageGrade: Double,
 )
 
 internal data class GradeStatistics(
@@ -37,13 +39,16 @@ internal data class GradeStatistics(
 internal data class GradeResults(
     val statistics: GradeStatistics,
     val semesters: List<SemesterGrades>,
+    val totalHours: Double?,
+    val gradePointDistribution: List<GradePointBucket>,
 )
 
-internal data class GradeQueryUiState(
+internal data class GradePointBucket(val gradePoint: Double, val courseCount: Int)
+
+internal data class GradesUiState(
     val username: String? = null,
     val results: GradeResults? = null,
     val isLoading: Boolean = false,
-    val requiresSignIn: Boolean = false,
     val searchText: String = "",
     val isSelectionMode: Boolean = false,
     val selectedCourseIds: Set<String> = emptySet(),
@@ -64,41 +69,38 @@ internal data class GradeQueryUiState(
         } else results?.statistics
 }
 
-internal class GradeQueryViewModel(
+internal class GradesViewModel(
     private val repository: GradeRepository,
-    initialUsername: String?,
+    private val requestCaptcha: ReloginCaptchaRequester,
+    private val onRestoredAccount: (SignedInAccount) -> Unit,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(GradeQueryUiState())
+    private val _uiState = MutableStateFlow(GradesUiState())
     val uiState = _uiState.asStateFlow()
 
     private var queryJob: Job? = null
-    private var signInChallenge: CaptchaChallenge? = null
-
-    init {
-        loadFor(initialUsername)
-    }
+    private var hasLoadedAccount = false
 
     fun loadFor(username: String?) {
-        if (_uiState.value.username == username) return
+        if (hasLoadedAccount && _uiState.value.username == username) return
+        hasLoadedAccount = true
         queryJob?.cancel()
-        signInChallenge = null
         val cached = username?.let(repository::peekCachedGrades)?.toResults()
         _uiState.update {
-            GradeQueryUiState(
+            GradesUiState(
                 username = username,
                 results = cached,
                 isExporting = it.isExporting,
                 exportMessageRes = it.exportMessageRes,
             )
         }
-        if (username != null) query(username, readCache = cached == null)
+        query(username, readCache = cached == null)
     }
 
     fun refresh() {
         val state = _uiState.value
-        val username = state.username ?: return
-        if (state.isLoading || state.requiresSignIn) return
-        query(username, readCache = false)
+        if (state.isLoading) return
+        hasLoadedAccount = true
+        query(state.username, readCache = false)
     }
 
     fun exportGrades(username: String, destination: Uri) {
@@ -141,39 +143,32 @@ internal class GradeQueryViewModel(
         state.copy(selectedCourseIds = if (courseId in selected) selected - courseId else selected + courseId)
     }
 
-    private fun query(username: String, readCache: Boolean) {
+    private fun query(username: String?, readCache: Boolean) {
         _uiState.update { it.copy(isLoading = true, errorRes = null) }
         queryJob = viewModelScope.launch {
             try {
-                if (readCache) {
+                if (readCache && username != null) {
                     repository.readCachedGrades(username)?.toResults()?.let { results ->
                         _uiState.update { it.copy(results = results) }
                     }
                 }
-                val results = repository.refreshGrades(username).toResults()
-                _uiState.update {
-                    it.copy(results = results, isLoading = false, isSelectionMode = false, selectedCourseIds = emptySet())
-                }
-            } catch (error: EducationSignInRequired) {
-                signInChallenge = error.challenge
+                val refreshed = repository.refreshGrades(requestCaptcha)
+                val results = refreshed.grades.toResults()
                 _uiState.update {
                     it.copy(
+                        username = refreshed.account.username,
+                        results = results,
                         isLoading = false,
-                        requiresSignIn = true,
-                        errorRes = R.string.grades_session_expired,
+                        isSelectionMode = false,
+                        selectedCourseIds = emptySet(),
                     )
                 }
+                onRestoredAccount(refreshed.account)
             } catch (error: Exception) {
                 val message = error.gradeErrorMessage(R.string.grades_query_error)
                 _uiState.update { it.copy(isLoading = false, errorRes = message) }
             }
         }
-    }
-
-    fun prepareSignIn(): CaptchaChallenge? {
-        val challenge = signInChallenge
-        loadFor(null)
-        return challenge
     }
 }
 
@@ -182,20 +177,31 @@ internal fun Exception.gradeErrorMessage(@StringRes requestError: Int): Int = wh
     is EduException.SessionRequest, is SessionInitException,
     is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
     is SessionStorageException -> R.string.auth_storage_error
+    is EducationSignInRequired, is EduException.NotLoggedIn, is SsoException.NotLoggedIn ->
+        R.string.grades_sign_in_required
+    is SsoException.LoginFailed -> R.string.auth_credentials_rejected
     is EduException, is SsoException -> requestError
     else -> throw this
 }
 
-private fun GradeQueryUiState.filteredCourseIds(): Set<String> =
+private fun GradesUiState.filteredCourseIds(): Set<String> =
     filteredSemesters.flatMap { it.grades }.mapTo(mutableSetOf()) { it.courseId }
 
 private fun List<GradeRecord>.toResults(): GradeResults {
-    val statistics = statistics()
     val semesters = groupBy { it.semester }.toSortedMap(reverseOrder()).map { (semester, grades) ->
-        val credits = grades.sumOf { it.credit }
-        SemesterGrades(semester, grades, gpa = grades.weightedAverage(credits) { it.gradePoint })
+        val summary = grades.statistics()
+        SemesterGrades(semester, grades, gpa = summary.gpa, averageGrade = summary.averageGrade)
     }
-    return GradeResults(statistics, semesters)
+    val hours = mapNotNull { it.detailSource?.totalHours }
+    val distribution = groupingBy { it.gradePoint }.eachCount().entries
+        .sortedByDescending { it.key }
+        .map { GradePointBucket(gradePoint = it.key, courseCount = it.value) }
+    return GradeResults(
+        statistics = statistics(),
+        semesters = semesters,
+        totalHours = hours.sum().takeIf { hours.size == size },
+        gradePointDistribution = distribution,
+    )
 }
 
 private fun List<GradeRecord>.statistics(): GradeStatistics {

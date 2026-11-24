@@ -12,16 +12,21 @@ import com.zhelearn.csustplanet.data.auth.CaptchaChallenge
 import com.zhelearn.csustplanet.data.auth.LoginResult
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.auth.SignedInAccount
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal enum class AuthAction { Restore, SignIn, RefreshCaptcha, SignOut }
 
 internal data class AuthFailure(val action: AuthAction, @get:StringRes val messageRes: Int)
 
 internal class CaptchaPrompt(val username: String, val image: ByteArray)
+
+internal data class ReloginCaptchaUiState(val image: ByteArray, val isRefreshing: Boolean = false)
 
 internal data class AuthUiState(
     val account: SignedInAccount? = null,
@@ -34,6 +39,9 @@ internal class AuthViewModel(private val repository: AuthRepository) : ViewModel
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState = _uiState.asStateFlow()
     private var pendingChallenge: CaptchaChallenge? = null
+    private val _reloginCaptcha = MutableStateFlow<ReloginCaptchaUiState?>(null)
+    val reloginCaptcha = _reloginCaptcha.asStateFlow()
+    private var captchaActions: Channel<ReloginCaptchaAction>? = null
 
     init {
         restore()
@@ -76,15 +84,54 @@ internal class AuthViewModel(private val repository: AuthRepository) : ViewModel
         _uiState.update { it.copy(failure = null) }
     }
 
-    fun requireSignIn(challenge: CaptchaChallenge?) {
-        pendingChallenge = challenge
-        _uiState.update {
-            it.copy(
-                account = null,
-                captcha = challenge?.let { CaptchaPrompt(it.credentials.username, it.image) },
-                failure = null,
-            )
+    fun acceptRestoredAccount(account: SignedInAccount) {
+        val state = _uiState.value
+        if (state.action != null || (state.account != null && state.account.username != account.username)) return
+        clearChallenge()
+        _uiState.update { it.copy(account = account, failure = null) }
+    }
+
+    suspend fun requestReloginCaptcha(image: ByteArray, refresh: suspend () -> ByteArray): String? =
+        withContext(Dispatchers.Main.immediate) {
+            val actions = Channel<ReloginCaptchaAction>(Channel.CONFLATED)
+            captchaActions = actions
+            var prompt = ReloginCaptchaUiState(image)
+            _reloginCaptcha.value = prompt
+            try {
+                var action = actions.receive()
+                while (action == ReloginCaptchaAction.Refresh) {
+                    _reloginCaptcha.value = prompt.copy(isRefreshing = true)
+                    try {
+                        prompt = ReloginCaptchaUiState(refresh())
+                    } catch (_: SsoException) {
+                        // Keep the current image when refreshing it fails.
+                    }
+                    if (_reloginCaptcha.value != null) _reloginCaptcha.value = prompt
+                    action = actions.receive()
+                }
+                (action as? ReloginCaptchaAction.Submit)?.answer
+            } finally {
+                captchaActions = null
+                _reloginCaptcha.value = null
+                actions.close()
+            }
         }
+
+    fun submitReloginCaptcha(answer: String) {
+        if (answer.isNotEmpty() && _reloginCaptcha.value?.isRefreshing == false) {
+            captchaActions?.trySend(ReloginCaptchaAction.Submit(answer))
+        }
+    }
+
+    fun refreshReloginCaptcha() {
+        if (_reloginCaptcha.value?.isRefreshing == false) {
+            captchaActions?.trySend(ReloginCaptchaAction.Refresh)
+        }
+    }
+
+    fun dismissReloginCaptcha() {
+        captchaActions?.trySend(ReloginCaptchaAction.Cancel)
+        _reloginCaptcha.value = null
     }
 
     fun signOut() {
@@ -146,4 +193,10 @@ internal class AuthViewModel(private val repository: AuthRepository) : ViewModel
     private fun showFailure(action: AuthAction, @StringRes messageRes: Int) {
         _uiState.update { it.copy(failure = AuthFailure(action, messageRes)) }
     }
+}
+
+private sealed interface ReloginCaptchaAction {
+    data class Submit(val answer: String) : ReloginCaptchaAction
+    data object Refresh : ReloginCaptchaAction
+    data object Cancel : ReloginCaptchaAction
 }

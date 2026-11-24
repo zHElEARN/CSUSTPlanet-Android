@@ -45,6 +45,7 @@ import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
+import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
@@ -108,8 +109,8 @@ internal fun CSUSTPlanetApp(
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
-                    onOpenGradeQuery = {
-                        if (backStack.lastOrNull() == MainRoute) backStack.add(GradeQueryRoute)
+                    onOpenFeature = { route ->
+                        if (backStack.lastOrNull() == MainRoute) backStack.add(route)
                     },
                     onRestoreSession = authViewModel::restore,
                     onSignOut = authViewModel::signOut,
@@ -134,11 +135,20 @@ internal fun CSUSTPlanetApp(
                 authState = authState,
                 backStack = backStack,
                 onBack = goBack,
-                onOpenLogin = { backStack.add(LoginRoute) },
-                onRequireSignIn = authViewModel::requireSignIn,
+                requestCaptcha = authViewModel::requestReloginCaptcha,
+                onRestoredAccount = authViewModel::acceptRestoredAccount,
             )
         },
     )
+    val reloginCaptcha by authViewModel.reloginCaptcha.collectAsStateWithLifecycle()
+    reloginCaptcha?.let { state ->
+        ReloginCaptchaDialog(
+            state = state,
+            onSubmit = authViewModel::submitReloginCaptcha,
+            onRefresh = authViewModel::refreshReloginCaptcha,
+            onDismiss = authViewModel::dismissReloginCaptcha,
+        )
+    }
 }
 
 @Composable
@@ -146,7 +156,7 @@ internal fun CSUSTPlanetApp(
 private fun MainScreen(
     authState: AuthUiState,
     onOpenLogin: () -> Unit,
-    onOpenGradeQuery: () -> Unit,
+    onOpenFeature: (NavKey) -> Unit,
     onRestoreSession: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
@@ -192,7 +202,7 @@ private fun MainScreen(
             .consumeWindowInsets(contentPadding)
         screenState.SaveableStateProvider(selectedTab.name) {
             when (selectedTab) {
-                AppTab.Features -> FeaturesScreen(onOpenGradeQuery = onOpenGradeQuery, modifier = pageModifier)
+                AppTab.Features -> FeaturesScreen(onOpenFeature = onOpenFeature, modifier = pageModifier)
                 AppTab.Profile -> ProfileScreen(
                     authState = authState,
                     onOpenLogin = onOpenLogin,

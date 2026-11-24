@@ -1,15 +1,11 @@
 package com.zhelearn.csustplanet.ui.auth
 
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -69,9 +64,7 @@ internal fun LoginScreen(
     var showPassword by remember { mutableStateOf(false) }
     val captcha = state.captcha
     var answer by remember(captcha) { mutableStateOf("") }
-    val captchaBitmap = remember(captcha?.image) {
-        captcha?.image?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-    }
+    val captchaBitmap = rememberCaptchaBitmap(captcha?.image)
     val canEdit = state.action == null && state.account == null
     val canSubmit = canEdit && if (captcha != null) {
         captchaBitmap != null && answer.isNotEmpty()
@@ -173,37 +166,13 @@ internal fun LoginScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        if (captchaBitmap != null) {
-                            Image(
-                                bitmap = captchaBitmap,
-                                contentDescription = stringResource(R.string.auth_captcha_image),
-                                modifier = Modifier.height(48.dp).weight(1f, fill = false),
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.auth_captcha_refresh_prompt),
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        TextButton(onClick = onRefreshCaptcha, enabled = canEdit) {
-                            Text(stringResource(R.string.auth_refresh_captcha))
-                        }
-                    }
-                    OutlinedTextField(
-                        value = answer,
-                        onValueChange = { answer = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.auth_captcha)) },
-                        singleLine = true,
-                        enabled = canEdit && captchaBitmap != null,
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                    CaptchaFields(
+                        bitmap = captchaBitmap,
+                        answer = answer,
+                        canEdit = canEdit,
+                        onAnswerChange = { answer = it },
+                        onRefresh = onRefreshCaptcha,
+                        onSubmit = submit,
                     )
                 }
 

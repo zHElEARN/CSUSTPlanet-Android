@@ -88,6 +88,15 @@
     <string name="grades_detail_course_attribute">课程属性</string>
     <string name="grades_detail_assessment_method">考核方式</string>
     <string name="grades_detail_exam_nature">考试性质</string>
+    <string name="grades_analysis_refresh">刷新成绩分析</string>
+    <string name="grades_analysis_overview">学习总览</string>
+    <string name="grades_analysis_total_credits">总学分</string>
+    <string name="grades_analysis_total_hours">总学时</string>
+    <string name="grades_analysis_average_gpa">平均绩点</string>
+    <string name="grades_analysis_semester_trend">学期平均成绩/GPA</string>
+    <string name="grades_analysis_distribution">绩点/成绩分布</string>
+    <string name="grades_analysis_grade_range">成绩</string>
+    <string name="grades_analysis_chart_value">%1$s，%2$s</string>
 
     <string name="profile_account">统一身份认证</string>
     <string name="profile_signed_out">未登录</string>
@@ -120,6 +129,7 @@
     <string name="auth_sign_out_confirmation">退出后会清除本机保存的账号密码和登录凭据。</string>
     <string name="auth_navigate_back">返回</string>
     <string name="auth_cancel">取消</string>
+    <string name="auth_confirm">确定</string>
     <string name="auth_restoring">正在验证登录状态…</string>
     <string name="auth_restore_unverified">暂未确认登录状态</string>
     <string name="auth_retry_restore">重试验证</string>
@@ -128,6 +138,7 @@
     <string name="auth_captcha">验证码</string>
     <string name="auth_captcha_image">图形验证码</string>
     <string name="auth_captcha_required">统一身份认证需要验证码</string>
+    <string name="auth_relogin_captcha_hint">统一身份认证登录状态失效，重新登录需要输入验证码。</string>
     <string name="auth_refresh_captcha">刷新验证码</string>
     <string name="auth_refreshing_captcha">正在刷新验证码…</string>
     <string name="auth_captcha_refresh_prompt">请刷新验证码</string>

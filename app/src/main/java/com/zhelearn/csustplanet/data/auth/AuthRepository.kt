@@ -19,7 +19,9 @@ internal class CaptchaChallenge(
     val image: ByteArray,
 )
 
-internal class EducationSignInRequired(val challenge: CaptchaChallenge? = null) : Exception()
+internal class EducationSignInRequired : Exception()
+
+internal typealias ReloginCaptchaRequester = suspend (image: ByteArray, refresh: suspend () -> ByteArray) -> String?
 
 internal data class SignedInAccount(
     val username: String,
@@ -42,10 +44,12 @@ internal class AuthRepository(
     private val session by session
     private val sso by sso
     private val sessionMutex = Mutex()
+    private var sessionAccount: SignedInAccount? = null
 
     suspend fun restore(): LoginResult = withSession {
         val saved = store.read() ?: return@withSession LoginResult.NoSavedSession
         session.clearCookies()
+        sessionAccount = null
         if (saved.cookies.isNotEmpty() && restoreCookies(saved.cookies)) {
             val profile = try {
                 sso.getProfile()
@@ -85,37 +89,57 @@ internal class AuthRepository(
             // Local sign-out also works when the university service is unavailable.
         } finally {
             session.clearCookies()
+            sessionAccount = null
         }
     }
 
-    suspend fun <T> withEducationSession(query: suspend () -> T): T = withSession {
+    suspend fun <T> withEducationSession(
+        isEducationLoggedIn: suspend () -> Boolean,
+        requestCaptcha: ReloginCaptchaRequester = { _, _ -> null },
+        query: suspend (resolveAccount: suspend () -> SignedInAccount) -> T,
+    ): T = withSession {
+        val resolveAccount: suspend () -> SignedInAccount = {
+            sessionAccount ?: sso.getProfile().toLoginResult().account
+        }
         repeat(2) {
             try {
-                return@withSession query()
+                return@withSession query(resolveAccount)
             } catch (_: EduException.NotLoggedIn) {
-                loginToEducation()
+                reloginSso(requestCaptcha)
+                loginToEducation(isEducationLoggedIn)
             }
         }
-        query()
+        query(resolveAccount)
     }
 
-    private suspend fun loginToEducation() {
-        val saved = store.read() ?: throw EducationSignInRequired()
-        try {
-            sso.loginToEducation()
-        } catch (_: SsoException.NotLoggedIn) {
-            val result = try {
-                startSignIn(saved.credentials)
-            } catch (_: SsoException.LoginFailed) {
-                throw EducationSignInRequired()
-            }
-            if (result is LoginResult.RequiresCaptcha) throw EducationSignInRequired(result.challenge)
-            sso.loginToEducation()
-        }
+    private suspend fun loginToEducation(isLoggedIn: suspend () -> Boolean) {
+        if (isLoggedIn()) return
+        sso.loginToEducation()
+        if (!isLoggedIn()) return
+        val saved = store.read() ?: return
         val cookies = exportCookies()
         if (cookies.toSet() != saved.cookies.toSet()) {
             store.write(SavedSession(saved.credentials, cookies))
         }
+    }
+
+    private suspend fun reloginSso(requestCaptcha: ReloginCaptchaRequester) {
+        val profile = try {
+            sso.getProfile()
+        } catch (_: SsoException) {
+            null
+        }
+        if (profile != null) {
+            profile.toLoginResult()
+            return
+        }
+
+        val credentials = store.read()?.credentials ?: throw EducationSignInRequired()
+        val form = sso.getLoginForm()
+        val answer = if (sso.checkNeedCaptcha(credentials.username)) {
+            requestCaptcha(sso.getCaptcha(), sso::getCaptcha) ?: throw EducationSignInRequired()
+        } else null
+        completeSignIn(credentials, form, answer)
     }
 
     private suspend fun <T> withSession(operation: suspend () -> T): T =
@@ -123,6 +147,7 @@ internal class AuthRepository(
 
     private suspend fun startSignIn(credentials: AccountCredentials): LoginResult {
         session.clearCookies()
+        sessionAccount = null
         val form = sso.getLoginForm()
         return if (sso.checkNeedCaptcha(credentials.username)) {
             LoginResult.RequiresCaptcha(CaptchaChallenge(credentials, sso.getCaptcha()))
@@ -144,7 +169,10 @@ internal class AuthRepository(
             finished = true
             return result
         } finally {
-            if (!finished) session.clearCookies()
+            if (!finished) {
+                session.clearCookies()
+                sessionAccount = null
+            }
         }
     }
 
@@ -158,13 +186,14 @@ internal class AuthRepository(
     private fun exportCookies(): List<SavedCookie> = session.exportCookies()
         .map { SavedCookie(it.origin, it.setCookie) }
 
-    private fun SsoProfile.toLoginResult(): LoginResult.SignedIn =
-        LoginResult.SignedIn(
-            SignedInAccount(
-                username = userAccount,
-                name = userName,
-                department = deptName,
-                avatarUrl = avatarUrl(),
-            ),
+    private fun SsoProfile.toLoginResult(): LoginResult.SignedIn {
+        val account = SignedInAccount(
+            username = userAccount,
+            name = userName,
+            department = deptName,
+            avatarUrl = avatarUrl(),
         )
+        sessionAccount = account
+        return LoginResult.SignedIn(account)
+    }
 }

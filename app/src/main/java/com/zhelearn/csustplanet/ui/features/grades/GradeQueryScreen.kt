@@ -40,7 +40,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,6 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
+import com.zhelearn.csustplanet.ui.auth.AuthAction
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -90,7 +90,7 @@ private val GradeExportTimestamp = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeQueryScreen(
-    state: GradeQueryUiState,
+    state: GradesUiState,
     authState: AuthUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
@@ -103,15 +103,13 @@ internal fun GradeQueryScreen(
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onToggleSelection: (String) -> Unit,
-    onSignIn: () -> Unit,
     onOpenGrade: (GradeRecord) -> Unit,
 ) {
     val account = authState.account
-    val isCurrentAccount = account != null && account.username == state.username
-    val results = state.results.takeIf { isCurrentAccount }
-    val requiresSignIn = isCurrentAccount && state.requiresSignIn
+    val isCurrentAccount = account?.username == state.username
+    val results = state.results.takeIf { account != null && isCurrentAccount }
     val errorRes = state.errorRes.takeIf { isCurrentAccount }
-    val canRefresh = isCurrentAccount && !requiresSignIn
+    val canRefresh = isCurrentAccount && authState.action == null
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
@@ -160,8 +158,7 @@ internal fun GradeQueryScreen(
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when {
-            account == null && authState.action != null -> GradeLoading(contentModifier)
-            account == null -> GradeSignInPrompt(contentModifier, onSignIn)
+            authState.action == AuthAction.Restore || !isCurrentAccount -> GradeLoading(contentModifier)
             else -> Column(contentModifier) {
                 OutlinedTextField(
                     value = state.searchText,
@@ -178,15 +175,11 @@ internal fun GradeQueryScreen(
                     },
                     singleLine = true,
                 )
-                GradeStatisticsPanel(state.displayedStatistics.takeIf { isCurrentAccount })
+                GradeStatisticsPanel(state.displayedStatistics.takeIf { results != null })
                 val bodyModifier = Modifier.weight(1f).fillMaxWidth()
                 when {
-                    !isCurrentAccount || (results == null && state.isLoading) -> GradeLoading(bodyModifier)
-                    results == null && requiresSignIn -> GradeSignInPrompt(bodyModifier, onSignIn)
+                    account != null && results == null && state.isLoading -> GradeLoading(bodyModifier)
                     else -> {
-                        if (requiresSignIn) {
-                            GradeSignInPrompt(Modifier.fillMaxWidth(), onSignIn)
-                        }
                         Box(
                             modifier = bodyModifier.pullToRefresh(
                                 isRefreshing = state.isLoading,
@@ -196,7 +189,7 @@ internal fun GradeQueryScreen(
                             ),
                         ) {
                             GradeList(
-                                semesters = state.filteredSemesters,
+                                semesters = if (results != null) state.filteredSemesters else emptyList(),
                                 modifier = Modifier.fillMaxSize(),
                                 isSelectionMode = state.isSelectionMode,
                                 selectedCourseIds = state.selectedCourseIds,
@@ -270,24 +263,6 @@ internal fun GradeSnackbarMessage(
 internal fun GradeLoading(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
-    }
-}
-
-@Composable
-private fun GradeSignInPrompt(modifier: Modifier, onSignIn: () -> Unit) {
-    Box(modifier.padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.grades_sign_in_required),
-                textAlign = TextAlign.Center,
-            )
-            FilledTonalButton(onClick = onSignIn) {
-                Text(stringResource(R.string.profile_sign_in))
-            }
-        }
     }
 }
 

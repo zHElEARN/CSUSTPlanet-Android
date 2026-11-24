@@ -13,6 +13,8 @@ import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustkit.StudyMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.auth.ReloginCaptchaRequester
+import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,8 @@ internal data class GradeDetailSource(
 @Serializable
 private data class CachedGrades(val username: String, val grades: List<GradeRecord>)
 
+internal data class RefreshedGrades(val account: SignedInAccount, val grades: List<GradeRecord>)
+
 internal class GradeRepository(
     context: Context,
     private val auth: AuthRepository,
@@ -87,7 +91,9 @@ internal class GradeRepository(
         }
     }
 
-    suspend fun refreshGrades(username: String): List<GradeRecord> = auth.withEducationSession {
+    suspend fun refreshGrades(
+        requestCaptcha: ReloginCaptchaRequester,
+    ): RefreshedGrades = auth.withEducationSession({ edu.isLoggedIn() }, requestCaptcha) { resolveAccount ->
         val grades = edu.getCourseGrades(
             CourseGradeQuery(
                 academicYearSemester = null,
@@ -119,7 +125,8 @@ internal class GradeRepository(
                 ),
             )
         }
-        val saved = CachedGrades(username, grades)
+        val account = resolveAccount()
+        val saved = CachedGrades(account.username, grades)
         cacheMutex.withLock {
             latestGrades = saved
             try {
@@ -128,10 +135,10 @@ internal class GradeRepository(
                 // The successful response remains available in memory.
             }
         }
-        grades
+        RefreshedGrades(account, grades)
     }
 
-    suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession {
+    suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession({ edu.isLoggedIn() }) {
         edu.getGradeDetail(url)
     }
 

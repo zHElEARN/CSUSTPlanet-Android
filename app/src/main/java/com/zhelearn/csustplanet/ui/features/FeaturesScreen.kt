@@ -48,9 +48,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 
-private data class FeatureEntry(@get:StringRes val titleRes: Int, val icon: ImageVector)
+private data class FeatureEntry(
+    @get:StringRes val titleRes: Int,
+    val icon: ImageVector,
+    val route: NavKey? = null,
+)
 
 private data class FeatureGroup(
     @get:StringRes val titleRes: Int,
@@ -70,8 +77,8 @@ private val featureGroups = listOf(
     FeatureGroup(
         R.string.features_grades_and_exams,
         listOf(
-            FeatureEntry(R.string.feature_grades, Icons.Outlined.Search),
-            FeatureEntry(R.string.feature_grade_analysis, Icons.Outlined.Analytics),
+            FeatureEntry(R.string.feature_grades, Icons.Outlined.Search, GradeQueryRoute),
+            FeatureEntry(R.string.feature_grade_analysis, Icons.Outlined.Analytics, GradeAnalysisRoute),
             FeatureEntry(R.string.feature_exam_schedule, Icons.AutoMirrored.Outlined.FactCheck),
         ),
     ),
@@ -105,7 +112,7 @@ private val featureGroups = listOf(
 )
 
 @Composable
-internal fun FeaturesScreen(onOpenGradeQuery: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FeaturesScreen(onOpenFeature: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 136.dp),
         modifier = modifier,
@@ -123,7 +130,7 @@ internal fun FeaturesScreen(onOpenGradeQuery: () -> Unit, modifier: Modifier = M
                 )
             }
             items(group.entries, key = { it.titleRes }) { entry ->
-                FeatureCard(entry, onClick = onOpenGradeQuery.takeIf { entry.titleRes == R.string.feature_grades })
+                FeatureCard(entry, onClick = entry.route?.let { route -> { onOpenFeature(route) } })
             }
         }
     }
