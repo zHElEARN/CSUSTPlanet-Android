@@ -16,12 +16,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +27,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,11 +53,11 @@ import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
+import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 internal fun LoginScreen(
     state: AuthState,
     auth: AuthRepository,
@@ -154,16 +151,9 @@ internal fun LoginScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.profile_sign_in)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_navigate_back),
-                        )
-                    }
-                },
+            PageTopAppBar(
+                title = stringResource(R.string.profile_sign_in),
+                onBack = onBack,
             )
         },
     ) { contentPadding ->

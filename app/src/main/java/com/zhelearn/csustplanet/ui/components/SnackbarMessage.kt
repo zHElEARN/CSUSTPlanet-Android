@@ -1,4 +1,4 @@
-package com.zhelearn.csustplanet.ui.features
+package com.zhelearn.csustplanet.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
@@ -9,7 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.stringResource
 
 @Composable
-internal fun FeatureSnackbarMessage(
+internal fun SnackbarMessage(
     hostState: SnackbarHostState,
     @StringRes messageRes: Int?,
     onMessageShown: () -> Unit,

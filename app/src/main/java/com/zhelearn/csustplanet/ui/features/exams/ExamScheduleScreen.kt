@@ -2,7 +2,6 @@ package com.zhelearn.csustplanet.ui.features.exams
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,7 +20,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustkit.SemesterType
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.ui.features.FeatureSnackbarMessage
+import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import java.time.Instant
 import java.time.ZoneId
 
@@ -58,44 +56,28 @@ internal fun ExamScheduleScreen(
     val exams = state.exams.orEmpty()
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val snackbarHost = remember { SnackbarHostState() }
-    FeatureSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.feature_exam_schedule))
-                        Text(
-                            text = stringResource(R.string.exam_schedule_count, exams.size),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_navigate_back),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh, enabled = !state.isLoadingExams) {
-                        Icon(
-                            Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.exam_schedule_refresh),
-                        )
-                    }
-                    IconButton(onClick = { showFilter = true }, enabled = !state.isLoadingExams) {
-                        Icon(
-                            Icons.Outlined.Tune,
-                            contentDescription = stringResource(R.string.exam_schedule_filter),
-                        )
-                    }
-                },
-            )
+            PageTopAppBar(
+                title = stringResource(R.string.feature_exam_schedule),
+                onBack = onBack,
+                subtitle = stringResource(R.string.exam_schedule_count, exams.size),
+            ) {
+                IconButton(onClick = onRefresh, enabled = !state.isLoadingExams) {
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        contentDescription = stringResource(R.string.exam_schedule_refresh),
+                    )
+                }
+                IconButton(onClick = { showFilter = true }, enabled = !state.isLoadingExams) {
+                    Icon(
+                        Icons.Outlined.Tune,
+                        contentDescription = stringResource(R.string.exam_schedule_filter),
+                    )
+                }
+            }
         },
         snackbarHost = { if (!showFilter) SnackbarHost(snackbarHost) },
     ) { padding ->

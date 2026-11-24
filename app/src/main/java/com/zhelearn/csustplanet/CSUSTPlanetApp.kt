@@ -47,6 +47,7 @@ import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
+import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
@@ -163,14 +164,11 @@ private fun MainScreen(
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Overview) }
     val screenState = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
-    val themeSaveError = stringResource(R.string.profile_theme_save_error)
-
-    LaunchedEffect(themeSaveFailed, themeSaveError) {
-        if (themeSaveFailed) {
-            snackbarHostState.showSnackbar(themeSaveError)
-            onThemeSaveErrorShown()
-        }
-    }
+    SnackbarMessage(
+        hostState = snackbarHostState,
+        messageRes = R.string.profile_theme_save_error.takeIf { themeSaveFailed },
+        onMessageShown = onThemeSaveErrorShown,
+    )
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },

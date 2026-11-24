@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
@@ -50,7 +48,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -77,7 +74,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
-import com.zhelearn.csustplanet.ui.features.FeatureSnackbarMessage
+import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -105,8 +103,8 @@ internal fun GradeQueryScreen(
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    FeatureSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
-    FeatureSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
+    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
     val resources = LocalResources.current
     var isChoosingExportDestination by rememberSaveable { mutableStateOf(false) }
@@ -117,9 +115,10 @@ internal fun GradeQueryScreen(
 
     Scaffold(
         topBar = {
-            GradeTopBar(
+            PageTopAppBar(
                 title = stringResource(R.string.feature_grades),
                 onBack = onBack,
+                subtitle = stringResource(R.string.grades_query_count, results?.statistics?.totalCourses ?: 0),
             ) {
                 if (state.isSelectionMode) {
                     TextButton(onClick = onCancelSelection) { Text(stringResource(R.string.auth_cancel)) }
@@ -433,25 +432,4 @@ private fun GradeMetric(
             fontWeight = FontWeight.Medium,
         )
     }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-internal fun GradeTopBar(
-    title: String,
-    onBack: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    TopAppBar(
-        title = { Text(title) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.auth_navigate_back),
-                )
-            }
-        },
-        actions = actions,
-    )
 }

@@ -47,7 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
-import com.zhelearn.csustplanet.ui.features.FeatureSnackbarMessage
+import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,11 +62,11 @@ internal fun GradeDetailScreen(
     val canRefresh = grade.detailSource != null
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    FeatureSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {
-            GradeTopBar(title = stringResource(R.string.grades_detail), onBack = onBack) {
+            PageTopAppBar(title = stringResource(R.string.grades_detail), onBack = onBack) {
                 if (canRefresh) {
                     IconButton(onClick = onRefresh, enabled = !state.isLoading) {
                         Icon(Icons.Outlined.Refresh, stringResource(R.string.grades_detail_refresh))
