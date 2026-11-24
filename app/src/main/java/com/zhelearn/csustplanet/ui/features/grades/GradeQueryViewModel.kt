@@ -122,6 +122,8 @@ internal class GradeQueryViewModel(
 
     fun clearExportMessage() = _uiState.update { it.copy(exportMessageRes = null) }
 
+    fun clearError() = _uiState.update { it.copy(errorRes = null) }
+
     fun setSearchText(text: String) = _uiState.update { it.copy(searchText = text) }
 
     fun startSelection() = _uiState.update { state ->
@@ -154,7 +156,13 @@ internal class GradeQueryViewModel(
                 }
             } catch (error: EducationSignInRequired) {
                 signInChallenge = error.challenge
-                _uiState.update { it.copy(isLoading = false, requiresSignIn = true) }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        requiresSignIn = true,
+                        errorRes = R.string.grades_session_expired,
+                    )
+                }
             } catch (error: Exception) {
                 val message = error.gradeErrorMessage(R.string.grades_query_error)
                 _uiState.update { it.copy(isLoading = false, errorRes = message) }

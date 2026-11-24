@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,6 +92,7 @@ internal fun GradeQueryScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onExport: (String, Uri) -> Unit,
+    onErrorShown: () -> Unit,
     onExportMessageShown: () -> Unit,
     onSearchTextChange: (String) -> Unit,
     onStartSelection: () -> Unit,
@@ -110,13 +112,8 @@ internal fun GradeQueryScreen(
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    val exportMessage = state.exportMessageRes?.let { stringResource(it) }
-    LaunchedEffect(exportMessage) {
-        if (exportMessage != null) {
-            snackbarHost.showSnackbar(exportMessage)
-            onExportMessageShown()
-        }
-    }
+    GradeSnackbarMessage(snackbarHost, errorRes, onErrorShown)
+    GradeSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
     val context = LocalContext.current
     var pendingExportUsername by rememberSaveable { mutableStateOf<String?>(null) }
@@ -164,7 +161,7 @@ internal fun GradeQueryScreen(
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when {
             account == null && authState.action != null -> GradeLoading(contentModifier)
-            account == null -> GradeSignInPrompt(contentModifier, expired = false, onSignIn = onSignIn)
+            account == null -> GradeSignInPrompt(contentModifier, onSignIn)
             else -> Column(contentModifier) {
                 OutlinedTextField(
                     value = state.searchText,
@@ -185,13 +182,10 @@ internal fun GradeQueryScreen(
                 val bodyModifier = Modifier.weight(1f).fillMaxWidth()
                 when {
                     !isCurrentAccount || (results == null && state.isLoading) -> GradeLoading(bodyModifier)
-                    results == null && requiresSignIn -> GradeSignInPrompt(bodyModifier, expired = true, onSignIn = onSignIn)
+                    results == null && requiresSignIn -> GradeSignInPrompt(bodyModifier, onSignIn)
                     else -> {
                         if (requiresSignIn) {
-                            GradeSignInPrompt(Modifier.fillMaxWidth(), expired = true, onSignIn = onSignIn)
-                        }
-                        if (hasGrades && errorRes != null) {
-                            GradeStatus(errorRes, Modifier.fillMaxWidth(), isError = true)
+                            GradeSignInPrompt(Modifier.fillMaxWidth(), onSignIn)
                         }
                         Box(
                             modifier = bodyModifier.pullToRefresh(
@@ -206,8 +200,7 @@ internal fun GradeQueryScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 isSelectionMode = state.isSelectionMode,
                                 selectedCourseIds = state.selectedCourseIds,
-                                emptyMessage = if (hasGrades) R.string.grades_search_empty else errorRes ?: R.string.grades_empty,
-                                emptyIsError = !hasGrades && errorRes != null,
+                                emptyMessage = if (hasGrades) R.string.grades_search_empty else R.string.grades_empty,
                                 onToggleSelection = onToggleSelection,
                                 onOpenGrade = onOpenGrade,
                             )
@@ -225,6 +218,20 @@ internal fun GradeQueryScreen(
 }
 
 @Composable
+internal fun GradeSnackbarMessage(
+    hostState: SnackbarHostState,
+    @StringRes messageRes: Int?,
+    onMessageShown: () -> Unit,
+) {
+    val message = messageRes?.let { stringResource(it) } ?: return
+    val onShown by rememberUpdatedState(onMessageShown)
+    LaunchedEffect(hostState, message) {
+        hostState.showSnackbar(message)
+        onShown()
+    }
+}
+
+@Composable
 internal fun GradeLoading(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
@@ -232,16 +239,14 @@ internal fun GradeLoading(modifier: Modifier) {
 }
 
 @Composable
-private fun GradeSignInPrompt(modifier: Modifier, expired: Boolean, onSignIn: () -> Unit) {
+private fun GradeSignInPrompt(modifier: Modifier, onSignIn: () -> Unit) {
     Box(modifier.padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(
-                    if (expired) R.string.grades_session_expired else R.string.grades_sign_in_required,
-                ),
+                text = stringResource(R.string.grades_sign_in_required),
                 textAlign = TextAlign.Center,
             )
             FilledTonalButton(onClick = onSignIn) {
@@ -252,13 +257,13 @@ private fun GradeSignInPrompt(modifier: Modifier, expired: Boolean, onSignIn: ()
 }
 
 @Composable
-internal fun GradeStatus(@StringRes message: Int, modifier: Modifier, isError: Boolean) {
+internal fun GradeStatus(@StringRes message: Int, modifier: Modifier) {
     Box(modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             text = stringResource(message),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             textAlign = TextAlign.Center,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -270,7 +275,6 @@ private fun GradeList(
     isSelectionMode: Boolean,
     selectedCourseIds: Set<String>,
     @StringRes emptyMessage: Int,
-    emptyIsError: Boolean,
     onToggleSelection: (String) -> Unit,
     onOpenGrade: (GradeRecord) -> Unit,
 ) {
@@ -280,7 +284,7 @@ private fun GradeList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (semesters.isEmpty()) {
-            item { GradeStatus(emptyMessage, Modifier.fillParentMaxSize(), isError = emptyIsError) }
+            item { GradeStatus(emptyMessage, Modifier.fillParentMaxSize()) }
         }
         items(semesters, key = { it.semester }) { semester ->
             SemesterCard(semester, isSelectionMode, selectedCourseIds, onToggleSelection, onOpenGrade)

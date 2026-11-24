@@ -34,7 +34,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,13 +61,7 @@ internal fun GradeDetailScreen(
     val canRefresh = grade?.detailSource != null
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    val errorMessage = state.errorRes?.let { stringResource(it) }
-    LaunchedEffect(errorMessage) {
-        if (errorMessage != null) {
-            snackbarHost.showSnackbar(errorMessage)
-            onErrorShown()
-        }
-    }
+    GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {
@@ -113,7 +106,7 @@ internal fun GradeDetailScreen(
                 )
             }
             isRestoring -> GradeLoading(contentModifier)
-            else -> GradeStatus(R.string.grades_sign_in_required, contentModifier, isError = false)
+            else -> GradeStatus(R.string.grades_sign_in_required, contentModifier)
         }
     }
 }
