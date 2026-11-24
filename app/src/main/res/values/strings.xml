@@ -5,4 +5,44 @@
     <string name="tab_schedule">日程</string>
     <string name="tab_features">功能</string>
     <string name="tab_profile">我的</string>
+
+    <string name="features_learning">课程学习</string>
+    <string name="features_grades_and_exams">成绩与考试</string>
+    <string name="features_campus_tools">校园工具</string>
+    <string name="features_physics">大学物理实验</string>
+    <string name="features_other_exams">其他考试查询</string>
+    <string name="feature_timetable">我的课表</string>
+    <string name="feature_courses">课程</string>
+    <string name="feature_assignments">作业</string>
+    <string name="feature_chaoxing_assignments">学习通作业</string>
+    <string name="feature_grades">成绩查询</string>
+    <string name="feature_grade_analysis">成绩分析</string>
+    <string name="feature_exam_schedule">考试安排</string>
+    <string name="feature_electricity">电量查询</string>
+    <string name="feature_available_classrooms">空教室查询</string>
+    <string name="feature_campus_map">校园地图</string>
+    <string name="feature_school_calendar">校历</string>
+    <string name="feature_electricity_recharge">电费充值</string>
+    <string name="feature_webvpn" translatable="false">WebVPN</string>
+    <string name="feature_evaluation">评教系统</string>
+    <string name="feature_lab_schedule">实验安排</string>
+    <string name="feature_lab_grades">实验成绩</string>
+    <string name="feature_cet">四六级查询</string>
+    <string name="feature_mandarin">普通话查询</string>
+    <string name="feature_ncre">计算机等级查询</string>
+
+    <string name="profile_account">统一身份认证</string>
+    <string name="profile_signed_out">未登录</string>
+    <string name="profile_sign_in">登录统一认证账号</string>
+    <string name="profile_settings">设置</string>
+    <string name="profile_appearance">外观主题</string>
+    <string name="profile_follow_system">跟随系统</string>
+    <string name="profile_network">网络设置</string>
+    <string name="profile_background_tasks">后台任务设置</string>
+    <string name="profile_notifications">通知设置</string>
+    <string name="profile_widgets">小组件设置</string>
+    <string name="profile_support">帮助与支持</string>
+    <string name="profile_about">关于云岭星球</string>
+    <string name="profile_feedback">意见反馈</string>
+    <string name="profile_agreement">用户协议</string>
 </resources>
