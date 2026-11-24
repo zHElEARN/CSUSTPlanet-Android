@@ -25,32 +25,24 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.pullToRefresh
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,18 +55,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
+import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
+import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.RefreshableContent
+import com.zhelearn.csustplanet.ui.components.SearchField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -82,7 +75,6 @@ import java.util.Locale
 
 private val GradeExportTimestamp = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm", Locale.ROOT)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeQueryScreen(
     state: GradesUiState,
@@ -101,7 +93,6 @@ internal fun GradeQueryScreen(
 ) {
     val results = state.results
     val hasGrades = !results?.semesters.isNullOrEmpty()
-    val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
     SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
     SnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
@@ -148,32 +139,21 @@ internal fun GradeQueryScreen(
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         Column(contentModifier) {
-            OutlinedTextField(
-                value = state.searchText,
-                onValueChange = onSearchTextChange,
+            SearchField(
+                query = state.searchText,
+                onQueryChange = onSearchTextChange,
+                placeholder = stringResource(R.string.grades_search),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text(stringResource(R.string.grades_search)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (state.searchText.isNotEmpty()) {
-                        IconButton(onClick = { onSearchTextChange("") }) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.grades_search_clear))
-                        }
-                    }
-                },
-                singleLine = true,
             )
             GradeStatisticsPanel(state.displayedStatistics)
             val bodyModifier = Modifier.weight(1f).fillMaxWidth()
             if (results == null && state.isLoading) {
-                GradeLoading(bodyModifier)
+                CenteredLoadingIndicator(bodyModifier)
             } else {
-                Box(
-                    modifier = bodyModifier.pullToRefresh(
-                        isRefreshing = state.isLoading,
-                        state = pullState,
-                        onRefresh = onRefresh,
-                    ),
+                RefreshableContent(
+                    isRefreshing = state.isLoading,
+                    onRefresh = onRefresh,
+                    modifier = bodyModifier,
                 ) {
                     GradeList(
                         semesters = state.filteredSemesters,
@@ -183,11 +163,6 @@ internal fun GradeQueryScreen(
                         emptyMessage = if (hasGrades) R.string.grades_search_empty else R.string.grades_empty,
                         onToggleSelection = onToggleSelection,
                         onOpenGrade = onOpenGrade,
-                    )
-                    PullToRefreshDefaults.Indicator(
-                        state = pullState,
-                        isRefreshing = state.isLoading,
-                        modifier = Modifier.align(Alignment.TopCenter),
                     )
                 }
             }
@@ -231,25 +206,6 @@ private fun GradeQueryActionsMenu(
 }
 
 @Composable
-internal fun GradeLoading(modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
-
-@Composable
-internal fun GradeStatus(@StringRes message: Int, modifier: Modifier) {
-    Box(modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(message),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun GradeList(
     semesters: List<SemesterGrades>,
     modifier: Modifier,
@@ -265,7 +221,7 @@ private fun GradeList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (semesters.isEmpty()) {
-            item { GradeStatus(emptyMessage, Modifier.fillParentMaxSize()) }
+            item { EmptyState(emptyMessage, Modifier.fillParentMaxSize()) }
         }
         items(semesters, key = { it.semester }) { semester ->
             SemesterCard(semester, isSelectionMode, selectedCourseIds, onToggleSelection, onOpenGrade)

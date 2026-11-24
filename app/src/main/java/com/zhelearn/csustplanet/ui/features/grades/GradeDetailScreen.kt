@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,9 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.pullToRefresh
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,9 +44,9 @@ import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeDetailScreen(
     grade: GradeRecord,
@@ -60,7 +56,6 @@ internal fun GradeDetailScreen(
     onErrorShown: () -> Unit,
 ) {
     val canRefresh = grade.detailSource != null
-    val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
     SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
@@ -77,13 +72,11 @@ internal fun GradeDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        Box(
-            modifier = contentModifier.pullToRefresh(
-                isRefreshing = state.isLoading,
-                state = pullToRefreshState,
-                enabled = canRefresh,
-                onRefresh = onRefresh,
-            ),
+        RefreshableContent(
+            isRefreshing = state.isLoading,
+            onRefresh = onRefresh,
+            modifier = contentModifier,
+            enabled = canRefresh,
         ) {
             Column(
                 modifier = Modifier
@@ -99,11 +92,6 @@ internal fun GradeDetailScreen(
                 state.detail?.let { GradeDistribution(it) }
                 GradeCourseInformation(grade)
             }
-            PullToRefreshDefaults.Indicator(
-                state = pullToRefreshState,
-                isRefreshing = state.isLoading,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
 }

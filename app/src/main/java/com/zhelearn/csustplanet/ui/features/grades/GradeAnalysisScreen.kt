@@ -2,7 +2,6 @@ package com.zhelearn.csustplanet.ui.features.grades
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,9 +28,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.pullToRefresh
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -86,7 +84,6 @@ internal fun GradeAnalysisScreen(
 ) {
     val results = state.results?.takeIf { it.statistics.totalCourses > 0 }
     val snackbarHost = remember { SnackbarHostState() }
-    val pullState = rememberPullToRefreshState()
     var trendMetric by rememberSaveable { mutableStateOf(TrendMetric.AverageGrade) }
     var distributionMetric by rememberSaveable { mutableStateOf(DistributionMetric.GradePoint) }
 
@@ -103,16 +100,13 @@ internal fun GradeAnalysisScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        Box(
-            modifier = modifier.pullToRefresh(
-                isRefreshing = state.isLoading,
-                state = pullState,
-                onRefresh = onRefresh,
-            ),
-            contentAlignment = Alignment.TopCenter,
+        RefreshableContent(
+            isRefreshing = state.isLoading,
+            onRefresh = onRefresh,
+            modifier = modifier,
         ) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 680.dp).fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -125,14 +119,9 @@ internal fun GradeAnalysisScreen(
                         }
                     }
                 } else if (!state.isLoading) {
-                    item { GradeStatus(R.string.grades_empty, Modifier.fillParentMaxSize()) }
+                    item { EmptyState(R.string.grades_empty, Modifier.fillParentMaxSize()) }
                 }
             }
-            PullToRefreshDefaults.Indicator(
-                state = pullState,
-                isRefreshing = state.isLoading,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
 }
