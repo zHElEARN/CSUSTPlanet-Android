@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -43,16 +42,11 @@ import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
-import com.zhelearn.csustplanet.ui.auth.AuthAction
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
-import com.zhelearn.csustplanet.ui.features.grades.GradeDetailScreen
-import com.zhelearn.csustplanet.ui.features.grades.GradeDetailUiState
-import com.zhelearn.csustplanet.ui.features.grades.GradeDetailViewModel
-import com.zhelearn.csustplanet.ui.features.grades.GradeQueryScreen
-import com.zhelearn.csustplanet.ui.features.grades.GradeQueryViewModel
+import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import kotlinx.serialization.Serializable
 
@@ -62,6 +56,7 @@ internal data object MainRoute : NavKey
 @Serializable
 internal data object LoginRoute : NavKey
 
+// Navigation 3 uses the route class names to restore saved back stacks.
 @Serializable
 internal data object GradeQueryRoute : NavKey
 
@@ -84,7 +79,7 @@ internal fun CSUSTPlanetApp(
     themeSaveFailed: Boolean,
     onThemeSaveErrorShown: () -> Unit,
 ) {
-    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val authState = authViewModel.uiState.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(MainRoute)
     val goBack = {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
@@ -94,8 +89,8 @@ internal fun CSUSTPlanetApp(
         if (backStack.lastOrNull() == LoginRoute) goBack()
     }
 
-    LaunchedEffect(authState.account, backStack.lastOrNull()) {
-        if (authState.account != null) closeLogin()
+    LaunchedEffect(authState.value.account, backStack.lastOrNull()) {
+        if (authState.value.account != null) closeLogin()
     }
 
     NavDisplay(
@@ -109,7 +104,7 @@ internal fun CSUSTPlanetApp(
         entryProvider = entryProvider {
             entry<MainRoute> {
                 MainScreen(
-                    authState = authState,
+                    authState = authState.value,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
@@ -126,7 +121,7 @@ internal fun CSUSTPlanetApp(
             }
             entry<LoginRoute> {
                 LoginScreen(
-                    state = authState,
+                    state = authState.value,
                     onBack = closeLogin,
                     onSignIn = authViewModel::signIn,
                     onSubmitCaptcha = authViewModel::submitCaptcha,
@@ -134,55 +129,14 @@ internal fun CSUSTPlanetApp(
                     onUseAnotherAccount = authViewModel::resetLogin,
                 )
             }
-            entry<GradeQueryRoute> {
-                val username = authState.account?.username
-                val grades: GradeQueryViewModel = viewModel { GradeQueryViewModel(gradeRepository, username) }
-                val gradeState by grades.uiState.collectAsStateWithLifecycle()
-                LaunchedEffect(username) { grades.loadFor(username) }
-                GradeQueryScreen(
-                    state = gradeState,
-                    authState = authState,
-                    onBack = goBack,
-                    onRefresh = grades::refresh,
-                    onExport = grades::exportGrades,
-                    onErrorShown = grades::clearError,
-                    onExportMessageShown = grades::clearExportMessage,
-                    onSearchTextChange = grades::setSearchText,
-                    onStartSelection = grades::startSelection,
-                    onCancelSelection = grades::cancelSelection,
-                    onSelectAll = grades::selectAll,
-                    onClearSelection = grades::clearSelection,
-                    onToggleSelection = grades::toggleSelection,
-                    onSignIn = {
-                        if (backStack.lastOrNull() == GradeQueryRoute) {
-                            if (gradeState.requiresSignIn) {
-                                authViewModel.requireSignIn(grades.prepareSignIn())
-                            }
-                            backStack.add(LoginRoute)
-                        }
-                    },
-                    onOpenGrade = { grade ->
-                        if (username != null && backStack.lastOrNull() == GradeQueryRoute) {
-                            backStack.add(GradeDetailRoute(username, grade))
-                        }
-                    },
-                )
-            }
-            entry<GradeDetailRoute> { route ->
-                val grade = route.grade.takeIf { authState.account?.username == route.username }
-                val detail: GradeDetailViewModel? = grade?.detailSource?.let { source ->
-                    viewModel { GradeDetailViewModel(gradeRepository, source.url) }
-                }
-                val state = detail?.uiState?.collectAsStateWithLifecycle()?.value
-                GradeDetailScreen(
-                    grade = grade,
-                    state = state ?: GradeDetailUiState(),
-                    isRestoring = authState.action == AuthAction.Restore,
-                    onBack = goBack,
-                    onRefresh = { detail?.refresh() },
-                    onErrorShown = { detail?.clearError() },
-                )
-            }
+            gradeEntries(
+                repository = gradeRepository,
+                authState = authState,
+                backStack = backStack,
+                onBack = goBack,
+                onOpenLogin = { backStack.add(LoginRoute) },
+                onRequireSignIn = authViewModel::requireSignIn,
+            )
         },
     )
 }
