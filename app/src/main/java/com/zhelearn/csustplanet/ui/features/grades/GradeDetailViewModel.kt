@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.auth.EducationSignInRequired
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,14 +34,12 @@ internal class GradeDetailViewModel(
         viewModelScope.launch {
             try {
                 val detail = repository.getGradeDetail(url)
-                _uiState.value = GradeDetailUiState(detail = detail)
+                _uiState.update { it.copy(detail = detail) }
             } catch (error: Exception) {
-                val message = if (error is EducationSignInRequired) {
-                    R.string.grades_session_expired
-                } else {
-                    error.gradeErrorMessage(R.string.grades_detail_error)
-                }
-                _uiState.update { it.copy(isLoading = false, errorRes = message) }
+                val message = error.gradeErrorMessage(R.string.grades_detail_error)
+                _uiState.update { it.copy(errorRes = message) }
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }

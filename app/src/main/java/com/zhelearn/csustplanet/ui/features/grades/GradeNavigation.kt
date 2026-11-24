@@ -1,8 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.grades
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -11,11 +8,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeDetailRoute
 import com.zhelearn.csustplanet.GradeQueryRoute
-import com.zhelearn.csustplanet.data.auth.ReloginCaptchaRequester
-import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import com.zhelearn.csustplanet.data.grades.GradeRepository
-import com.zhelearn.csustplanet.ui.auth.AuthAction
-import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,14 +16,11 @@ internal data object GradeAnalysisRoute : NavKey
 
 internal fun EntryProviderScope<NavKey>.gradeEntries(
     repository: GradeRepository,
-    authState: State<AuthUiState>,
     backStack: NavBackStack<NavKey>,
     onBack: () -> Unit,
-    requestCaptcha: ReloginCaptchaRequester,
-    onRestoredAccount: (SignedInAccount) -> Unit,
 ) {
     entry<GradeQueryRoute> {
-        val grades = gradeViewModel(repository, authState.value, requestCaptcha, onRestoredAccount)
+        val grades = viewModel { GradesViewModel(repository) }
         val gradeState by grades.uiState.collectAsStateWithLifecycle()
         GradeQueryScreen(
             state = gradeState,
@@ -67,7 +57,7 @@ internal fun EntryProviderScope<NavKey>.gradeEntries(
         )
     }
     entry<GradeAnalysisRoute> {
-        val grades = gradeViewModel(repository, authState.value, requestCaptcha, onRestoredAccount)
+        val grades = viewModel { GradesViewModel(repository) }
         val state by grades.uiState.collectAsStateWithLifecycle()
         GradeAnalysisScreen(
             state = state,
@@ -76,19 +66,4 @@ internal fun EntryProviderScope<NavKey>.gradeEntries(
             onErrorShown = grades::clearError,
         )
     }
-}
-
-@Composable
-private fun gradeViewModel(
-    repository: GradeRepository,
-    auth: AuthUiState,
-    requestCaptcha: ReloginCaptchaRequester,
-    onRestoredAccount: (SignedInAccount) -> Unit,
-): GradesViewModel {
-    val model: GradesViewModel = viewModel { GradesViewModel(repository, requestCaptcha, onRestoredAccount) }
-    val isRestoring = auth.action == AuthAction.Restore
-    LaunchedEffect(isRestoring) {
-        if (!isRestoring) model.refreshOnEntry()
-    }
-    return model
 }

@@ -40,10 +40,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
-import com.zhelearn.csustplanet.ui.auth.AuthUiState
-import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
@@ -73,14 +73,14 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 
 @Composable
 internal fun CSUSTPlanetApp(
-    authViewModel: AuthViewModel,
+    auth: AuthRepository,
     gradeRepository: GradeRepository,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
     onThemeSaveErrorShown: () -> Unit,
 ) {
-    val authState = authViewModel.uiState.collectAsStateWithLifecycle()
+    val authState = auth.state.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(MainRoute)
     val goBack = {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
@@ -112,8 +112,7 @@ internal fun CSUSTPlanetApp(
                     onOpenFeature = { route ->
                         if (backStack.lastOrNull() == MainRoute) backStack.add(route)
                     },
-                    onRestoreSession = authViewModel::restore,
-                    onSignOut = authViewModel::signOut,
+                    onSignOut = auth::signOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     themeSaveFailed = themeSaveFailed,
@@ -123,30 +122,24 @@ internal fun CSUSTPlanetApp(
             entry<LoginRoute> {
                 LoginScreen(
                     state = authState.value,
+                    auth = auth,
                     onBack = closeLogin,
-                    onSignIn = authViewModel::signIn,
-                    onSubmitCaptcha = authViewModel::submitCaptcha,
-                    onRefreshCaptcha = authViewModel::refreshCaptcha,
-                    onUseAnotherAccount = authViewModel::resetLogin,
                 )
             }
             gradeEntries(
                 repository = gradeRepository,
-                authState = authState,
                 backStack = backStack,
                 onBack = goBack,
-                requestCaptcha = authViewModel::requestReloginCaptcha,
-                onRestoredAccount = authViewModel::acceptRestoredAccount,
             )
         },
     )
-    val reloginCaptcha by authViewModel.reloginCaptcha.collectAsStateWithLifecycle()
+    val reloginCaptcha by auth.reloginCaptcha.collectAsStateWithLifecycle()
     reloginCaptcha?.let { state ->
         ReloginCaptchaDialog(
             state = state,
-            onSubmit = authViewModel::submitReloginCaptcha,
-            onRefresh = authViewModel::refreshReloginCaptcha,
-            onDismiss = authViewModel::dismissReloginCaptcha,
+            onSubmit = auth::submitReloginCaptcha,
+            onRefresh = auth::refreshReloginCaptcha,
+            onDismiss = auth::dismissReloginCaptcha,
         )
     }
 }
@@ -154,10 +147,9 @@ internal fun CSUSTPlanetApp(
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MainScreen(
-    authState: AuthUiState,
+    authState: AuthState,
     onOpenLogin: () -> Unit,
     onOpenFeature: (NavKey) -> Unit,
-    onRestoreSession: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -206,7 +198,6 @@ private fun MainScreen(
                 AppTab.Profile -> ProfileScreen(
                     authState = authState,
                     onOpenLogin = onOpenLogin,
-                    onRestoreSession = onRestoreSession,
                     onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

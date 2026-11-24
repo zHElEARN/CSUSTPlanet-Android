@@ -1,5 +1,6 @@
 package com.zhelearn.csustplanet.ui.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,42 +50,105 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.zhelearn.csustkit.SessionInitException
+import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.auth.AuthState
+import com.zhelearn.csustplanet.data.auth.SessionStorageException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun LoginScreen(
-    state: AuthUiState,
+    state: AuthState,
+    auth: AuthRepository,
     onBack: () -> Unit,
-    onSignIn: (String, String) -> Unit,
-    onSubmitCaptcha: (String) -> Unit,
-    onRefreshCaptcha: () -> Unit,
-    onUseAnotherAccount: () -> Unit,
 ) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
-    val captcha = state.captcha
-    var answer by remember(captcha) { mutableStateOf("") }
-    val captchaBitmap = rememberCaptchaBitmap(captcha?.image)
-    val canEdit = state.action == null && state.account == null
-    val canSubmit = canEdit && if (captcha != null) {
-        captchaBitmap != null && answer.isNotEmpty()
-    } else {
-        username.isNotEmpty() && password.isNotEmpty()
-    }
+    var isLoadingCredentials by remember { mutableStateOf(true) }
+    var isSubmitting by remember { mutableStateOf(false) }
+    var usernameFocused by remember { mutableStateOf(false) }
+    var needsCaptcha by remember { mutableStateOf(false) }
+    var captchaImage by remember { mutableStateOf<ByteArray?>(null) }
+    var captchaAnswer by remember { mutableStateOf("") }
+    var isRefreshingCaptcha by remember { mutableStateOf(false) }
+    var captchaCheck by remember { mutableStateOf<Job?>(null) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
+    val captchaBitmap = rememberCaptchaBitmap(captchaImage)
+    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    val submit = {
-        if (canSubmit) {
-            focusManager.clearFocus()
-            if (captcha == null) onSignIn(username, password) else onSubmitCaptcha(answer)
+    val canEdit = !isLoadingCredentials && !isSubmitting && !state.isSigningIn &&
+        !state.isSigningOut && state.account == null
+    val canSubmit = canEdit && !isRefreshingCaptcha && username.isNotEmpty() && password.isNotEmpty() &&
+        (!needsCaptcha || (captchaBitmap != null && captchaAnswer.isNotEmpty()))
+
+    suspend fun refreshCaptcha(account: String) {
+        isRefreshingCaptcha = true
+        try {
+            val image = auth.getCaptcha()
+            if (username == account) {
+                captchaImage = image
+                captchaAnswer = ""
+            }
+        } catch (error: Exception) {
+            if (username == account) errorRes = error.authErrorMessage()
+        } finally {
+            isRefreshingCaptcha = false
         }
     }
 
-    LaunchedEffect(captcha, state.account) {
-        if (captcha != null || state.account != null) {
-            password = ""
-            showPassword = false
+    suspend fun checkCaptcha(account: String) {
+        val required = try {
+            auth.checkNeedCaptcha(account)
+        } catch (error: Exception) {
+            errorRes = error.authErrorMessage()
+            false
+        }
+        if (username == account) {
+            needsCaptcha = required
+            if (required) refreshCaptcha(account)
+        }
+    }
+
+    val submit = {
+        if (canSubmit && !isSubmitting) {
+            isSubmitting = true
+            errorRes = null
+            focusManager.clearFocus()
+            scope.launch {
+                try {
+                    val pendingCheck = captchaCheck?.takeIf { it.isActive }
+                    if (pendingCheck != null) {
+                        pendingCheck.join()
+                    } else if (!needsCaptcha) {
+                        checkCaptcha(username)
+                    }
+                    if (needsCaptcha && captchaAnswer.isEmpty()) return@launch
+                    auth.signIn(username, password, captchaAnswer.takeIf { needsCaptcha })
+                } catch (error: Exception) {
+                    errorRes = error.authErrorMessage()
+                } finally {
+                    isSubmitting = false
+                }
+            }
+        }
+        Unit
+    }
+
+    LaunchedEffect(auth) {
+        try {
+            auth.savedCredentials()?.let {
+                username = it.username
+                password = it.password
+            }
+        } catch (error: SessionStorageException) {
+            errorRes = error.authErrorMessage()
+        } finally {
+            isLoadingCredentials = false
         }
     }
 
@@ -117,92 +183,97 @@ internal fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 OutlinedTextField(
-                    value = captcha?.username ?: username,
-                    onValueChange = { username = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    value = username,
+                    onValueChange = {
+                        captchaCheck?.cancel()
+                        username = it
+                        needsCaptcha = false
+                        captchaImage = null
+                        captchaAnswer = ""
+                    },
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { focus ->
+                        val lostFocus = usernameFocused && !focus.isFocused
+                        usernameFocused = focus.isFocused
+                        if (lostFocus && !isSubmitting && canEdit && username.isNotEmpty()) {
+                            captchaCheck?.cancel()
+                            val account = username
+                            captchaCheck = scope.launch { checkCaptcha(account) }
+                        }
+                    },
                     label = { Text(stringResource(R.string.auth_username)) },
                     singleLine = true,
                     enabled = canEdit,
-                    readOnly = captcha != null,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                 )
 
-                if (captcha == null) {
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.auth_password)) },
-                        singleLine = true,
-                        enabled = canEdit,
-                        visualTransformation = if (showPassword) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { showPassword = !showPassword },
-                                enabled = canEdit,
-                            ) {
-                                Icon(
-                                    if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(
-                                        if (showPassword) R.string.auth_hide_password
-                                        else R.string.auth_show_password,
-                                    ),
-                                )
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
-                    )
-                    Text(
-                        text = stringResource(R.string.auth_credential_notice),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
+                if (needsCaptcha) {
                     CaptchaFields(
                         bitmap = captchaBitmap,
-                        answer = answer,
-                        canEdit = canEdit,
-                        onAnswerChange = { answer = it },
-                        onRefresh = onRefreshCaptcha,
+                        answer = captchaAnswer,
+                        canEdit = canEdit && !isRefreshingCaptcha,
+                        onAnswerChange = { captchaAnswer = it },
+                        onRefresh = {
+                            val account = username
+                            captchaCheck = scope.launch { refreshCaptcha(account) }
+                        },
                         onSubmit = submit,
                     )
                 }
 
-                state.failure?.let {
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.auth_password)) },
+                    singleLine = true,
+                    enabled = canEdit,
+                    visualTransformation = if (showPassword) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showPassword = !showPassword },
+                            enabled = canEdit,
+                        ) {
+                            Icon(
+                                if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = stringResource(
+                                    if (showPassword) R.string.auth_hide_password
+                                    else R.string.auth_show_password,
+                                ),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                )
+                Text(
+                    text = stringResource(R.string.auth_credential_notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                errorRes?.let {
                     Text(
-                        text = stringResource(it.messageRes),
+                        text = stringResource(it),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth()) {
-                    if (state.action != null) {
+                    if (isSubmitting || state.isSigningIn) {
                         CircularProgressIndicator(
                             modifier = Modifier.padding(end = 8.dp).size(22.dp),
                             strokeWidth = 2.dp,
                         )
                     }
-                    val buttonLabel = when (state.action) {
-                        AuthAction.Restore -> R.string.auth_restoring
-                        AuthAction.SignIn -> R.string.auth_signing_in
-                        AuthAction.RefreshCaptcha -> R.string.auth_refreshing_captcha
-                        else -> R.string.auth_sign_in
-                    }
-                    Text(stringResource(buttonLabel))
-                }
-                if (captcha != null) {
-                    TextButton(onClick = onUseAnotherAccount, enabled = canEdit) {
-                        Text(stringResource(R.string.auth_use_another_account))
-                    }
+                    Text(stringResource(if (state.isSigningIn) R.string.auth_signing_in else R.string.auth_sign_in))
                 }
                 TextButton(onClick = {}, enabled = false, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.auth_web_sign_in_placeholder))
@@ -210,4 +281,15 @@ internal fun LoginScreen(
             }
         }
     }
+}
+
+@StringRes
+private fun Exception.authErrorMessage(): Int = when (this) {
+    is SsoException.LoginFailed -> R.string.auth_credentials_rejected
+    is SsoException.NeedImproveUserInfo -> R.string.auth_improve_user_info
+    is SsoException.CaptchaRetrievalFailed -> R.string.auth_captcha_failed
+    is SsoException.Network, is SsoException.SessionRequest, is SessionInitException -> R.string.auth_network_error
+    is SsoException -> R.string.auth_service_error
+    is SessionStorageException -> R.string.auth_storage_error
+    else -> throw this
 }

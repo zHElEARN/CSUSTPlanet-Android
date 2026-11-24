@@ -17,17 +17,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zhelearn.csustplanet.data.ThemeMode
-import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
 import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
 
 class MainActivity : ComponentActivity() {
-    private val authViewModel by viewModels<AuthViewModel> {
-        viewModelFactory {
-            initializer { AuthViewModel((application as CSUSTPlanetApplication).authRepository) }
-        }
-    }
-
     private val appearanceViewModel by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer { AppearanceViewModel((application as CSUSTPlanetApplication).userPreferences) }
@@ -37,7 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val auth = authViewModel
+        val planetApplication = application as CSUSTPlanetApplication
 
         setContent {
             val storedThemeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
@@ -59,8 +52,8 @@ class MainActivity : ComponentActivity() {
             CSUSTPlanetTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     CSUSTPlanetApp(
-                        authViewModel = auth,
-                        gradeRepository = (application as CSUSTPlanetApplication).gradeRepository,
+                        auth = planetApplication.authRepository,
+                        gradeRepository = planetApplication.gradeRepository,
                         themeMode = themeMode,
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,

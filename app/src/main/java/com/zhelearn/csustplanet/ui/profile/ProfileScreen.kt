@@ -53,8 +53,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.ThemeMode
-import com.zhelearn.csustplanet.ui.auth.AuthAction
-import com.zhelearn.csustplanet.ui.auth.AuthUiState
+import com.zhelearn.csustplanet.data.auth.AuthState
 
 private data class ProfileOption(
     @get:StringRes val titleRes: Int,
@@ -77,9 +76,8 @@ private val supportOptions = listOf(
 
 @Composable
 internal fun ProfileScreen(
-    authState: AuthUiState,
+    authState: AuthState,
     onOpenLogin: () -> Unit,
-    onRestoreSession: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -104,7 +102,7 @@ internal fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = R.string.profile_account) {
-            AccountCard(authState, onOpenLogin, onRestoreSession, onSignOut)
+            AccountCard(authState, onOpenLogin, onSignOut)
         }
         item(key = R.string.profile_settings) {
             ProfileSection(R.string.profile_settings, settingsOptions) { option ->
@@ -127,21 +125,15 @@ internal fun ProfileScreen(
 
 @Composable
 private fun AccountCard(
-    state: AuthUiState,
+    state: AuthState,
     onOpenLogin: () -> Unit,
-    onRestoreSession: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val account = state.account
-    val restoreFailed = state.failure?.action == AuthAction.Restore
-    val canRetryRestore = restoreFailed && state.failure?.messageRes != R.string.auth_credentials_rejected
     val summaryRes = when {
-        state.action == AuthAction.Restore -> R.string.auth_restoring
-        state.action == AuthAction.SignOut -> R.string.auth_signing_out
-        state.action != null -> R.string.auth_signing_in
-        state.captcha != null -> R.string.auth_captcha_required
-        canRetryRestore -> R.string.auth_restore_unverified
+        state.isSigningOut -> R.string.auth_signing_out
+        state.isSigningIn -> R.string.auth_signing_in
         account == null -> R.string.profile_signed_out
         else -> null
     }
@@ -200,24 +192,15 @@ private fun AccountCard(
                 }
             }
 
-            if (state.failure != null && (restoreFailed || state.failure.action == AuthAction.SignOut)) {
-                Text(stringResource(state.failure.messageRes), style = MaterialTheme.typography.bodyMedium)
+            if (state.signOutFailed) {
+                Text(stringResource(R.string.auth_storage_error), style = MaterialTheme.typography.bodyMedium)
             }
-            if (state.action == null) {
-                val buttonRes = when {
-                    account != null -> R.string.auth_sign_out
-                    state.captcha != null -> R.string.auth_continue_sign_in
-                    else -> R.string.profile_sign_in
-                }
+            if (!state.isSigningIn && !state.isSigningOut) {
+                val buttonRes = if (account != null) R.string.auth_sign_out else R.string.profile_sign_in
                 FilledTonalButton(
                     onClick = { if (account != null) confirmSignOut = true else onOpenLogin() },
                 ) {
                     Text(stringResource(buttonRes))
-                }
-                if (canRetryRestore) {
-                    TextButton(onClick = onRestoreSession) {
-                        Text(stringResource(R.string.auth_retry_restore))
-                    }
                 }
             }
         }

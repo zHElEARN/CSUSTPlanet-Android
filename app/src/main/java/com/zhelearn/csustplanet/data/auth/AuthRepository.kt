@@ -1,27 +1,38 @@
 package com.zhelearn.csustplanet.data.auth
 
+import android.util.Log
+import com.zhelearn.csustkit.CampusCardException
+import com.zhelearn.csustkit.CampusCardHelperInterface
+import com.zhelearn.csustkit.ChaoxingException
+import com.zhelearn.csustkit.ChaoxingHelperInterface
 import com.zhelearn.csustkit.CsustSessionInterface
 import com.zhelearn.csustkit.EduException
+import com.zhelearn.csustkit.EduHelperInterface
+import com.zhelearn.csustkit.MoocException
+import com.zhelearn.csustkit.MoocHelperInterface
 import com.zhelearn.csustkit.SessionCookie
 import com.zhelearn.csustkit.SessionCookieException
+import com.zhelearn.csustkit.SessionInitException
 import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustkit.SsoHelperInterface
-import com.zhelearn.csustkit.SsoLoginForm
 import com.zhelearn.csustkit.SsoProfile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-
-internal class CaptchaChallenge(
-    val credentials: AccountCredentials,
-    val image: ByteArray,
-)
-
-internal class EducationSignInRequired : Exception()
-
-internal typealias ReloginCaptchaRequester = suspend (image: ByteArray, refresh: suspend () -> ByteArray) -> String?
 
 internal data class SignedInAccount(
     val username: String,
@@ -30,168 +41,314 @@ internal data class SignedInAccount(
     val avatarUrl: String,
 )
 
-internal sealed interface LoginResult {
-    data object NoSavedSession : LoginResult
-    data class SignedIn(val account: SignedInAccount) : LoginResult
-    class RequiresCaptcha(val challenge: CaptchaChallenge) : LoginResult
-}
+internal data class AuthState(
+    val account: SignedInAccount? = null,
+    val isSigningIn: Boolean = false,
+    val isSigningOut: Boolean = false,
+    val signOutFailed: Boolean = false,
+)
+
+internal data class ReloginCaptcha(val image: ByteArray, val isRefreshing: Boolean = false)
 
 internal class AuthRepository(
     private val store: SessionStore,
-    session: Lazy<CsustSessionInterface>,
+    networkSession: Lazy<CsustSessionInterface>,
     sso: Lazy<SsoHelperInterface>,
+    edu: Lazy<EduHelperInterface>,
+    mooc: Lazy<MoocHelperInterface>,
+    campusCardHelper: Lazy<CampusCardHelperInterface>,
+    chaoxing: Lazy<ChaoxingHelperInterface>,
 ) {
-    private val session by session
+    private val session by networkSession
     private val sso by sso
-    private val sessionMutex = Mutex()
-    private var sessionAccount: SignedInAccount? = null
+    private val edu by edu
+    private val mooc by mooc
+    private val campusCard by campusCardHelper
+    private val chaoxing by chaoxing
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val cookieSaveMutex = Mutex()
+    private var ssoLoginTask: Deferred<Unit>? = null
+    private var educationLoginTask: Deferred<Unit>? = null
+    private var subsystemLoginJob: Job? = null
 
-    suspend fun restore(): LoginResult = withSession {
-        val saved = store.read() ?: return@withSession LoginResult.NoSavedSession
-        session.clearCookies()
-        sessionAccount = null
-        if (saved.cookies.isNotEmpty() && restoreCookies(saved.cookies)) {
-            val profile = try {
-                sso.getProfile()
-            } catch (_: SsoException.NotLoggedIn) {
-                null
+    private val _state = MutableStateFlow(AuthState())
+    val state = _state.asStateFlow()
+    private val _reloginCaptcha = MutableStateFlow<ReloginCaptcha?>(null)
+    val reloginCaptcha = _reloginCaptcha.asStateFlow()
+    private var captchaActions: Channel<CaptchaAction>? = null
+
+    private val loadCookies = scope.async(start = CoroutineStart.LAZY) {
+        val saved = try {
+            readSavedSession()
+        } catch (_: SessionStorageException) {
+            Log.w(TAG, "Could not read the saved cookies")
+            return@async
+        }
+        campusCard.setToken(saved?.campusCardToken)
+        val cookies = saved?.cookies.orEmpty()
+        if (cookies.isNotEmpty()) {
+            try {
+                session.replaceCookies(cookies.map { SessionCookie(it.origin, it.setCookie) })
+            } catch (_: SessionCookieException) {
+                session.clearCookies()
             }
-            if (profile != null) {
-                val cookies = exportCookies()
-                if (cookies.toSet() != saved.cookies.toSet()) {
-                    store.write(SavedSession(saved.credentials, cookies))
+        }
+    }
+
+    fun restore() {
+        scope.launch {
+            try {
+                reloginSso()
+                startSubsystemLogins()
+            } catch (error: SsoException) {
+                Log.d(TAG, "SSO restore ended: ${error.javaClass.simpleName}")
+            } catch (error: SessionInitException) {
+                Log.w(TAG, "Could not initialize the SSO session")
+            } catch (error: SessionStorageException) {
+                Log.w(TAG, "Could not read or save the SSO session")
+            }
+        }
+    }
+
+    suspend fun savedCredentials(): AccountCredentials? = readSavedSession()?.credentials
+
+    suspend fun checkNeedCaptcha(username: String): Boolean = sso.checkNeedCaptcha(username)
+
+    suspend fun getCaptcha(): ByteArray = sso.getCaptcha()
+
+    suspend fun signIn(username: String, password: String, captcha: String?) = withContext(Dispatchers.Main.immediate) {
+        val current = _state.value
+        if (current.account != null || current.isSigningIn || current.isSigningOut) return@withContext
+        withSsoLogin {
+            loadCookies.await()
+            val profile = currentProfile() ?: run {
+                val form = sso.getLoginForm()
+                sso.login(form, username, password, captcha)
+                campusCard.setToken(null)
+                val credentials = AccountCredentials(username, password)
+                withContext(Dispatchers.IO) {
+                    store.write(SavedSession(credentials, emptyList()))
                 }
-                return@withSession profile.toLoginResult()
+                sso.getProfile()
+            }
+            updateProfile(profile)
+        }
+        startSubsystemLogins()
+    }
+
+    fun signOut() {
+        scope.launch {
+            val current = _state.value
+            if (current.account == null || current.isSigningOut) return@launch
+            _state.update { it.copy(isSigningOut = true, signOutFailed = false) }
+            try {
+                ssoLoginTask?.cancelAndJoin()
+                subsystemLoginJob?.cancelAndJoin()
+                educationLoginTask?.cancelAndJoin()
+                attemptAuthAction("education logout") { edu.logout() }
+                attemptAuthAction("online course logout") { mooc.logout() }
+                attemptAuthAction("campus card logout") { campusCard.logout() }
+                attemptAuthAction("SSO logout") { sso.logout() }
+                withContext(Dispatchers.IO) { store.clear() }
+            } catch (_: SessionStorageException) {
+                _state.update { it.copy(signOutFailed = true) }
+            } finally {
+                session.clearCookies()
+                campusCard.setToken(null)
+                _state.update { it.copy(account = null, isSigningOut = false) }
             }
         }
-        startSignIn(saved.credentials)
     }
 
-    suspend fun signIn(credentials: AccountCredentials): LoginResult = withSession {
-        startSignIn(credentials)
-    }
-
-    suspend fun submitCaptcha(challenge: CaptchaChallenge, answer: String): LoginResult.SignedIn =
-        withSession {
-            completeSignIn(challenge.credentials, sso.getLoginForm(), answer)
-        }
-
-    suspend fun refreshCaptcha(challenge: CaptchaChallenge): CaptchaChallenge =
-        withSession {
-            CaptchaChallenge(challenge.credentials, sso.getCaptcha())
-        }
-
-    suspend fun signOut() = withSession {
-        store.clear()
-        try {
-            withTimeoutOrNull(5_000) { sso.logout() }
-        } catch (_: SsoException) {
-            // Local sign-out also works when the university service is unavailable.
-        } finally {
-            session.clearCookies()
-            sessionAccount = null
-        }
-    }
-
-    suspend fun <T> withEducationSession(
-        isEducationLoggedIn: suspend () -> Boolean,
-        requestCaptcha: ReloginCaptchaRequester = { _, _ -> null },
-        query: suspend (currentAccount: () -> SignedInAccount?) -> T,
-    ): T = withSession {
-        val currentAccount = { sessionAccount }
+    suspend fun <T> withEducationSession(operation: suspend () -> T): T {
+        loadCookies.await()
         repeat(2) {
             try {
-                return@withSession query(currentAccount)
+                return operation()
             } catch (_: EduException.NotLoggedIn) {
-                reloginSso(requestCaptcha)
-                loginToEducation(isEducationLoggedIn)
+                try {
+                    withContext(Dispatchers.Main.immediate) {
+                        reloginSso()
+                        loginToEducation()
+                    }
+                } catch (_: EduException.NotLoggedIn) {
+                    // A failed education login check counts toward the request's retry limit.
+                }
             }
         }
-        query(currentAccount)
+        return operation()
     }
 
-    private suspend fun loginToEducation(isLoggedIn: suspend () -> Boolean) {
-        if (isLoggedIn()) return
-        sso.loginToEducation()
-        if (!isLoggedIn()) return
-        val saved = store.read() ?: return
-        val cookies = exportCookies()
-        if (cookies.toSet() != saved.cookies.toSet()) {
-            store.write(SavedSession(saved.credentials, cookies))
-        }
-    }
-
-    private suspend fun reloginSso(requestCaptcha: ReloginCaptchaRequester) {
-        val profile = try {
+    private suspend fun reloginSso() = withSsoLogin {
+        loadCookies.await()
+        val profile = currentProfile() ?: run {
+            val credentials = savedCredentials() ?: throw SsoException.NotLoggedIn("统一身份认证未登录")
+            val form = sso.getLoginForm()
+            val answer = if (sso.checkNeedCaptcha(credentials.username)) {
+                requestReloginCaptcha() ?: throw SsoException.NotLoggedIn("统一身份认证重登已取消")
+            } else {
+                null
+            }
+            sso.login(form, credentials.username, credentials.password, answer)
             sso.getProfile()
-        } catch (_: SsoException) {
-            null
         }
-        if (profile != null) {
-            profile.toLoginResult()
-            return
-        }
-
-        val credentials = store.read()?.credentials ?: throw EducationSignInRequired()
-        val form = sso.getLoginForm()
-        val answer = if (sso.checkNeedCaptcha(credentials.username)) {
-            requestCaptcha(sso.getCaptcha(), sso::getCaptcha) ?: throw EducationSignInRequired()
-        } else null
-        completeSignIn(credentials, form, answer)
+        updateProfile(profile)
     }
 
-    private suspend fun <T> withSession(operation: suspend () -> T): T =
-        sessionMutex.withLock { withContext(Dispatchers.IO) { operation() } }
-
-    private suspend fun startSignIn(credentials: AccountCredentials): LoginResult {
-        session.clearCookies()
-        sessionAccount = null
-        val form = sso.getLoginForm()
-        return if (sso.checkNeedCaptcha(credentials.username)) {
-            LoginResult.RequiresCaptcha(CaptchaChallenge(credentials, sso.getCaptcha()))
-        } else {
-            completeSignIn(credentials, form, null)
+    private suspend fun withSsoLogin(operation: suspend () -> Unit) {
+        if (_state.value.isSigningOut) throw SsoException.NotLoggedIn("统一身份认证正在退出")
+        ssoLoginTask?.let { return it.await() }
+        val task = scope.async(start = CoroutineStart.LAZY) {
+            _state.update { it.copy(isSigningIn = true, signOutFailed = false) }
+            try {
+                operation()
+            } finally {
+                ssoLoginTask = null
+                _state.update { it.copy(isSigningIn = false) }
+            }
         }
+        ssoLoginTask = task
+        task.await()
     }
 
-    private suspend fun completeSignIn(
-        credentials: AccountCredentials,
-        form: SsoLoginForm,
-        answer: String?,
-    ): LoginResult.SignedIn {
-        sso.login(form, credentials.username, credentials.password, answer)
-        var finished = false
-        try {
-            val result = sso.getProfile().toLoginResult()
-            store.write(SavedSession(credentials, exportCookies()))
-            finished = true
-            return result
-        } finally {
-            if (!finished) {
-                session.clearCookies()
-                sessionAccount = null
+    private fun startSubsystemLogins() {
+        if (_state.value.isSigningOut || subsystemLoginJob?.isActive == true) return
+        subsystemLoginJob = scope.launch {
+            supervisorScope {
+                launch { attemptAuthAction("education login", ::loginToEducation) }
+                launch { attemptAuthAction("online course login", ::loginToMooc) }
+                launch { attemptAuthAction("campus card login", ::loginToCampusCard) }
+                launch { attemptAuthAction("Chaoxing login", ::loginToChaoxing) }
             }
         }
     }
 
-    private fun restoreCookies(cookies: List<SavedCookie>): Boolean = try {
-        session.replaceCookies(cookies.map { SessionCookie(it.origin, it.setCookie) })
-        true
-    } catch (_: SessionCookieException) {
-        false
+    private suspend fun attemptAuthAction(name: String, operation: suspend () -> Unit) {
+        try {
+            operation()
+        } catch (error: Exception) {
+            when (error) {
+                is SsoException, is EduException, is MoocException, is CampusCardException,
+                is ChaoxingException, is SessionStorageException -> {
+                    Log.w(TAG, "Failed $name: ${error.javaClass.simpleName}")
+                }
+                else -> throw error
+            }
+        }
     }
 
-    private fun exportCookies(): List<SavedCookie> = session.exportCookies()
-        .map { SavedCookie(it.origin, it.setCookie) }
+    private suspend fun loginToEducation() {
+        if (_state.value.isSigningOut) throw SsoException.NotLoggedIn("统一身份认证正在退出")
+        educationLoginTask?.let { return it.await() }
+        val task = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                if (edu.isLoggedIn()) return@async
+                sso.loginToEducation()
+                if (!edu.isLoggedIn()) throw EduException.NotLoggedIn("教务系统未登录")
+                saveCookies()
+            } finally {
+                educationLoginTask = null
+            }
+        }
+        educationLoginTask = task
+        task.await()
+    }
 
-    private fun SsoProfile.toLoginResult(): LoginResult.SignedIn {
-        val account = SignedInAccount(
-            username = userAccount,
-            name = userName,
-            department = deptName,
-            avatarUrl = avatarUrl(),
-        )
-        sessionAccount = account
-        return LoginResult.SignedIn(account)
+    private suspend fun loginToMooc() {
+        if (mooc.isLoggedIn()) return
+        sso.loginToMooc()
+        if (!mooc.isLoggedIn()) throw MoocException.NotLoggedIn("网络课程平台未登录")
+        saveCookies()
+    }
+
+    private suspend fun loginToCampusCard() {
+        if (campusCard.isLoggedIn()) return
+        campusCard.syncToken(sso.loginToCampusCard())
+        if (!campusCard.isLoggedIn()) throw CampusCardException.NotLoggedIn("校园卡系统未登录")
+        saveCookies(campusCard.token())
+    }
+
+    private suspend fun loginToChaoxing() {
+        if (chaoxing.isLoggedIn()) return
+        sso.loginToChaoxing()
+        if (!chaoxing.isLoggedIn()) throw ChaoxingException.NotLoggedIn("学习通未登录")
+        saveCookies()
+    }
+
+    private suspend fun requestReloginCaptcha(): String? {
+        var prompt = ReloginCaptcha(getCaptcha())
+        val actions = Channel<CaptchaAction>(Channel.CONFLATED)
+        captchaActions = actions
+        _reloginCaptcha.value = prompt
+        try {
+            var action = actions.receive()
+            while (action == CaptchaAction.Refresh) {
+                _reloginCaptcha.value = prompt.copy(isRefreshing = true)
+                try {
+                    prompt = ReloginCaptcha(getCaptcha())
+                } catch (_: SsoException) {
+                    Log.d(TAG, "Could not refresh the SSO captcha")
+                }
+                _reloginCaptcha.value = prompt
+                action = actions.receive()
+            }
+            return (action as? CaptchaAction.Submit)?.answer
+        } finally {
+            captchaActions = null
+            _reloginCaptcha.value = null
+            actions.close()
+        }
+    }
+
+    fun submitReloginCaptcha(answer: String) {
+        if (answer.isNotEmpty() && _reloginCaptcha.value?.isRefreshing == false) {
+            captchaActions?.trySend(CaptchaAction.Submit(answer))
+        }
+    }
+
+    fun refreshReloginCaptcha() {
+        if (_reloginCaptcha.value?.isRefreshing == false) {
+            captchaActions?.trySend(CaptchaAction.Refresh)
+        }
+    }
+
+    fun dismissReloginCaptcha() {
+        captchaActions?.trySend(CaptchaAction.Cancel)
+    }
+
+    private suspend fun currentProfile(): SsoProfile? = try {
+        sso.getProfile()
+    } catch (_: SsoException) {
+        null
+    }
+
+    private suspend fun updateProfile(profile: SsoProfile) {
+        saveCookies()
+        _state.update {
+            it.copy(account = SignedInAccount(profile.userAccount, profile.userName, profile.deptName, profile.avatarUrl()))
+        }
+    }
+
+    private suspend fun readSavedSession(): SavedSession? = withContext(Dispatchers.IO) { store.read() }
+
+    private suspend fun saveCookies(verifiedCampusCardToken: String? = null) = withContext(Dispatchers.IO) {
+        cookieSaveMutex.withLock {
+            val saved = store.read() ?: return@withLock
+            val cookies = session.exportCookies().map { SavedCookie(it.origin, it.setCookie) }
+            val campusCardToken = verifiedCampusCardToken ?: saved.campusCardToken
+            if (cookies.toSet() != saved.cookies.toSet() || campusCardToken != saved.campusCardToken) {
+                store.write(SavedSession(saved.credentials, cookies, campusCardToken))
+            }
+        }
+    }
+
+    private sealed interface CaptchaAction {
+        data class Submit(val answer: String) : CaptchaAction
+        data object Refresh : CaptchaAction
+        data object Cancel : CaptchaAction
+    }
+
+    private companion object {
+        const val TAG = "AuthRepository"
     }
 }

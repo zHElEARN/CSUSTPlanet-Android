@@ -1,10 +1,13 @@
 package com.zhelearn.csustplanet
 
 import android.app.Application
+import com.zhelearn.csustkit.CampusCardHelper
+import com.zhelearn.csustkit.ChaoxingHelper
 import com.zhelearn.csustkit.ConnectionMode
 import com.zhelearn.csustkit.CsustKitAndroid
 import com.zhelearn.csustkit.CsustSession
 import com.zhelearn.csustkit.EduHelper
+import com.zhelearn.csustkit.MoocHelper
 import com.zhelearn.csustkit.SsoHelper
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.auth.AuthRepository
@@ -13,20 +16,26 @@ import com.zhelearn.csustplanet.data.grades.GradeRepository
 
 class CSUSTPlanetApplication : Application() {
     internal val userPreferences by lazy { UserPreferencesRepository(this) }
-    internal val networkSession by lazy { CsustSession() }
+    private val networkSession by lazy { CsustSession() }
+    private val educationHelper = lazy { EduHelper(ConnectionMode.DIRECT, networkSession) }
     internal val authRepository by lazy {
         AuthRepository(
             store = EncryptedSessionStore(this),
-            session = lazy { networkSession },
+            networkSession = lazy { networkSession },
             sso = lazy { SsoHelper(ConnectionMode.DIRECT, networkSession) },
+            edu = educationHelper,
+            mooc = lazy { MoocHelper(ConnectionMode.DIRECT, networkSession) },
+            campusCardHelper = lazy { CampusCardHelper(ConnectionMode.DIRECT, networkSession) },
+            chaoxing = lazy { ChaoxingHelper(ConnectionMode.DIRECT, networkSession) },
         )
     }
     internal val gradeRepository by lazy {
-        GradeRepository(this, authRepository, lazy { EduHelper(ConnectionMode.DIRECT, networkSession) })
+        GradeRepository(this, authRepository, educationHelper)
     }
 
     override fun onCreate() {
         super.onCreate()
         CsustKitAndroid.initialize(this)
+        authRepository.restore()
     }
 }

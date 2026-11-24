@@ -27,10 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.auth.ReloginCaptcha
 
 @Composable
 internal fun ReloginCaptchaDialog(
-    state: ReloginCaptchaUiState,
+    state: ReloginCaptcha,
     onSubmit: (String) -> Unit,
     onRefresh: () -> Unit,
     onDismiss: () -> Unit,

@@ -13,8 +13,6 @@ import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustkit.StudyMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
-import com.zhelearn.csustplanet.data.auth.ReloginCaptchaRequester
-import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -88,18 +86,18 @@ internal class GradeRepository(
         }
     }
 
-    suspend fun refreshGrades(
-        requestCaptcha: ReloginCaptchaRequester,
-    ): SignedInAccount? = auth.withEducationSession({ edu.isLoggedIn() }, requestCaptcha) { currentAccount ->
-        val grades = edu.getCourseGrades(
-            CourseGradeQuery(
-                academicYearSemester = null,
-                courseNature = null,
-                courseName = "",
-                displayMode = DisplayMode.BEST_GRADE,
-                studyMode = StudyMode.MAJOR,
-            ),
-        ).map {
+    suspend fun refreshGrades() = withContext(Dispatchers.IO) {
+        val grades = auth.withEducationSession {
+            edu.getCourseGrades(
+                CourseGradeQuery(
+                    academicYearSemester = null,
+                    courseNature = null,
+                    courseName = "",
+                    displayMode = DisplayMode.BEST_GRADE,
+                    studyMode = StudyMode.MAJOR,
+                ),
+            )
+        }.map {
             GradeRecord(
                 semester = it.semester,
                 courseId = it.courseId,
@@ -131,10 +129,9 @@ internal class GradeRepository(
                 // The grades remain available in memory.
             }
         }
-        currentAccount()
     }
 
-    suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession({ edu.isLoggedIn() }) {
+    suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession {
         edu.getGradeDetail(url)
     }
 

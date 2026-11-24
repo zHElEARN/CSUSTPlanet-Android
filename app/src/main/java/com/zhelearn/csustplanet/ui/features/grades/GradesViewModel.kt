@@ -8,10 +8,7 @@ import com.zhelearn.csustkit.EduException
 import com.zhelearn.csustkit.SessionInitException
 import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.auth.EducationSignInRequired
-import com.zhelearn.csustplanet.data.auth.ReloginCaptchaRequester
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
-import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import java.io.IOException
@@ -69,13 +66,10 @@ internal data class GradesUiState(
 
 internal class GradesViewModel(
     private val repository: GradeRepository,
-    private val requestCaptcha: ReloginCaptchaRequester,
-    private val onRestoredAccount: (SignedInAccount) -> Unit,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GradesUiState())
     val uiState = _uiState.asStateFlow()
 
-    private var hasRequestedGrades = false
     private val cacheLoad = viewModelScope.launch { repository.loadCachedGrades() }
 
     init {
@@ -87,20 +81,16 @@ internal class GradesViewModel(
                 }
             }
         }
-    }
-
-    fun refreshOnEntry() {
-        if (!hasRequestedGrades) refresh()
+        refresh()
     }
 
     fun refresh() {
         if (_uiState.value.isLoading) return
-        hasRequestedGrades = true
         _uiState.update { it.copy(isLoading = true, errorRes = null) }
         viewModelScope.launch {
             try {
                 cacheLoad.join()
-                repository.refreshGrades(requestCaptcha)?.let(onRestoredAccount)
+                repository.refreshGrades()
                 cancelSelection()
             } catch (error: Exception) {
                 val message = error.gradeErrorMessage(R.string.grades_query_error)
@@ -157,7 +147,7 @@ internal fun Exception.gradeErrorMessage(@StringRes requestError: Int): Int = wh
     is EduException.SessionRequest, is SessionInitException,
     is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
     is SessionStorageException -> R.string.auth_storage_error
-    is EducationSignInRequired, is EduException.NotLoggedIn, is SsoException.NotLoggedIn ->
+    is EduException.NotLoggedIn, is SsoException.NotLoggedIn ->
         R.string.grades_sign_in_required
     is SsoException.LoginFailed -> R.string.auth_credentials_rejected
     is EduException, is SsoException -> requestError
