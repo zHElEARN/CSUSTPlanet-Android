@@ -16,11 +16,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -28,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 
@@ -40,11 +45,26 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun CSUSTPlanetApp() {
+internal fun CSUSTPlanetApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    themeSaveFailed: Boolean,
+    onThemeSaveErrorShown: () -> Unit,
+) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Overview) }
     val screenState = rememberSaveableStateHolder()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val themeSaveError = stringResource(R.string.profile_theme_save_error)
+
+    LaunchedEffect(themeSaveFailed, themeSaveError) {
+        if (themeSaveFailed) {
+            snackbarHostState.showSnackbar(themeSaveError)
+            onThemeSaveErrorShown()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (selectedTab == AppTab.Features || selectedTab == AppTab.Profile) {
                 TopAppBar(title = { Text(stringResource(selectedTab.titleRes)) })
@@ -70,7 +90,11 @@ internal fun CSUSTPlanetApp() {
         screenState.SaveableStateProvider(selectedTab.name) {
             when (selectedTab) {
                 AppTab.Features -> FeaturesScreen(pageModifier)
-                AppTab.Profile -> ProfileScreen(pageModifier)
+                AppTab.Profile -> ProfileScreen(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    modifier = pageModifier,
+                )
                 AppTab.Overview, AppTab.Schedule -> Box(pageModifier, contentAlignment = Alignment.Center) {
                     Text(
                         text = stringResource(selectedTab.titleRes),

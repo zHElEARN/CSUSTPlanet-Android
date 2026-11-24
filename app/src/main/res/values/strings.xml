@@ -37,6 +37,10 @@
     <string name="profile_settings">设置</string>
     <string name="profile_appearance">外观主题</string>
     <string name="profile_follow_system">跟随系统</string>
+    <string name="profile_light_mode">浅色模式</string>
+    <string name="profile_dark_mode">深色模式</string>
+    <string name="profile_close_theme_picker">关闭</string>
+    <string name="profile_theme_save_error">无法保存外观主题，请重试</string>
     <string name="profile_network">网络设置</string>
     <string name="profile_background_tasks">后台任务设置</string>
     <string name="profile_notifications">通知设置</string>

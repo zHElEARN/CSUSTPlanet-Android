@@ -1,6 +1,5 @@
 package com.zhelearn.csustplanet.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -111,7 +110,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 @Composable
-internal fun CSUSTPlanetTheme(content: @Composable () -> Unit) {
-    val colorScheme = if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme
+internal fun CSUSTPlanetTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     MaterialTheme(colorScheme = colorScheme, content = content)
 }

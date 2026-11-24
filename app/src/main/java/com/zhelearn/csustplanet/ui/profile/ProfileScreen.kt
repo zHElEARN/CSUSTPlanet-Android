@@ -1,6 +1,7 @@
 package com.zhelearn.csustplanet.ui.profile
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,24 +32,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.ThemeMode
 
 private data class ProfileOption(
     @get:StringRes val titleRes: Int,
     val icon: ImageVector,
-    @get:StringRes val summaryRes: Int? = null,
 )
 
 private val settingsOptions = listOf(
-    ProfileOption(R.string.profile_appearance, Icons.Outlined.DarkMode, R.string.profile_follow_system),
+    ProfileOption(R.string.profile_appearance, Icons.Outlined.DarkMode),
     ProfileOption(R.string.profile_network, Icons.Outlined.Language),
     ProfileOption(R.string.profile_background_tasks, Icons.Outlined.Sync),
     ProfileOption(R.string.profile_notifications, Icons.Outlined.Notifications),
@@ -62,7 +68,24 @@ private val supportOptions = listOf(
 )
 
 @Composable
-internal fun ProfileScreen(modifier: Modifier = Modifier) {
+internal fun ProfileScreen(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showThemePicker by rememberSaveable { mutableStateOf(false) }
+
+    if (showThemePicker) {
+        ThemePickerDialog(
+            themeMode = themeMode,
+            onThemeModeChange = { selectedMode ->
+                showThemePicker = false
+                onThemeModeChange(selectedMode)
+            },
+            onDismiss = { showThemePicker = false },
+        )
+    }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
@@ -72,7 +95,17 @@ internal fun ProfileScreen(modifier: Modifier = Modifier) {
             AccountCard()
         }
         item(key = R.string.profile_settings) {
-            ProfileSection(R.string.profile_settings, settingsOptions)
+            ProfileSection(R.string.profile_settings, settingsOptions) { option ->
+                if (option.titleRes == R.string.profile_appearance) {
+                    ProfileListItem(
+                        option = option,
+                        modifier = Modifier.clickable(role = Role.Button) { showThemePicker = true },
+                        summaryRes = themeMode.labelRes,
+                    )
+                } else {
+                    ProfileListItem(option)
+                }
+            }
         }
         item(key = R.string.profile_support) {
             ProfileSection(R.string.profile_support, supportOptions)
@@ -136,6 +169,7 @@ private fun AccountCard() {
 private fun ProfileSection(
     @StringRes titleRes: Int,
     options: List<ProfileOption>,
+    itemContent: @Composable (ProfileOption) -> Unit = { ProfileListItem(it) },
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -153,7 +187,7 @@ private fun ProfileSection(
                     if (index > 0) {
                         HorizontalDivider(modifier = Modifier.padding(start = 56.dp, end = 16.dp))
                     }
-                    ProfileListItem(option)
+                    itemContent(option)
                 }
             }
         }
@@ -161,14 +195,15 @@ private fun ProfileSection(
 }
 
 @Composable
-private fun ProfileListItem(option: ProfileOption) {
-    val summary = option.summaryRes?.let { stringResource(it) }
-    val supportingContent: (@Composable () -> Unit)? =
-        if (summary == null) null else { { Text(summary) } }
-
+private fun ProfileListItem(
+    option: ProfileOption,
+    modifier: Modifier = Modifier,
+    @StringRes summaryRes: Int? = null,
+) {
     ListItem(
         headlineContent = { Text(stringResource(option.titleRes)) },
-        supportingContent = supportingContent,
+        modifier = modifier,
+        supportingContent = summaryRes?.let { { Text(stringResource(it)) } },
         leadingContent = { Icon(imageVector = option.icon, contentDescription = null) },
         trailingContent = {
             Icon(imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
