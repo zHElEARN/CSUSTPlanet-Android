@@ -1,0 +1,2 @@
+# Copy to user.properties and set the path to your csustkit-rs checkout.
+csustkitDir=/path/to/csustkit-rs
