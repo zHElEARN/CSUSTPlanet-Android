@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.FeatureSnackbarMessage
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -88,7 +89,7 @@ internal fun GradeAnalysisScreen(
     var trendMetric by rememberSaveable { mutableStateOf(TrendMetric.AverageGrade) }
     var distributionMetric by rememberSaveable { mutableStateOf(DistributionMetric.GradePoint) }
 
-    GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    FeatureSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {

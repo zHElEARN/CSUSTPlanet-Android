@@ -55,11 +55,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
+import com.zhelearn.csustplanet.ui.features.FeatureSnackbarMessage
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -106,8 +105,8 @@ internal fun GradeQueryScreen(
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
-    GradeSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
+    FeatureSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    FeatureSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
     val resources = LocalResources.current
     var isChoosingExportDestination by rememberSaveable { mutableStateOf(false) }
@@ -229,20 +228,6 @@ private fun GradeQueryActionsMenu(
                 },
             )
         }
-    }
-}
-
-@Composable
-internal fun GradeSnackbarMessage(
-    hostState: SnackbarHostState,
-    @StringRes messageRes: Int?,
-    onMessageShown: () -> Unit,
-) {
-    val message = messageRes?.let { stringResource(it) } ?: return
-    val onShown by rememberUpdatedState(onMessageShown)
-    LaunchedEffect(hostState, message) {
-        hostState.showSnackbar(message)
-        onShown()
     }
 }
 

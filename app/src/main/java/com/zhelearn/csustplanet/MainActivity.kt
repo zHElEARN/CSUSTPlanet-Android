@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
                     CSUSTPlanetApp(
                         auth = planetApplication.authRepository,
                         gradeRepository = planetApplication.gradeRepository,
+                        examScheduleRepository = planetApplication.examScheduleRepository,
                         themeMode = themeMode,
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,

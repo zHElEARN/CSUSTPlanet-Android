@@ -12,6 +12,7 @@ import com.zhelearn.csustkit.SsoHelper
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
+import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 
 class CSUSTPlanetApplication : Application() {
@@ -31,6 +32,9 @@ class CSUSTPlanetApplication : Application() {
     }
     internal val gradeRepository by lazy {
         GradeRepository(this, authRepository, educationHelper)
+    }
+    internal val examScheduleRepository by lazy {
+        ExamScheduleRepository(this, authRepository, educationHelper)
     }
 
     override fun onCreate() {

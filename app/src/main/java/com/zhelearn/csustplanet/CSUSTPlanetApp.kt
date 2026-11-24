@@ -42,11 +42,13 @@ import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.AuthState
+import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
+import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import kotlinx.serialization.Serializable
@@ -75,6 +77,7 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 internal fun CSUSTPlanetApp(
     auth: AuthRepository,
     gradeRepository: GradeRepository,
+    examScheduleRepository: ExamScheduleRepository,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
@@ -131,6 +134,7 @@ internal fun CSUSTPlanetApp(
                 backStack = backStack,
                 onBack = goBack,
             )
+            examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
         },
     )
     val reloginCaptcha by auth.reloginCaptcha.collectAsStateWithLifecycle()

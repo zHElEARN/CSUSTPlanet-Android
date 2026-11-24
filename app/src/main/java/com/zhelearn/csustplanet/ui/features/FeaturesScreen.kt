@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.exams.ExamScheduleRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 
 private data class FeatureEntry(
@@ -79,7 +80,7 @@ private val featureGroups = listOf(
         listOf(
             FeatureEntry(R.string.feature_grades, Icons.Outlined.Search, GradeQueryRoute),
             FeatureEntry(R.string.feature_grade_analysis, Icons.Outlined.Analytics, GradeAnalysisRoute),
-            FeatureEntry(R.string.feature_exam_schedule, Icons.AutoMirrored.Outlined.FactCheck),
+            FeatureEntry(R.string.feature_exam_schedule, Icons.AutoMirrored.Outlined.FactCheck, ExamScheduleRoute),
         ),
     ),
     FeatureGroup(

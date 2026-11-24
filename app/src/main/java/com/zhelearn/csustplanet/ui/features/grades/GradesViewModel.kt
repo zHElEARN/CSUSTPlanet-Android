@@ -4,13 +4,10 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zhelearn.csustkit.EduException
-import com.zhelearn.csustkit.SessionInitException
-import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.ui.features.educationErrorMessage
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -93,7 +90,10 @@ internal class GradesViewModel(
                 repository.refreshGrades()
                 cancelSelection()
             } catch (error: Exception) {
-                val message = error.gradeErrorMessage(R.string.grades_query_error)
+                val message = error.educationErrorMessage(
+                    R.string.grades_query_error,
+                    R.string.grades_sign_in_required,
+                )
                 _uiState.update { it.copy(errorRes = message) }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
@@ -140,18 +140,6 @@ internal class GradesViewModel(
         val selected = state.selectedCourseIds
         state.copy(selectedCourseIds = if (courseId in selected) selected - courseId else selected + courseId)
     }
-}
-
-@StringRes
-internal fun Exception.gradeErrorMessage(@StringRes requestError: Int): Int = when (this) {
-    is EduException.SessionRequest, is SessionInitException,
-    is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
-    is SessionStorageException -> R.string.auth_storage_error
-    is EduException.NotLoggedIn, is SsoException.NotLoggedIn ->
-        R.string.grades_sign_in_required
-    is SsoException.LoginFailed -> R.string.auth_credentials_rejected
-    is EduException, is SsoException -> requestError
-    else -> throw this
 }
 
 private fun GradesUiState.filteredCourseIds(): Set<String> =

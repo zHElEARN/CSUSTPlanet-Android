@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.ui.features.educationErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -36,7 +37,10 @@ internal class GradeDetailViewModel(
                 val detail = repository.getGradeDetail(url)
                 _uiState.update { it.copy(detail = detail) }
             } catch (error: Exception) {
-                val message = error.gradeErrorMessage(R.string.grades_detail_error)
+                val message = error.educationErrorMessage(
+                    R.string.grades_detail_error,
+                    R.string.grades_sign_in_required,
+                )
                 _uiState.update { it.copy(errorRes = message) }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
