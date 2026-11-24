@@ -96,20 +96,18 @@ internal class AuthRepository(
     suspend fun <T> withEducationSession(
         isEducationLoggedIn: suspend () -> Boolean,
         requestCaptcha: ReloginCaptchaRequester = { _, _ -> null },
-        query: suspend (resolveAccount: suspend () -> SignedInAccount) -> T,
+        query: suspend (currentAccount: () -> SignedInAccount?) -> T,
     ): T = withSession {
-        val resolveAccount: suspend () -> SignedInAccount = {
-            sessionAccount ?: sso.getProfile().toLoginResult().account
-        }
+        val currentAccount = { sessionAccount }
         repeat(2) {
             try {
-                return@withSession query(resolveAccount)
+                return@withSession query(currentAccount)
             } catch (_: EduException.NotLoggedIn) {
                 reloginSso(requestCaptcha)
                 loginToEducation(isEducationLoggedIn)
             }
         }
-        query(resolveAccount)
+        query(currentAccount)
     }
 
     private suspend fun loginToEducation(isLoggedIn: suspend () -> Boolean) {

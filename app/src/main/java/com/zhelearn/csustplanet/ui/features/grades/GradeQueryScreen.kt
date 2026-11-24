@@ -79,8 +79,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRecord
-import com.zhelearn.csustplanet.ui.auth.AuthAction
-import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -91,10 +89,9 @@ private val GradeExportTimestamp = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm
 @Composable
 internal fun GradeQueryScreen(
     state: GradesUiState,
-    authState: AuthUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onExport: (String, Uri) -> Unit,
+    onExport: (Uri) -> Unit,
     onErrorShown: () -> Unit,
     onExportMessageShown: () -> Unit,
     onSearchTextChange: (String) -> Unit,
@@ -105,23 +102,18 @@ internal fun GradeQueryScreen(
     onToggleSelection: (String) -> Unit,
     onOpenGrade: (GradeRecord) -> Unit,
 ) {
-    val account = authState.account
-    val isCurrentAccount = account?.username == state.username
-    val results = state.results.takeIf { account != null && isCurrentAccount }
-    val errorRes = state.errorRes.takeIf { isCurrentAccount }
-    val canRefresh = isCurrentAccount && authState.action == null
+    val results = state.results
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val pullState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
-    GradeSnackbarMessage(snackbarHost, errorRes, onErrorShown)
+    GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
     GradeSnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
     val resources = LocalResources.current
-    var pendingExportUsername by rememberSaveable { mutableStateOf<String?>(null) }
+    var isChoosingExportDestination by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        val username = pendingExportUsername
-        pendingExportUsername = null
-        if (uri != null && username != null) onExport(username, uri)
+        isChoosingExportDestination = false
+        if (uri != null) onExport(uri)
     }
 
     Scaffold(
@@ -137,16 +129,16 @@ internal fun GradeQueryScreen(
                 } else {
                     IconButton(
                         onClick = onRefresh,
-                        enabled = canRefresh && !state.isLoading,
+                        enabled = !state.isLoading,
                     ) {
                         Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
                     }
                     GradeQueryActionsMenu(
                         canSelect = results != null && !state.isLoading,
-                        canExport = hasGrades && !state.isLoading && !state.isExporting && pendingExportUsername == null,
+                        canExport = hasGrades && !state.isLoading && !state.isExporting && !isChoosingExportDestination,
                         onSelect = onStartSelection,
                         onExport = {
-                            pendingExportUsername = account?.username
+                            isChoosingExportDestination = true
                             val time = LocalDateTime.now().format(GradeExportTimestamp)
                             exportLauncher.launch(resources.getString(R.string.grades_export_file_name, time))
                         },
@@ -157,53 +149,48 @@ internal fun GradeQueryScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        when {
-            authState.action == AuthAction.Restore || !isCurrentAccount -> GradeLoading(contentModifier)
-            else -> Column(contentModifier) {
-                OutlinedTextField(
-                    value = state.searchText,
-                    onValueChange = onSearchTextChange,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text(stringResource(R.string.grades_search)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.searchText.isNotEmpty()) {
-                            IconButton(onClick = { onSearchTextChange("") }) {
-                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.grades_search_clear))
-                            }
-                        }
-                    },
-                    singleLine = true,
-                )
-                GradeStatisticsPanel(state.displayedStatistics.takeIf { results != null })
-                val bodyModifier = Modifier.weight(1f).fillMaxWidth()
-                when {
-                    account != null && results == null && state.isLoading -> GradeLoading(bodyModifier)
-                    else -> {
-                        Box(
-                            modifier = bodyModifier.pullToRefresh(
-                                isRefreshing = state.isLoading,
-                                state = pullState,
-                                enabled = canRefresh,
-                                onRefresh = onRefresh,
-                            ),
-                        ) {
-                            GradeList(
-                                semesters = if (results != null) state.filteredSemesters else emptyList(),
-                                modifier = Modifier.fillMaxSize(),
-                                isSelectionMode = state.isSelectionMode,
-                                selectedCourseIds = state.selectedCourseIds,
-                                emptyMessage = if (hasGrades) R.string.grades_search_empty else R.string.grades_empty,
-                                onToggleSelection = onToggleSelection,
-                                onOpenGrade = onOpenGrade,
-                            )
-                            PullToRefreshDefaults.Indicator(
-                                state = pullState,
-                                isRefreshing = state.isLoading,
-                                modifier = Modifier.align(Alignment.TopCenter),
-                            )
+        Column(contentModifier) {
+            OutlinedTextField(
+                value = state.searchText,
+                onValueChange = onSearchTextChange,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text(stringResource(R.string.grades_search)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (state.searchText.isNotEmpty()) {
+                        IconButton(onClick = { onSearchTextChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.grades_search_clear))
                         }
                     }
+                },
+                singleLine = true,
+            )
+            GradeStatisticsPanel(state.displayedStatistics)
+            val bodyModifier = Modifier.weight(1f).fillMaxWidth()
+            if (results == null && state.isLoading) {
+                GradeLoading(bodyModifier)
+            } else {
+                Box(
+                    modifier = bodyModifier.pullToRefresh(
+                        isRefreshing = state.isLoading,
+                        state = pullState,
+                        onRefresh = onRefresh,
+                    ),
+                ) {
+                    GradeList(
+                        semesters = state.filteredSemesters,
+                        modifier = Modifier.fillMaxSize(),
+                        isSelectionMode = state.isSelectionMode,
+                        selectedCourseIds = state.selectedCourseIds,
+                        emptyMessage = if (hasGrades) R.string.grades_search_empty else R.string.grades_empty,
+                        onToggleSelection = onToggleSelection,
+                        onOpenGrade = onOpenGrade,
+                    )
+                    PullToRefreshDefaults.Indicator(
+                        state = pullState,
+                        isRefreshing = state.isLoading,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
                 }
             }
         }

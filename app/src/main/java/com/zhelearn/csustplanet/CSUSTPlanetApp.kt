@@ -62,7 +62,7 @@ internal data object LoginRoute : NavKey
 internal data object GradeQueryRoute : NavKey
 
 @Serializable
-internal data class GradeDetailRoute(val username: String, val grade: GradeRecord) : NavKey
+internal data class GradeDetailRoute(val grade: GradeRecord) : NavKey
 
 private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVector) {
     Overview(R.string.tab_overview, Icons.Outlined.Home),

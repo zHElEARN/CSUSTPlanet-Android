@@ -15,7 +15,6 @@ import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import java.io.IOException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -46,7 +45,6 @@ internal data class GradeResults(
 internal data class GradePointBucket(val gradePoint: Double, val courseCount: Int)
 
 internal data class GradesUiState(
-    val username: String? = null,
     val results: GradeResults? = null,
     val isLoading: Boolean = false,
     val searchText: String = "",
@@ -77,38 +75,48 @@ internal class GradesViewModel(
     private val _uiState = MutableStateFlow(GradesUiState())
     val uiState = _uiState.asStateFlow()
 
-    private var queryJob: Job? = null
-    private var hasLoadedAccount = false
+    private var hasRequestedGrades = false
+    private val cacheLoad = viewModelScope.launch { repository.loadCachedGrades() }
 
-    fun loadFor(username: String?) {
-        if (hasLoadedAccount && _uiState.value.username == username) return
-        hasLoadedAccount = true
-        queryJob?.cancel()
-        val cached = username?.let(repository::peekCachedGrades)?.toResults()
-        _uiState.update {
-            GradesUiState(
-                username = username,
-                results = cached,
-                isExporting = it.isExporting,
-                exportMessageRes = it.exportMessageRes,
-            )
+    init {
+        viewModelScope.launch {
+            repository.cachedGrades.collect { grades ->
+                val results = grades?.toResults()
+                _uiState.update {
+                    it.copy(results = results, isSelectionMode = false, selectedCourseIds = emptySet())
+                }
+            }
         }
-        query(username, readCache = cached == null)
+    }
+
+    fun refreshOnEntry() {
+        if (!hasRequestedGrades) refresh()
     }
 
     fun refresh() {
-        val state = _uiState.value
-        if (state.isLoading) return
-        hasLoadedAccount = true
-        query(state.username, readCache = false)
+        if (_uiState.value.isLoading) return
+        hasRequestedGrades = true
+        _uiState.update { it.copy(isLoading = true, errorRes = null) }
+        viewModelScope.launch {
+            try {
+                cacheLoad.join()
+                repository.refreshGrades(requestCaptcha)?.let(onRestoredAccount)
+                cancelSelection()
+            } catch (error: Exception) {
+                val message = error.gradeErrorMessage(R.string.grades_query_error)
+                _uiState.update { it.copy(errorRes = message) }
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
     }
 
-    fun exportGrades(username: String, destination: Uri) {
+    fun exportGrades(destination: Uri) {
         if (_uiState.value.isExporting) return
         _uiState.update { it.copy(isExporting = true, exportMessageRes = null) }
         viewModelScope.launch {
             val message = try {
-                if (repository.exportGrades(username, destination)) {
+                if (repository.exportGrades(destination)) {
                     R.string.grades_export_success
                 } else {
                     R.string.grades_export_empty
@@ -141,34 +149,6 @@ internal class GradesViewModel(
     fun toggleSelection(courseId: String) = _uiState.update { state ->
         val selected = state.selectedCourseIds
         state.copy(selectedCourseIds = if (courseId in selected) selected - courseId else selected + courseId)
-    }
-
-    private fun query(username: String?, readCache: Boolean) {
-        _uiState.update { it.copy(isLoading = true, errorRes = null) }
-        queryJob = viewModelScope.launch {
-            try {
-                if (readCache && username != null) {
-                    repository.readCachedGrades(username)?.toResults()?.let { results ->
-                        _uiState.update { it.copy(results = results) }
-                    }
-                }
-                val refreshed = repository.refreshGrades(requestCaptcha)
-                val results = refreshed.grades.toResults()
-                _uiState.update {
-                    it.copy(
-                        username = refreshed.account.username,
-                        results = results,
-                        isLoading = false,
-                        isSelectionMode = false,
-                        selectedCourseIds = emptySet(),
-                    )
-                }
-                onRestoredAccount(refreshed.account)
-            } catch (error: Exception) {
-                val message = error.gradeErrorMessage(R.string.grades_query_error)
-                _uiState.update { it.copy(isLoading = false, errorRes = message) }
-            }
-        }
     }
 }
 

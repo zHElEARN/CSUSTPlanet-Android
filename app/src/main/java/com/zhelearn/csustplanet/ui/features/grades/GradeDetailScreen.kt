@@ -51,14 +51,13 @@ import com.zhelearn.csustplanet.data.grades.GradeRecord
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeDetailScreen(
-    grade: GradeRecord?,
+    grade: GradeRecord,
     state: GradeDetailUiState,
-    isRestoring: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onErrorShown: () -> Unit,
 ) {
-    val canRefresh = grade?.detailSource != null
+    val canRefresh = grade.detailSource != null
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHost = remember { SnackbarHostState() }
     GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
@@ -76,37 +75,33 @@ internal fun GradeDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        when {
-            grade != null -> Box(
-                modifier = contentModifier.pullToRefresh(
-                    isRefreshing = state.isLoading,
-                    state = pullToRefreshState,
-                    enabled = canRefresh,
-                    onRefresh = onRefresh,
-                ),
+        Box(
+            modifier = contentModifier.pullToRefresh(
+                isRefreshing = state.isLoading,
+                state = pullToRefreshState,
+                enabled = canRefresh,
+                onRefresh = onRefresh,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    GradeSummary(grade)
-                    state.detail?.let { GradeDistribution(it) }
-                    GradeCourseInformation(grade)
-                }
-                PullToRefreshDefaults.Indicator(
-                    state = pullToRefreshState,
-                    isRefreshing = state.isLoading,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
+                GradeSummary(grade)
+                state.detail?.let { GradeDistribution(it) }
+                GradeCourseInformation(grade)
             }
-            isRestoring -> GradeLoading(contentModifier)
-            else -> GradeStatus(R.string.grades_sign_in_required, contentModifier)
+            PullToRefreshDefaults.Indicator(
+                state = pullToRefreshState,
+                isRefreshing = state.isLoading,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

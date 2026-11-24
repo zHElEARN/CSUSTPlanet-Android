@@ -18,6 +18,8 @@ import com.zhelearn.csustplanet.data.auth.SignedInAccount
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,9 +55,7 @@ internal data class GradeDetailSource(
 )
 
 @Serializable
-private data class CachedGrades(val username: String, val grades: List<GradeRecord>)
-
-internal data class RefreshedGrades(val account: SignedInAccount, val grades: List<GradeRecord>)
+private data class CachedGrades(val grades: List<GradeRecord>, val cachedAt: Long)
 
 internal class GradeRepository(
     context: Context,
@@ -71,15 +71,12 @@ internal class GradeRepository(
     )
     private val cacheKey = stringPreferencesKey("cached_grades")
     private val cacheMutex = Mutex()
+    private val _cachedGrades = MutableStateFlow<List<GradeRecord>?>(null)
+    val cachedGrades = _cachedGrades.asStateFlow()
 
-    @Volatile private var latestGrades: CachedGrades? = null
-
-    fun peekCachedGrades(username: String): List<GradeRecord>? =
-        latestGrades?.takeIf { it.username == username }?.grades
-
-    suspend fun readCachedGrades(username: String): List<GradeRecord>? = withContext(Dispatchers.IO) {
+    suspend fun loadCachedGrades(): List<GradeRecord>? = withContext(Dispatchers.IO) {
         cacheMutex.withLock {
-            peekCachedGrades(username)?.let { return@withLock it }
+            _cachedGrades.value?.let { return@withLock it }
             val saved = try {
                 cache.data.first()[cacheKey]?.let { Json.decodeFromString<CachedGrades>(it) }
             } catch (_: IOException) {
@@ -87,13 +84,13 @@ internal class GradeRepository(
             } catch (_: SerializationException) {
                 null
             }
-            saved?.takeIf { it.username == username }?.also { latestGrades = it }?.grades
+            saved?.grades?.also { _cachedGrades.value = it }
         }
     }
 
     suspend fun refreshGrades(
         requestCaptcha: ReloginCaptchaRequester,
-    ): RefreshedGrades = auth.withEducationSession({ edu.isLoggedIn() }, requestCaptcha) { resolveAccount ->
+    ): SignedInAccount? = auth.withEducationSession({ edu.isLoggedIn() }, requestCaptcha) { currentAccount ->
         val grades = edu.getCourseGrades(
             CourseGradeQuery(
                 academicYearSemester = null,
@@ -125,25 +122,24 @@ internal class GradeRepository(
                 ),
             )
         }
-        val account = resolveAccount()
-        val saved = CachedGrades(account.username, grades)
         cacheMutex.withLock {
-            latestGrades = saved
+            _cachedGrades.value = grades
+            val saved = CachedGrades(grades, System.currentTimeMillis())
             try {
                 cache.edit { it[cacheKey] = Json.encodeToString(saved) }
             } catch (_: IOException) {
-                // The successful response remains available in memory.
+                // The grades remain available in memory.
             }
         }
-        RefreshedGrades(account, grades)
+        currentAccount()
     }
 
     suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession({ edu.isLoggedIn() }) {
         edu.getGradeDetail(url)
     }
 
-    suspend fun exportGrades(username: String, destination: Uri): Boolean = withContext(Dispatchers.IO) {
-        val grades = readCachedGrades(username).orEmpty()
+    suspend fun exportGrades(destination: Uri): Boolean = withContext(Dispatchers.IO) {
+        val grades = loadCachedGrades().orEmpty()
         if (grades.isEmpty()) return@withContext false
 
         val output = contentResolver.openOutputStream(destination, "wt")

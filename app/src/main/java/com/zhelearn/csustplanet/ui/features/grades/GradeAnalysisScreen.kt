@@ -47,8 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.ui.auth.AuthAction
-import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -80,26 +78,22 @@ private val GradeRanges = mapOf(
 @Composable
 internal fun GradeAnalysisScreen(
     state: GradesUiState,
-    authState: AuthUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onErrorShown: () -> Unit,
 ) {
-    val account = authState.account
-    val isCurrentAccount = account?.username == state.username
-    val results = state.results?.takeIf { account != null && isCurrentAccount && it.statistics.totalCourses > 0 }
-    val canRefresh = isCurrentAccount && authState.action == null
+    val results = state.results?.takeIf { it.statistics.totalCourses > 0 }
     val snackbarHost = remember { SnackbarHostState() }
     val pullState = rememberPullToRefreshState()
     var trendMetric by rememberSaveable { mutableStateOf(TrendMetric.AverageGrade) }
     var distributionMetric by rememberSaveable { mutableStateOf(DistributionMetric.GradePoint) }
 
-    GradeSnackbarMessage(snackbarHost, state.errorRes.takeIf { isCurrentAccount }, onErrorShown)
+    GradeSnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {
             GradeTopBar(title = stringResource(R.string.feature_grade_analysis), onBack = onBack) {
-                IconButton(onClick = onRefresh, enabled = canRefresh && !state.isLoading) {
+                IconButton(onClick = onRefresh, enabled = !state.isLoading) {
                     Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_analysis_refresh))
                 }
             }
@@ -107,40 +101,36 @@ internal fun GradeAnalysisScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        when {
-            authState.action == AuthAction.Restore || !isCurrentAccount -> GradeLoading(modifier)
-            else -> Box(
-                modifier = modifier.pullToRefresh(
-                    isRefreshing = state.isLoading,
-                    state = pullState,
-                    enabled = canRefresh,
-                    onRefresh = onRefresh,
-                ),
-                contentAlignment = Alignment.TopCenter,
+        Box(
+            modifier = modifier.pullToRefresh(
+                isRefreshing = state.isLoading,
+                state = pullState,
+                onRefresh = onRefresh,
+            ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                LazyColumn(
-                    modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    if (results != null) {
-                        item { LearningOverview(results) }
-                        item { SemesterTrend(results.semesters.asReversed(), trendMetric) { trendMetric = it } }
-                        item {
-                            GradePointDistribution(results.gradePointDistribution, distributionMetric) {
-                                distributionMetric = it
-                            }
+                if (results != null) {
+                    item { LearningOverview(results) }
+                    item { SemesterTrend(results.semesters.asReversed(), trendMetric) { trendMetric = it } }
+                    item {
+                        GradePointDistribution(results.gradePointDistribution, distributionMetric) {
+                            distributionMetric = it
                         }
-                    } else if (!state.isLoading) {
-                        item { GradeStatus(R.string.grades_empty, Modifier.fillParentMaxSize()) }
                     }
+                } else if (!state.isLoading) {
+                    item { GradeStatus(R.string.grades_empty, Modifier.fillParentMaxSize()) }
                 }
-                PullToRefreshDefaults.Indicator(
-                    state = pullState,
-                    isRefreshing = state.isLoading,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
             }
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = state.isLoading,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

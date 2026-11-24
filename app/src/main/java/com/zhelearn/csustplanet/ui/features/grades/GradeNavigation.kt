@@ -30,13 +30,10 @@ internal fun EntryProviderScope<NavKey>.gradeEntries(
     onRestoredAccount: (SignedInAccount) -> Unit,
 ) {
     entry<GradeQueryRoute> {
-        val auth = authState.value
-        val username = auth.account?.username
-        val grades = gradeViewModel(repository, auth, requestCaptcha, onRestoredAccount)
+        val grades = gradeViewModel(repository, authState.value, requestCaptcha, onRestoredAccount)
         val gradeState by grades.uiState.collectAsStateWithLifecycle()
         GradeQueryScreen(
             state = gradeState,
-            authState = auth,
             onBack = onBack,
             onRefresh = grades::refresh,
             onExport = grades::exportGrades,
@@ -49,35 +46,31 @@ internal fun EntryProviderScope<NavKey>.gradeEntries(
             onClearSelection = grades::clearSelection,
             onToggleSelection = grades::toggleSelection,
             onOpenGrade = { grade ->
-                if (username != null && backStack.lastOrNull() == GradeQueryRoute) {
-                    backStack.add(GradeDetailRoute(username, grade))
+                if (backStack.lastOrNull() == GradeQueryRoute) {
+                    backStack.add(GradeDetailRoute(grade))
                 }
             },
         )
     }
     entry<GradeDetailRoute> { route ->
-        val auth = authState.value
-        val grade = route.grade.takeIf { auth.account?.username == route.username }
-        val detail: GradeDetailViewModel? = grade?.detailSource?.let { source ->
+        val grade = route.grade
+        val detail: GradeDetailViewModel? = grade.detailSource?.let { source ->
             viewModel { GradeDetailViewModel(repository, source.url) }
         }
         val state = detail?.uiState?.collectAsStateWithLifecycle()?.value
         GradeDetailScreen(
             grade = grade,
             state = state ?: GradeDetailUiState(),
-            isRestoring = auth.action == AuthAction.Restore,
             onBack = onBack,
             onRefresh = { detail?.refresh() },
             onErrorShown = { detail?.clearError() },
         )
     }
     entry<GradeAnalysisRoute> {
-        val auth = authState.value
-        val grades = gradeViewModel(repository, auth, requestCaptcha, onRestoredAccount)
+        val grades = gradeViewModel(repository, authState.value, requestCaptcha, onRestoredAccount)
         val state by grades.uiState.collectAsStateWithLifecycle()
         GradeAnalysisScreen(
             state = state,
-            authState = auth,
             onBack = onBack,
             onRefresh = grades::refresh,
             onErrorShown = grades::clearError,
@@ -93,10 +86,9 @@ private fun gradeViewModel(
     onRestoredAccount: (SignedInAccount) -> Unit,
 ): GradesViewModel {
     val model: GradesViewModel = viewModel { GradesViewModel(repository, requestCaptcha, onRestoredAccount) }
-    val username = auth.account?.username
     val isRestoring = auth.action == AuthAction.Restore
-    LaunchedEffect(username, isRestoring) {
-        if (!isRestoring) model.loadFor(username)
+    LaunchedEffect(isRestoring) {
+        if (!isRestoring) model.refreshOnEntry()
     }
     return model
 }
