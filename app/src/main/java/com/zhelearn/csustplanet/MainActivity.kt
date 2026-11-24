@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                         auth = planetApplication.authRepository,
                         gradeRepository = planetApplication.gradeRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,
+                        chaoxingAssignmentsRepository = planetApplication.chaoxingAssignmentsRepository,
                         themeMode = themeMode,
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,

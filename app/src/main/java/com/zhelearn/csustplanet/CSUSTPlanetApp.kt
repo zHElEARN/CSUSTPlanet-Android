@@ -42,6 +42,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.AuthState
+import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
@@ -49,6 +50,7 @@ import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
+import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
@@ -79,6 +81,7 @@ internal fun CSUSTPlanetApp(
     auth: AuthRepository,
     gradeRepository: GradeRepository,
     examScheduleRepository: ExamScheduleRepository,
+    chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
@@ -136,6 +139,7 @@ internal fun CSUSTPlanetApp(
                 onBack = goBack,
             )
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
+            chaoxingAssignmentsEntries(chaoxingAssignmentsRepository, auth, backStack, goBack)
         },
     )
     val reloginCaptcha by auth.reloginCaptcha.collectAsStateWithLifecycle()

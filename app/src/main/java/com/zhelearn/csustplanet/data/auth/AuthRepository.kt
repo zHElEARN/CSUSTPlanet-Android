@@ -69,6 +69,7 @@ internal class AuthRepository(
     private val cookieSaveMutex = Mutex()
     private var ssoLoginTask: Deferred<Unit>? = null
     private var educationLoginTask: Deferred<Unit>? = null
+    private var chaoxingLoginTask: Deferred<Unit>? = null
     private var subsystemLoginJob: Job? = null
 
     private val _state = MutableStateFlow(AuthState())
@@ -145,6 +146,7 @@ internal class AuthRepository(
                 ssoLoginTask?.cancelAndJoin()
                 subsystemLoginJob?.cancelAndJoin()
                 educationLoginTask?.cancelAndJoin()
+                chaoxingLoginTask?.cancelAndJoin()
                 attemptAuthAction("education logout") { edu.logout() }
                 attemptAuthAction("online course logout") { mooc.logout() }
                 attemptAuthAction("campus card logout") { campusCard.logout() }
@@ -160,19 +162,41 @@ internal class AuthRepository(
         }
     }
 
-    suspend fun <T> withEducationSession(operation: suspend () -> T): T {
+    suspend fun <T> withEducationSession(operation: suspend () -> T): T = withSubsystemSession(
+        operation = operation,
+        isNotLoggedIn = { it is EduException.NotLoggedIn },
+        login = ::loginToEducation,
+    )
+
+    suspend fun <T> withChaoxingSession(operation: suspend () -> T): T = withSubsystemSession(
+        operation = operation,
+        isNotLoggedIn = { it is ChaoxingException.NotLoggedIn },
+        login = ::loginToChaoxing,
+    )
+
+    suspend fun exportCookies(): List<SessionCookie> {
+        loadCookies.await()
+        return session.exportCookies()
+    }
+
+    private suspend fun <T> withSubsystemSession(
+        operation: suspend () -> T,
+        isNotLoggedIn: (Exception) -> Boolean,
+        login: suspend () -> Unit,
+    ): T {
         loadCookies.await()
         repeat(2) {
             try {
                 return operation()
-            } catch (_: EduException.NotLoggedIn) {
+            } catch (error: Exception) {
+                if (!isNotLoggedIn(error)) throw error
                 try {
                     withContext(Dispatchers.Main.immediate) {
                         reloginSso()
-                        loginToEducation()
+                        login()
                     }
-                } catch (_: EduException.NotLoggedIn) {
-                    // A failed education login check counts toward the request's retry limit.
+                } catch (loginError: Exception) {
+                    if (!isNotLoggedIn(loginError)) throw loginError
                 }
             }
         }
@@ -269,10 +293,20 @@ internal class AuthRepository(
     }
 
     private suspend fun loginToChaoxing() {
-        if (chaoxing.isLoggedIn()) return
-        sso.loginToChaoxing()
-        if (!chaoxing.isLoggedIn()) throw ChaoxingException.NotLoggedIn("学习通未登录")
-        saveCookies()
+        if (_state.value.isSigningOut) throw SsoException.NotLoggedIn("统一身份认证正在退出")
+        chaoxingLoginTask?.let { return it.await() }
+        val task = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                if (chaoxing.isLoggedIn()) return@async
+                sso.loginToChaoxing()
+                if (!chaoxing.isLoggedIn()) throw ChaoxingException.NotLoggedIn("学习通未登录")
+                saveCookies()
+            } finally {
+                chaoxingLoginTask = null
+            }
+        }
+        chaoxingLoginTask = task
+        task.await()
     }
 
     private suspend fun requestReloginCaptcha(): String? {
