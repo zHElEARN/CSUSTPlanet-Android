@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
             CSUSTPlanetTheme(darkTheme = darkTheme) {
                 CSUSTPlanetApp(
                     authViewModel = auth,
+                    gradeRepository = (application as CSUSTPlanetApplication).gradeRepository,
                     themeMode = themeMode,
                     onThemeModeChange = appearanceViewModel::setThemeMode,
                     themeSaveFailed = saveFailed,

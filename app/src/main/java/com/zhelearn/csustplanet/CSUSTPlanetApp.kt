@@ -33,15 +33,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.ui.auth.AuthUiState
 import com.zhelearn.csustplanet.ui.auth.AuthViewModel
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
+import com.zhelearn.csustplanet.ui.features.grades.GradeDetailPlaceholderScreen
+import com.zhelearn.csustplanet.ui.features.grades.GradeQueryScreen
+import com.zhelearn.csustplanet.ui.features.grades.GradeQueryViewModel
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import kotlinx.serialization.Serializable
 
@@ -50,6 +57,12 @@ internal data object MainRoute : NavKey
 
 @Serializable
 internal data object LoginRoute : NavKey
+
+@Serializable
+internal data object GradeQueryRoute : NavKey
+
+@Serializable
+internal data class GradeDetailRoute(val courseName: String) : NavKey
 
 private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVector) {
     Overview(R.string.tab_overview, Icons.Outlined.Home),
@@ -61,6 +74,7 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 @Composable
 internal fun CSUSTPlanetApp(
     authViewModel: AuthViewModel,
+    gradeRepository: GradeRepository,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
@@ -68,9 +82,12 @@ internal fun CSUSTPlanetApp(
 ) {
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(MainRoute)
-    val closeLogin = {
-        if (backStack.lastOrNull() == LoginRoute) backStack.removeAt(backStack.lastIndex)
+    val goBack = {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
         Unit
+    }
+    val closeLogin = {
+        if (backStack.lastOrNull() == LoginRoute) goBack()
     }
 
     LaunchedEffect(authState.account, backStack.lastOrNull()) {
@@ -80,13 +97,20 @@ internal fun CSUSTPlanetApp(
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
-        onBack = closeLogin,
+        onBack = goBack,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
         entryProvider = entryProvider {
             entry<MainRoute> {
                 MainScreen(
                     authState = authState,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
+                    },
+                    onOpenGradeQuery = {
+                        if (backStack.lastOrNull() == MainRoute) backStack.add(GradeQueryRoute)
                     },
                     onRestoreSession = authViewModel::restore,
                     onSignOut = authViewModel::signOut,
@@ -106,6 +130,34 @@ internal fun CSUSTPlanetApp(
                     onUseAnotherAccount = authViewModel::resetLogin,
                 )
             }
+            entry<GradeQueryRoute> {
+                val username = authState.account?.username
+                val grades: GradeQueryViewModel = viewModel { GradeQueryViewModel(gradeRepository, username) }
+                val gradeState by grades.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(username) { grades.loadFor(username) }
+                GradeQueryScreen(
+                    state = gradeState,
+                    authState = authState,
+                    onBack = goBack,
+                    onRefresh = grades::refresh,
+                    onSignIn = {
+                        if (backStack.lastOrNull() == GradeQueryRoute) {
+                            if (gradeState.requiresSignIn) {
+                                authViewModel.requireSignIn(grades.prepareSignIn())
+                            }
+                            backStack.add(LoginRoute)
+                        }
+                    },
+                    onOpenGrade = { courseName ->
+                        if (backStack.lastOrNull() == GradeQueryRoute) {
+                            backStack.add(GradeDetailRoute(courseName))
+                        }
+                    },
+                )
+            }
+            entry<GradeDetailRoute> { route ->
+                GradeDetailPlaceholderScreen(courseName = route.courseName, onBack = goBack)
+            }
         },
     )
 }
@@ -115,6 +167,7 @@ internal fun CSUSTPlanetApp(
 private fun MainScreen(
     authState: AuthUiState,
     onOpenLogin: () -> Unit,
+    onOpenGradeQuery: () -> Unit,
     onRestoreSession: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
@@ -160,7 +213,7 @@ private fun MainScreen(
             .consumeWindowInsets(contentPadding)
         screenState.SaveableStateProvider(selectedTab.name) {
             when (selectedTab) {
-                AppTab.Features -> FeaturesScreen(pageModifier)
+                AppTab.Features -> FeaturesScreen(onOpenGradeQuery = onOpenGradeQuery, modifier = pageModifier)
                 AppTab.Profile -> ProfileScreen(
                     authState = authState,
                     onOpenLogin = onOpenLogin,

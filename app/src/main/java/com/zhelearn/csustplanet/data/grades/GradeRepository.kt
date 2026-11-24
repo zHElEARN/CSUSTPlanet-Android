@@ -1,0 +1,103 @@
+package com.zhelearn.csustplanet.data.grades
+
+import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.zhelearn.csustkit.CourseGradeQuery
+import com.zhelearn.csustkit.DisplayMode
+import com.zhelearn.csustkit.EduHelperInterface
+import com.zhelearn.csustkit.StudyMode
+import com.zhelearn.csustplanet.data.auth.AuthRepository
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+@Serializable
+internal data class GradeRecord(
+    val semester: String,
+    val courseName: String,
+    val courseAttribute: String,
+    val groupName: String,
+    val grade: Long,
+    val credit: Double,
+    val gradePoint: Double,
+)
+
+@Serializable
+private data class CachedGrades(val username: String, val grades: List<GradeRecord>)
+
+internal class GradeRepository(
+    context: Context,
+    private val auth: AuthRepository,
+    edu: Lazy<EduHelperInterface>,
+) {
+    private val edu by edu
+    private val cacheFile = File(context.noBackupFilesDir, "course_grades.preferences_pb")
+    private val cache = PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceFile = { cacheFile },
+    )
+    private val cacheKey = stringPreferencesKey("cached_grades")
+    private val cacheMutex = Mutex()
+
+    @Volatile private var latestGrades: CachedGrades? = null
+
+    fun peekCachedGrades(username: String): List<GradeRecord>? =
+        latestGrades?.takeIf { it.username == username }?.grades
+
+    suspend fun readCachedGrades(username: String): List<GradeRecord>? = withContext(Dispatchers.IO) {
+        cacheMutex.withLock {
+            peekCachedGrades(username)?.let { return@withLock it }
+            val saved = try {
+                cache.data.first()[cacheKey]?.let { Json.decodeFromString<CachedGrades>(it) }
+            } catch (_: IOException) {
+                null
+            } catch (_: SerializationException) {
+                null
+            }
+            saved?.takeIf { it.username == username }?.also { latestGrades = it }?.grades
+        }
+    }
+
+    suspend fun refreshGrades(username: String): List<GradeRecord> = auth.withEducationSession {
+        val grades = edu.getCourseGrades(
+            CourseGradeQuery(
+                academicYearSemester = null,
+                courseNature = null,
+                courseName = "",
+                displayMode = DisplayMode.BEST_GRADE,
+                studyMode = StudyMode.MAJOR,
+            ),
+        ).map {
+            GradeRecord(
+                semester = it.semester,
+                courseName = it.courseName,
+                courseAttribute = it.courseAttribute,
+                groupName = it.groupName,
+                grade = it.grade,
+                credit = it.credit,
+                gradePoint = it.gradePoint,
+            )
+        }
+        val saved = CachedGrades(username, grades)
+        cacheMutex.withLock {
+            latestGrades = saved
+            try {
+                cache.edit { it[cacheKey] = Json.encodeToString(saved) }
+            } catch (_: IOException) {
+                // The successful response remains available in memory.
+            }
+        }
+        grades
+    }
+}

@@ -1,0 +1,131 @@
+package com.zhelearn.csustplanet.ui.features.grades
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zhelearn.csustkit.EduException
+import com.zhelearn.csustkit.SessionInitException
+import com.zhelearn.csustkit.SsoException
+import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.auth.CaptchaChallenge
+import com.zhelearn.csustplanet.data.auth.EducationSignInRequired
+import com.zhelearn.csustplanet.data.auth.SessionStorageException
+import com.zhelearn.csustplanet.data.grades.GradeRecord
+import com.zhelearn.csustplanet.data.grades.GradeRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal data class SemesterGrades(
+    val semester: String,
+    val grades: List<GradeRecord>,
+    val gpa: Double,
+)
+
+internal data class GradeStatistics(
+    val gpa: Double,
+    val averageGrade: Double,
+    val weightedAverageGrade: Double,
+    val totalCredits: Double,
+    val totalCourses: Int,
+)
+
+internal data class GradeResults(
+    val statistics: GradeStatistics,
+    val semesters: List<SemesterGrades>,
+)
+
+internal data class GradeQueryUiState(
+    val username: String? = null,
+    val results: GradeResults? = null,
+    val isLoading: Boolean = false,
+    val requiresSignIn: Boolean = false,
+    @get:StringRes val errorRes: Int? = null,
+)
+
+internal class GradeQueryViewModel(
+    private val repository: GradeRepository,
+    initialUsername: String?,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(GradeQueryUiState())
+    val uiState = _uiState.asStateFlow()
+
+    private var queryJob: Job? = null
+    private var signInChallenge: CaptchaChallenge? = null
+
+    init {
+        loadFor(initialUsername)
+    }
+
+    fun loadFor(username: String?) {
+        if (_uiState.value.username == username) return
+        queryJob?.cancel()
+        signInChallenge = null
+        val cached = username?.let(repository::peekCachedGrades)?.toResults()
+        _uiState.value = GradeQueryUiState(username = username, results = cached)
+        if (username != null) query(username, readCache = cached == null)
+    }
+
+    fun refresh() {
+        val state = _uiState.value
+        val username = state.username ?: return
+        if (state.isLoading || state.requiresSignIn) return
+        query(username, readCache = false)
+    }
+
+    private fun query(username: String, readCache: Boolean) {
+        _uiState.update { it.copy(isLoading = true, errorRes = null) }
+        queryJob = viewModelScope.launch {
+            try {
+                if (readCache) {
+                    repository.readCachedGrades(username)?.toResults()?.let { results ->
+                        _uiState.update { it.copy(results = results) }
+                    }
+                }
+                val results = repository.refreshGrades(username).toResults()
+                _uiState.update { it.copy(results = results, isLoading = false) }
+            } catch (error: EducationSignInRequired) {
+                signInChallenge = error.challenge
+                _uiState.update { it.copy(isLoading = false, requiresSignIn = true) }
+            } catch (error: Exception) {
+                val message = when (error) {
+                    is EduException.SessionRequest, is SessionInitException,
+                    is SsoException.Network, is SsoException.SessionRequest -> R.string.grades_network_error
+                    is SessionStorageException -> R.string.auth_storage_error
+                    is EduException, is SsoException -> R.string.grades_query_error
+                    else -> throw error
+                }
+                _uiState.update { it.copy(isLoading = false, errorRes = message) }
+            }
+        }
+    }
+
+    fun prepareSignIn(): CaptchaChallenge? {
+        val challenge = signInChallenge
+        loadFor(null)
+        return challenge
+    }
+}
+
+private fun List<GradeRecord>.toResults(): GradeResults {
+    val totalCredits = sumOf { it.credit }
+    val statistics = GradeStatistics(
+        gpa = weightedAverage(totalCredits) { it.gradePoint },
+        averageGrade = if (isEmpty()) 0.0 else sumOf { it.grade }.toDouble() / size,
+        weightedAverageGrade = weightedAverage(totalCredits) { it.grade.toDouble() },
+        totalCredits = totalCredits,
+        totalCourses = size,
+    )
+    val semesters = groupBy { it.semester }.toSortedMap(reverseOrder()).map { (semester, grades) ->
+        val credits = grades.sumOf { it.credit }
+        SemesterGrades(semester, grades, gpa = grades.weightedAverage(credits) { it.gradePoint })
+    }
+    return GradeResults(statistics, semesters)
+}
+
+private inline fun List<GradeRecord>.weightedAverage(
+    credits: Double,
+    value: (GradeRecord) -> Double,
+): Double = if (credits > 0) sumOf { value(it) * it.credit } / credits else 0.0

@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,7 +105,7 @@ private val featureGroups = listOf(
 )
 
 @Composable
-internal fun FeaturesScreen(modifier: Modifier = Modifier) {
+internal fun FeaturesScreen(onOpenGradeQuery: () -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 136.dp),
         modifier = modifier,
@@ -121,18 +123,18 @@ internal fun FeaturesScreen(modifier: Modifier = Modifier) {
                 )
             }
             items(group.entries, key = { it.titleRes }) { entry ->
-                FeatureCard(entry)
+                FeatureCard(entry, onClick = onOpenGradeQuery.takeIf { entry.titleRes == R.string.feature_grades })
             }
         }
     }
 }
 
 @Composable
-private fun FeatureCard(entry: FeatureEntry) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
+private fun FeatureCard(entry: FeatureEntry, onClick: (() -> Unit)?) {
+    val modifier = Modifier.fillMaxWidth()
+    val shape = MaterialTheme.shapes.large
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier.heightIn(min = 108.dp).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -151,5 +153,10 @@ private fun FeatureCard(entry: FeatureEntry) {
             }
             Text(text = stringResource(entry.titleRes), style = MaterialTheme.typography.titleMedium)
         }
+    }
+    if (onClick == null) {
+        Card(modifier = modifier, shape = shape, colors = colors, content = content)
+    } else {
+        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, content = content)
     }
 }

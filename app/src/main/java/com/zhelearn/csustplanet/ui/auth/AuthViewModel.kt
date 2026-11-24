@@ -76,6 +76,17 @@ internal class AuthViewModel(private val repository: AuthRepository) : ViewModel
         _uiState.update { it.copy(failure = null) }
     }
 
+    fun requireSignIn(challenge: CaptchaChallenge?) {
+        pendingChallenge = challenge
+        _uiState.update {
+            it.copy(
+                account = null,
+                captcha = challenge?.let { CaptchaPrompt(it.credentials.username, it.image) },
+                failure = null,
+            )
+        }
+    }
+
     fun signOut() {
         if (_uiState.value.account == null) return
         perform(AuthAction.SignOut) {

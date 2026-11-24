@@ -1,6 +1,7 @@
 package com.zhelearn.csustplanet.data.auth
 
 import com.zhelearn.csustkit.CsustSessionInterface
+import com.zhelearn.csustkit.EduException
 import com.zhelearn.csustkit.SessionCookie
 import com.zhelearn.csustkit.SessionCookieException
 import com.zhelearn.csustkit.SsoException
@@ -8,6 +9,8 @@ import com.zhelearn.csustkit.SsoHelperInterface
 import com.zhelearn.csustkit.SsoLoginForm
 import com.zhelearn.csustkit.SsoProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -15,6 +18,8 @@ internal class CaptchaChallenge(
     val credentials: AccountCredentials,
     val image: ByteArray,
 )
+
+internal class EducationSignInRequired(val challenge: CaptchaChallenge? = null) : Exception()
 
 internal data class SignedInAccount(
     val username: String,
@@ -29,7 +34,6 @@ internal sealed interface LoginResult {
     class RequiresCaptcha(val challenge: CaptchaChallenge) : LoginResult
 }
 
-// The authentication ViewModel serializes operations that use the shared cookie jar.
 internal class AuthRepository(
     private val store: SessionStore,
     session: Lazy<CsustSessionInterface>,
@@ -37,9 +41,10 @@ internal class AuthRepository(
 ) {
     private val session by session
     private val sso by sso
+    private val sessionMutex = Mutex()
 
-    suspend fun restore(): LoginResult = withContext(Dispatchers.IO) {
-        val saved = store.read() ?: return@withContext LoginResult.NoSavedSession
+    suspend fun restore(): LoginResult = withSession {
+        val saved = store.read() ?: return@withSession LoginResult.NoSavedSession
         session.clearCookies()
         if (saved.cookies.isNotEmpty() && restoreCookies(saved.cookies)) {
             val profile = try {
@@ -52,27 +57,27 @@ internal class AuthRepository(
                 if (cookies.toSet() != saved.cookies.toSet()) {
                     store.write(SavedSession(saved.credentials, cookies))
                 }
-                return@withContext profile.toLoginResult()
+                return@withSession profile.toLoginResult()
             }
         }
         startSignIn(saved.credentials)
     }
 
-    suspend fun signIn(credentials: AccountCredentials): LoginResult = withContext(Dispatchers.IO) {
+    suspend fun signIn(credentials: AccountCredentials): LoginResult = withSession {
         startSignIn(credentials)
     }
 
     suspend fun submitCaptcha(challenge: CaptchaChallenge, answer: String): LoginResult.SignedIn =
-        withContext(Dispatchers.IO) {
+        withSession {
             completeSignIn(challenge.credentials, sso.getLoginForm(), answer)
         }
 
     suspend fun refreshCaptcha(challenge: CaptchaChallenge): CaptchaChallenge =
-        withContext(Dispatchers.IO) {
+        withSession {
             CaptchaChallenge(challenge.credentials, sso.getCaptcha())
         }
 
-    suspend fun signOut() = withContext(Dispatchers.IO) {
+    suspend fun signOut() = withSession {
         store.clear()
         try {
             withTimeoutOrNull(5_000) { sso.logout() }
@@ -82,6 +87,39 @@ internal class AuthRepository(
             session.clearCookies()
         }
     }
+
+    suspend fun <T> withEducationSession(query: suspend () -> T): T = withSession {
+        repeat(2) {
+            try {
+                return@withSession query()
+            } catch (_: EduException.NotLoggedIn) {
+                loginToEducation()
+            }
+        }
+        query()
+    }
+
+    private suspend fun loginToEducation() {
+        val saved = store.read() ?: throw EducationSignInRequired()
+        try {
+            sso.loginToEducation()
+        } catch (_: SsoException.NotLoggedIn) {
+            val result = try {
+                startSignIn(saved.credentials)
+            } catch (_: SsoException.LoginFailed) {
+                throw EducationSignInRequired()
+            }
+            if (result is LoginResult.RequiresCaptcha) throw EducationSignInRequired(result.challenge)
+            sso.loginToEducation()
+        }
+        val cookies = exportCookies()
+        if (cookies.toSet() != saved.cookies.toSet()) {
+            store.write(SavedSession(saved.credentials, cookies))
+        }
+    }
+
+    private suspend fun <T> withSession(operation: suspend () -> T): T =
+        sessionMutex.withLock { withContext(Dispatchers.IO) { operation() } }
 
     private suspend fun startSignIn(credentials: AccountCredentials): LoginResult {
         session.clearCookies()
