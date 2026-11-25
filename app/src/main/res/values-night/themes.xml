@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CSUSTPlanet.Base" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#13131A</item>
+        <item name="android:colorBackground">#13131A</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

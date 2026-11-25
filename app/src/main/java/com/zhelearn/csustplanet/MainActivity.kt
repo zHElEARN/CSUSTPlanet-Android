@@ -36,9 +36,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val connectionMode by produceState<ConnectionMode?>(null) { value = planetApplication.networkReady.await() }
-            val activeMode = connectionMode ?: return@setContent
             val storedThemeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
-            val themeMode = storedThemeMode ?: return@setContent
+            val themeMode = storedThemeMode ?: ThemeMode.System
             val saveFailed by appearanceViewModel.saveFailed.collectAsStateWithLifecycle()
             val darkTheme = when (themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
@@ -55,7 +54,8 @@ class MainActivity : ComponentActivity() {
 
             CSUSTPlanetTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    CSUSTPlanetApp(
+                    val activeMode = connectionMode
+                    if (activeMode != null && storedThemeMode != null) CSUSTPlanetApp(
                         auth = planetApplication.authRepository,
                         connectionMode = activeMode,
                         preferences = planetApplication.userPreferences,
