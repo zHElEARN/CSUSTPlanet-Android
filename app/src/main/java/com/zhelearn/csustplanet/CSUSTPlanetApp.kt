@@ -39,6 +39,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.zhelearn.csustkit.ConnectionMode
+import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.AuthState
@@ -56,6 +58,8 @@ import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
+import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
+import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
@@ -66,6 +70,9 @@ internal data object MainRoute : NavKey
 
 @Serializable
 internal data object LoginRoute : NavKey
+
+@Serializable
+internal data object NetworkSettingsRoute : NavKey
 
 @Serializable
 internal data object ProfileDetailRoute : NavKey
@@ -87,6 +94,8 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 @Composable
 internal fun CSUSTPlanetApp(
     auth: AuthRepository,
+    connectionMode: ConnectionMode,
+    preferences: UserPreferencesRepository,
     gradeRepository: GradeRepository,
     profileRepository: ProfileRepository,
     examScheduleRepository: ExamScheduleRepository,
@@ -139,8 +148,14 @@ internal fun CSUSTPlanetApp(
                 LoginScreen(
                     state = authState.value,
                     model = viewModel { LoginViewModel(auth) },
+                    connectionMode = connectionMode,
                     onBack = closeLogin,
                 )
+            }
+            entry<NetworkSettingsRoute> {
+                val model = viewModel { NetworkSettingsViewModel(preferences) }
+                val state by model.state.collectAsStateWithLifecycle()
+                NetworkSettingsScreen(state, connectionMode == ConnectionMode.WEB_VPN, goBack, model::setEnabled, model::clearError)
             }
             entry<ProfileDetailRoute> {
                 val model = viewModel { ProfileDetailViewModel(profileRepository) }
@@ -220,6 +235,7 @@ private fun MainScreen(
                     authState = authState,
                     onOpenLogin = onOpenLogin,
                     onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
+                    onOpenNetwork = { onOpenFeature(NetworkSettingsRoute) },
                     onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

@@ -16,14 +16,28 @@ import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 
 class CSUSTPlanetApplication : Application() {
     internal val userPreferences by lazy { UserPreferencesRepository(this) }
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val networkReady by lazy {
+        applicationScope.async {
+            val enabled = userPreferences.readWebVpnEnabled()
+            connectionMode = if (enabled) ConnectionMode.WEB_VPN else ConnectionMode.DIRECT
+            authRepository.restore()
+            connectionMode
+        }
+    }
+    private lateinit var connectionMode: ConnectionMode
     private val networkSession by lazy { CsustSession() }
-    private val ssoHelper = lazy { SsoHelper(ConnectionMode.DIRECT, networkSession) }
-    private val moocHelper = lazy { MoocHelper(ConnectionMode.DIRECT, networkSession) }
-    private val educationHelper = lazy { EduHelper(ConnectionMode.DIRECT, networkSession) }
-    private val chaoxingHelper = lazy { ChaoxingHelper(ConnectionMode.DIRECT, networkSession) }
+    private val ssoHelper = lazy { SsoHelper(connectionMode, networkSession) }
+    private val moocHelper = lazy { MoocHelper(connectionMode, networkSession) }
+    private val educationHelper = lazy { EduHelper(connectionMode, networkSession) }
+    private val chaoxingHelper = lazy { ChaoxingHelper(connectionMode, networkSession) }
     internal val authRepository by lazy {
         AuthRepository(
             store = EncryptedSessionStore(this),
@@ -31,7 +45,7 @@ class CSUSTPlanetApplication : Application() {
             sso = ssoHelper,
             edu = educationHelper,
             mooc = moocHelper,
-            campusCardHelper = lazy { CampusCardHelper(ConnectionMode.DIRECT, networkSession) },
+            campusCardHelper = lazy { CampusCardHelper(connectionMode, networkSession) },
             chaoxing = chaoxingHelper,
         )
     }
@@ -49,6 +63,6 @@ class CSUSTPlanetApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CsustKitAndroid.initialize(this)
-        authRepository.restore()
+        networkReady.start()
     }
 }

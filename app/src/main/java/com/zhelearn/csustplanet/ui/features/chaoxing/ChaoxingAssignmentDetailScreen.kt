@@ -1,6 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.chaoxing
 
-import android.net.Uri
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,12 +27,7 @@ private val assignmentScripts = listOf(
             if (field) field.value = '1';
             window.vx = '1';
         """.trimIndent(),
-        allowedOrigins = setOf(
-            "https://chaoxing.com",
-            "https://*.chaoxing.com",
-            "http://chaoxing.com",
-            "http://*.chaoxing.com",
-        ),
+        allowedOrigins = setOf("*"),
     ),
 )
 
@@ -62,16 +56,10 @@ internal fun ChaoxingAssignmentDetailScreen(
                 } catch (error: SessionInitException) {
                     throw IOException("Could not read the current session", error)
                 }
-                cookies.filter { it.origin.toUri().isChaoxingHost() }
-                    .map { WebViewCookie(it.origin, it.setCookie) }
+                cookies.map { WebViewCookie(it.origin, it.setCookie) }
             },
             userScripts = assignmentScripts,
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
         )
     }
-}
-
-private fun Uri.isChaoxingHost(): Boolean {
-    val host = host.orEmpty().lowercase()
-    return host == "chaoxing.com" || host.endsWith(".chaoxing.com")
 }

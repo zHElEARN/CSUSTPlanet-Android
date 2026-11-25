@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.produceState
+import com.zhelearn.csustkit.ConnectionMode
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
@@ -33,6 +35,8 @@ class MainActivity : ComponentActivity() {
         val planetApplication = application as CSUSTPlanetApplication
 
         setContent {
+            val connectionMode by produceState<ConnectionMode?>(null) { value = planetApplication.networkReady.await() }
+            val activeMode = connectionMode ?: return@setContent
             val storedThemeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
             val themeMode = storedThemeMode ?: return@setContent
             val saveFailed by appearanceViewModel.saveFailed.collectAsStateWithLifecycle()
@@ -53,6 +57,8 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     CSUSTPlanetApp(
                         auth = planetApplication.authRepository,
+                        connectionMode = activeMode,
+                        preferences = planetApplication.userPreferences,
                         gradeRepository = planetApplication.gradeRepository,
                         profileRepository = planetApplication.profileRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,

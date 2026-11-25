@@ -83,6 +83,7 @@ internal fun ProfileScreen(
     authState: AuthState,
     onOpenLogin: () -> Unit,
     onOpenDetails: () -> Unit,
+    onOpenNetwork: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -117,6 +118,8 @@ internal fun ProfileScreen(
                         modifier = Modifier.clickable(role = Role.Button) { showThemePicker = true },
                         summaryRes = themeMode.labelRes,
                     )
+                } else if (option.titleRes == R.string.profile_network) {
+                    ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenNetwork))
                 } else {
                     ProfileListItem(option)
                 }

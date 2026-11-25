@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.zhelearn.csustkit.ConnectionMode
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LoginScreen(state: AuthState, model: LoginViewModel, onBack: () -> Unit) {
+internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode: ConnectionMode, onBack: () -> Unit) {
     val pager = rememberPagerState(pageCount = { 2 })
     var webOpened by remember { mutableStateOf(false) }
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 1) webOpened = true }
@@ -55,7 +56,7 @@ internal fun LoginScreen(state: AuthState, model: LoginViewModel, onBack: () -> 
             }
             HorizontalPager(state = pager, modifier = Modifier.weight(1f).clipToBounds(), beyondViewportPageCount = 1) { page ->
                 if (page == 0) AccountLoginContent(model, editable, canSubmit)
-                else if (webOpened && !model.loading) SsoBrowser(model.username, model.password, model::browserSuccess)
+                else if (webOpened && !model.loading) SsoBrowser(model.username, model.password, connectionMode, model::browserSuccess)
             }
         }
     }

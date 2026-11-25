@@ -29,22 +29,38 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.zhelearn.csustkit.ConnectionMode
+import com.zhelearn.csustkit.ServiceDomain
+import com.zhelearn.csustkit.makeUrl
 import com.zhelearn.csustkit.SessionCookie
 import com.zhelearn.csustplanet.ui.components.webview.WebViewSession
 import org.json.JSONObject
 
 private const val AUTH_ORIGIN = "https://authserver.csust.edu.cn"
 private const val EHALL_ORIGIN = "https://ehall.csust.edu.cn"
-private const val LOGIN_URL = "$AUTH_ORIGIN/authserver/login?service=https%3A%2F%2Fehall.csust.edu.cn%2Flogin"
+private const val LOGIN_PATH = "/authserver/login?service=https%3A%2F%2Fehall.csust.edu.cn%2Flogin"
+private const val VPN_ORIGIN = "https://vpn.csust.edu.cn"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun SsoBrowser(initialUsername: String, initialPassword: String, onSuccess: (List<SessionCookie>, String, String, Boolean) -> Unit) {
+internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: ConnectionMode, onSuccess: (List<SessionCookie>, String, String, Boolean) -> Unit) {
     val callback by rememberUpdatedState(onSuccess)
+    val loginUrl = remember(mode) { makeUrl(mode, ServiceDomain.AUTH_SERVER, LOGIN_PATH) }
+    val authBase = remember(mode) { makeUrl(mode, ServiceDomain.AUTH_SERVER, "/authserver/") }
+    val successUrls = remember(mode) { listOf("/index.html", "/default/index.html").map { makeUrl(mode, ServiceDomain.EHALL, it) } }
+    val authOrigin = if (mode == ConnectionMode.WEB_VPN) VPN_ORIGIN else AUTH_ORIGIN
+    fun isAuthPage(url: String?): Boolean = url != null && url.startsWith(authBase)
+    fun isSuccessPage(url: String): Boolean {
+        val uri = Uri.parse(url)
+        return successUrls.any { expected ->
+            val target = Uri.parse(expected)
+            uri.scheme == target.scheme && uri.host == target.host && uri.port == target.port && uri.path == target.path
+        }
+    }
     var session by remember { mutableStateOf<WebViewSession?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(session) { session?.load(LOGIN_URL, emptyList()) }
+    LaunchedEffect(session) { session?.load(loginUrl, emptyList()) }
     Box(Modifier.fillMaxSize().clipToBounds()) {
     AndroidView(
         modifier = Modifier.fillMaxSize().clipToBounds(),
@@ -60,8 +76,8 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, onSucc
             val messaging = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
             view.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false }
             if (messaging) {
-                WebViewCompat.addWebMessageListener(view, "ssoFields", setOf(AUTH_ORIGIN)) { _, message, _, isMainFrame, _ ->
-                    if (isMainFrame) {
+                WebViewCompat.addWebMessageListener(view, "ssoFields", setOf(authOrigin)) { _, message, _, isMainFrame, _ ->
+                    if (isMainFrame && isAuthPage(view.url)) {
                         val data = try { JSONObject(message.data ?: "") } catch (_: Exception) { null }
                         data?.optString("username")?.let { username = it }
                         data?.optString("password")?.let { password = it }
@@ -76,16 +92,14 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, onSucc
                     failed = false
                     if (url.contains("login?type=userNameLogin")) usernameMode = true
                     if (url.contains("login?type=dynamicLogin")) usernameMode = false
-                    val uri = Uri.parse(url)
-                    if (uri.host != "ehall.csust.edu.cn" || uri.path !in listOf("/index.html", "/default/index.html")) completed = false
+                    if (!isSuccessPage(url)) completed = false
                 }
                 override fun onReceivedError(view: AndroidWebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) { failed = true; loading = false }
                 }
                 override fun onPageFinished(view: AndroidWebView, url: String) {
                     loading = false
-                    val uri = Uri.parse(url)
-                    if (uri.scheme == "https" && uri.host == "authserver.csust.edu.cn") {
+                    if (isAuthPage(url)) {
                         val u = JSONObject.quote(username)
                         val p = JSONObject.quote(password)
                         val script = """(function(){
@@ -97,13 +111,16 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, onSucc
                         })();"""
                         view.evaluateJavascript(script, null)
                     }
-                    if (!completed && uri.scheme == "https" && uri.host == "ehall.csust.edu.cn" && uri.path in listOf("/index.html", "/default/index.html")) {
+                    if (!completed && isSuccessPage(url)) {
                         completed = true
-                        val cookies = listOf(
-                            "$AUTH_ORIGIN/authserver/login" to "/authserver",
-                            "$AUTH_ORIGIN/" to "/",
-                            "$EHALL_ORIGIN/" to "/",
-                        ).flatMap { (origin, path) ->
+                        val cookiePaths = if (mode == ConnectionMode.WEB_VPN) {
+                            listOf("$VPN_ORIGIN/" to "/", "$VPN_ORIGIN/enclient/" to "/enclient",
+                                authBase to Uri.parse(authBase).path.orEmpty(),
+                                makeUrl(mode, ServiceDomain.EHALL, "/") to Uri.parse(makeUrl(mode, ServiceDomain.EHALL, "/")).path.orEmpty())
+                        } else {
+                            listOf("$AUTH_ORIGIN/authserver/login" to "/authserver", "$AUTH_ORIGIN/" to "/", "$EHALL_ORIGIN/" to "/")
+                        }
+                        val cookies = cookiePaths.flatMap { (origin, path) ->
                             browser.getCookies(origin).orEmpty().split(';').mapNotNull { item ->
                                 item.trim().takeIf { it.contains('=') }?.let { SessionCookie(origin, "$it; Path=$path; Secure") }
                             }
