@@ -45,6 +45,8 @@ import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
+import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
@@ -114,6 +116,7 @@ internal fun CSUSTPlanetApp(
     preferences: UserPreferencesRepository,
     gradeRepository: GradeRepository,
     profileRepository: ProfileRepository,
+    courseScheduleRepository: CourseScheduleRepository,
     examScheduleRepository: ExamScheduleRepository,
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
     themeMode: ThemeMode,
@@ -192,6 +195,7 @@ internal fun CSUSTPlanetApp(
                 backStack = backStack,
                 onBack = goBack,
             )
+            courseScheduleEntry(repository = courseScheduleRepository, onBack = goBack)
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
             chaoxingAssignmentsEntries(chaoxingAssignmentsRepository, auth, backStack, goBack)
         },

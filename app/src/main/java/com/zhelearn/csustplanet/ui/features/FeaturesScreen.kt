@@ -52,6 +52,7 @@ import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
+import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.exams.ExamScheduleRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 
@@ -70,7 +71,7 @@ private val featureGroups = listOf(
     FeatureGroup(
         R.string.features_learning,
         listOf(
-            FeatureEntry(R.string.feature_timetable, Icons.Outlined.DateRange),
+            FeatureEntry(R.string.feature_timetable, Icons.Outlined.DateRange, CourseScheduleRoute),
             FeatureEntry(R.string.feature_courses, Icons.AutoMirrored.Outlined.MenuBook),
             FeatureEntry(R.string.feature_assignments, Icons.AutoMirrored.Outlined.Assignment),
             FeatureEntry(
