@@ -60,6 +60,8 @@ import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
+import com.zhelearn.csustplanet.ui.profile.FeedbackScreen
+import com.zhelearn.csustplanet.ui.profile.FeedbackSurveyScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
@@ -73,6 +75,12 @@ internal data object LoginRoute : NavKey
 
 @Serializable
 internal data object NetworkSettingsRoute : NavKey
+
+@Serializable
+internal data object FeedbackRoute : NavKey
+
+@Serializable
+internal data object FeedbackSurveyRoute : NavKey
 
 @Serializable
 internal data object ProfileDetailRoute : NavKey
@@ -157,6 +165,12 @@ internal fun CSUSTPlanetApp(
                 val state by model.state.collectAsStateWithLifecycle()
                 NetworkSettingsScreen(state, goBack, model::setEnabled, model::clearError)
             }
+            entry<FeedbackRoute> {
+                FeedbackScreen(onBack = goBack, onOpenSurvey = {
+                    if (backStack.lastOrNull() == FeedbackRoute) backStack.add(FeedbackSurveyRoute)
+                })
+            }
+            entry<FeedbackSurveyRoute> { FeedbackSurveyScreen(onBack = goBack) }
             entry<ProfileDetailRoute> {
                 val model = viewModel { ProfileDetailViewModel(profileRepository) }
                 val state by model.state.collectAsStateWithLifecycle()
@@ -236,6 +250,7 @@ private fun MainScreen(
                     onOpenLogin = onOpenLogin,
                     onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
                     onOpenNetwork = { onOpenFeature(NetworkSettingsRoute) },
+                    onOpenFeedback = { onOpenFeature(FeedbackRoute) },
                     onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

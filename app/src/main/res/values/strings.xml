@@ -197,6 +197,14 @@
     <string name="profile_widgets">小组件设置</string>
     <string name="profile_support">帮助与支持</string>
     <string name="profile_about">关于云岭星球</string>
+    <string name="feedback_recommended">推荐方式</string>
+    <string name="feedback_survey">填写意见调研问卷</string>
+    <string name="feedback_survey_description">快速反馈您遇到的问题或建议</string>
+    <string name="feedback_footer">您的反馈对我们非常重要！无论是功能建议、BUG 报告，还是使用体验上的优化，我们都会认真阅读并持续改进。</string>
+    <string name="feedback_other">其他联系方式</string>
+    <string name="feedback_email">邮箱反馈 (developer@zhelearn.com)</string>
+    <string name="feedback_qq">QQ 交流群 (125010161)</string>
+    <string name="feedback_no_app">未找到可打开此链接的应用</string>
     <string name="profile_feedback">意见反馈</string>
     <string name="profile_agreement">用户协议</string>
 

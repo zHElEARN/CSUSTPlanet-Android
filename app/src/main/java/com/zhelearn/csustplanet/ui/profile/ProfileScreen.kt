@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,13 +21,9 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -67,9 +62,6 @@ private data class ProfileOption(
 private val settingsOptions = listOf(
     ProfileOption(R.string.profile_appearance, Icons.Outlined.DarkMode),
     ProfileOption(R.string.profile_network, Icons.Outlined.Language),
-    ProfileOption(R.string.profile_background_tasks, Icons.Outlined.Sync),
-    ProfileOption(R.string.profile_notifications, Icons.Outlined.Notifications),
-    ProfileOption(R.string.profile_widgets, Icons.Outlined.Widgets),
 )
 
 private val supportOptions = listOf(
@@ -84,6 +76,7 @@ internal fun ProfileScreen(
     onOpenLogin: () -> Unit,
     onOpenDetails: () -> Unit,
     onOpenNetwork: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -126,7 +119,13 @@ internal fun ProfileScreen(
             }
         }
         item(key = R.string.profile_support) {
-            ProfileSection(R.string.profile_support, supportOptions)
+            ProfileSection(R.string.profile_support, supportOptions) { option ->
+                if (option.titleRes == R.string.profile_feedback) {
+                    ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenFeedback))
+                } else {
+                    ProfileListItem(option)
+                }
+            }
         }
     }
 }
