@@ -32,7 +32,7 @@ internal data class SavedCookie(val origin: String, val setCookie: String) {
 
 @Serializable
 internal class SavedSession(
-    val credentials: AccountCredentials,
+    val credentials: AccountCredentials?,
     val cookies: List<SavedCookie>,
     val campusCardToken: String? = null,
 )

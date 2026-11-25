@@ -137,6 +137,29 @@ internal class AuthRepository(
         startSubsystemLogins()
     }
 
+    suspend fun signInWithBrowser(cookies: List<SessionCookie>, credentials: AccountCredentials?) =
+        withContext(Dispatchers.Main.immediate) {
+            if (_state.value.account != null || _state.value.isSigningOut) return@withContext
+            withSsoLogin {
+                loadCookies.await()
+                val previousCookies = session.exportCookies()
+                try {
+                    session.updateCookies(cookies)
+                    val profile = sso.getProfile()
+                    val previous = readSavedSession()
+                    withContext(Dispatchers.IO) {
+                        store.write(SavedSession(credentials ?: previous?.credentials, emptyList()))
+                    }
+                    campusCard.setToken(null)
+                    updateProfile(profile)
+                } catch (error: Exception) {
+                    session.replaceCookies(previousCookies)
+                    throw error
+                }
+            }
+            startSubsystemLogins()
+        }
+
     fun signOut() {
         scope.launch {
             val current = _state.value

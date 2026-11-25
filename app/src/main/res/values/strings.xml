@@ -156,6 +156,11 @@
     <string name="profile_feedback">意见反馈</string>
     <string name="profile_agreement">用户协议</string>
 
+    <string name="auth_title">统一身份认证登录</string>
+    <string name="auth_account_tab">账号登录</string>
+    <string name="auth_web_retry">网页加载失败，点击重试</string>
+    <string name="auth_web_tab">网页登录</string>
+    <string name="auth_account_information">账号信息</string>
     <string name="auth_username">统一认证账号</string>
     <string name="auth_password">密码</string>
     <string name="auth_show_password">显示密码</string>
@@ -169,7 +174,9 @@
     <string name="auth_cancel">取消</string>
     <string name="auth_confirm">确定</string>
     <string name="auth_web_sign_in_placeholder">网页登录（暂未开放）</string>
-    <string name="auth_credential_notice">登录成功后，账号密码和登录凭据会加密保存在本机，用于恢复登录。</string>
+    <string name="auth_credential_notice">如果您不记得账号或密码，可以切换到“网页登录”尝试找回。
+
+账号密码将安全地保存在您的设备本地。当登录状态失效时，程序会自动帮您重新登录，无需反复手动输入。</string>
     <string name="auth_captcha">验证码</string>
     <string name="auth_captcha_image">图形验证码</string>
     <string name="auth_captcha_required">统一身份认证需要验证码</string>

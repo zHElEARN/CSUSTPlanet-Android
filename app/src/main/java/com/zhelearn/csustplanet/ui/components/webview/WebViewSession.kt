@@ -20,6 +20,8 @@ internal class WebViewSession(val view: WebView) {
     var rendererExited = false
     private val cookies: CookieManager = profile?.cookies ?: CookieManager.getInstance()
 
+    fun getCookies(url: String): String? = cookies.getCookie(url)
+
     suspend fun load(url: String, entries: List<WebViewCookie>) {
         if (closed) return
         if (profile == null) {

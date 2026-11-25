@@ -47,6 +47,8 @@ import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
+import com.zhelearn.csustplanet.ui.auth.LoginViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
@@ -129,7 +131,7 @@ internal fun CSUSTPlanetApp(
             entry<LoginRoute> {
                 LoginScreen(
                     state = authState.value,
-                    auth = auth,
+                    model = viewModel { LoginViewModel(auth) },
                     onBack = closeLogin,
                 )
             }
