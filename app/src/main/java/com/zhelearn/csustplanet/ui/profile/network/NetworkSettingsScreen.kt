@@ -41,7 +41,7 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NetworkSettingsScreen(state: NetworkSettingsState, activeWebVpn: Boolean, onBack: () -> Unit,
+internal fun NetworkSettingsScreen(state: NetworkSettingsState, onBack: () -> Unit,
     onSetEnabled: (Boolean) -> Unit, onErrorShown: () -> Unit) {
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var confirmDisable by rememberSaveable { mutableStateOf(false) }
@@ -86,10 +86,6 @@ internal fun NetworkSettingsScreen(state: NetworkSettingsState, activeWebVpn: Bo
             }
             Text(stringResource(R.string.network_description), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!state.loading && state.enabled != activeWebVpn) {
-                Text(stringResource(R.string.network_pending_restart), Modifier.padding(horizontal = 4.dp),
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-            }
         }
     }
 }

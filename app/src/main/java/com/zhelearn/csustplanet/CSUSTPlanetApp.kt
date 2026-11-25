@@ -155,7 +155,7 @@ internal fun CSUSTPlanetApp(
             entry<NetworkSettingsRoute> {
                 val model = viewModel { NetworkSettingsViewModel(preferences) }
                 val state by model.state.collectAsStateWithLifecycle()
-                NetworkSettingsScreen(state, connectionMode == ConnectionMode.WEB_VPN, goBack, model::setEnabled, model::clearError)
+                NetworkSettingsScreen(state, goBack, model::setEnabled, model::clearError)
             }
             entry<ProfileDetailRoute> {
                 val model = viewModel { ProfileDetailViewModel(profileRepository) }
