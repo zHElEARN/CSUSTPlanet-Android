@@ -69,6 +69,7 @@ internal class AuthRepository(
     private val cookieSaveMutex = Mutex()
     private var ssoLoginTask: Deferred<Unit>? = null
     private var educationLoginTask: Deferred<Unit>? = null
+    private var moocLoginTask: Deferred<Unit>? = null
     private var chaoxingLoginTask: Deferred<Unit>? = null
     private var subsystemLoginJob: Job? = null
 
@@ -169,6 +170,7 @@ internal class AuthRepository(
                 ssoLoginTask?.cancelAndJoin()
                 subsystemLoginJob?.cancelAndJoin()
                 educationLoginTask?.cancelAndJoin()
+                moocLoginTask?.cancelAndJoin()
                 chaoxingLoginTask?.cancelAndJoin()
                 attemptAuthAction("education logout") { edu.logout() }
                 attemptAuthAction("online course logout") { mooc.logout() }
@@ -184,6 +186,28 @@ internal class AuthRepository(
             }
         }
     }
+
+    suspend fun <T> withSsoSession(operation: suspend () -> T): T {
+        loadCookies.await()
+        repeat(2) {
+            try {
+                return operation()
+            } catch (_: SsoException.NotLoggedIn) {
+                try {
+                    withContext(Dispatchers.Main.immediate) { reloginSso() }
+                } catch (_: SsoException.NotLoggedIn) {
+                    // Retry the request, as for the other authenticated systems.
+                }
+            }
+        }
+        return operation()
+    }
+
+    suspend fun <T> withMoocSession(operation: suspend () -> T): T = withSubsystemSession(
+        operation = operation,
+        isNotLoggedIn = { it is MoocException.NotLoggedIn },
+        login = ::loginToMooc,
+    )
 
     suspend fun <T> withEducationSession(operation: suspend () -> T): T = withSubsystemSession(
         operation = operation,
@@ -302,10 +326,20 @@ internal class AuthRepository(
     }
 
     private suspend fun loginToMooc() {
-        if (mooc.isLoggedIn()) return
-        sso.loginToMooc()
-        if (!mooc.isLoggedIn()) throw MoocException.NotLoggedIn("网络课程平台未登录")
-        saveCookies()
+        if (_state.value.isSigningOut) throw SsoException.NotLoggedIn("统一身份认证正在退出")
+        moocLoginTask?.let { return it.await() }
+        val task = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                if (mooc.isLoggedIn()) return@async
+                sso.loginToMooc()
+                if (!mooc.isLoggedIn()) throw MoocException.NotLoggedIn("网络课程平台未登录")
+                saveCookies()
+            } finally {
+                moocLoginTask = null
+            }
+        }
+        moocLoginTask = task
+        task.await()
     }
 
     private suspend fun loginToCampusCard() {

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Sync
@@ -45,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil3.request.ImageRequest
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -78,6 +82,7 @@ private val supportOptions = listOf(
 internal fun ProfileScreen(
     authState: AuthState,
     onOpenLogin: () -> Unit,
+    onOpenDetails: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -102,7 +107,7 @@ internal fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = R.string.profile_account) {
-            AccountCard(authState, onOpenLogin, onSignOut)
+            AccountCard(authState, onOpenLogin, onOpenDetails, onSignOut)
         }
         item(key = R.string.profile_settings) {
             ProfileSection(R.string.profile_settings, settingsOptions) { option ->
@@ -127,80 +132,56 @@ internal fun ProfileScreen(
 private fun AccountCard(
     state: AuthState,
     onOpenLogin: () -> Unit,
+    onOpenDetails: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val account = state.account
-    val summaryRes = when {
-        state.isSigningOut -> R.string.auth_signing_out
-        state.isSigningIn -> R.string.auth_signing_in
-        account == null -> R.string.profile_signed_out
-        else -> null
-    }
-
     if (confirmSignOut && account != null) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text(stringResource(R.string.auth_sign_out)) },
             text = { Text(stringResource(R.string.auth_sign_out_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSignOut = false
-                    onSignOut()
-                }) {
-                    Text(stringResource(R.string.auth_sign_out))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) {
-                    Text(stringResource(R.string.auth_cancel))
-                }
-            },
+            confirmButton = { TextButton(onClick = { confirmSignOut = false; onSignOut() }) {
+                Text(stringResource(R.string.auth_sign_out), color = MaterialTheme.colorScheme.error)
+            } },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.auth_cancel)) } },
         )
     }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AccountAvatar(account?.avatarUrl)
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = account?.name?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.profile_account),
-                        style = MaterialTheme.typography.titleLarge,
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.profile_account_management),
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column {
+                if (account != null) {
+                    ListItem(
+                        headlineContent = { Text("${account.name} ${account.username}") },
+                        supportingContent = { Text(account.department) },
+                        leadingContent = { AccountAvatar(account.avatarUrl) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                        modifier = Modifier.clickable(enabled = !state.isSigningOut, role = Role.Button, onClick = onOpenDetails),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
-                    if (account != null) {
-                        Text(account.username, style = MaterialTheme.typography.bodyMedium)
-                        if (account.department.isNotBlank()) {
-                            Text(account.department, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    if (summaryRes != null) {
-                        Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp))
+                    ListItem(
+                        headlineContent = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_sign_out), color = MaterialTheme.colorScheme.error) },
+                        leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        modifier = Modifier.clickable(enabled = !state.isSigningOut, role = Role.Button) { confirmSignOut = true },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                } else if (state.isSigningIn || state.isSigningOut) {
+                    ListItem(headlineContent = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_signing_in)) },
+                        leadingContent = { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                } else {
+                    ListItem(headlineContent = { Text(stringResource(R.string.profile_sign_in)) },
+                        leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLogin),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
-            }
-
-            if (state.signOutFailed) {
-                Text(stringResource(R.string.auth_storage_error), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (!state.isSigningIn && !state.isSigningOut) {
-                val buttonRes = if (account != null) R.string.auth_sign_out else R.string.profile_sign_in
-                FilledTonalButton(
-                    onClick = { if (account != null) confirmSignOut = true else onOpenLogin() },
-                ) {
-                    Text(stringResource(buttonRes))
+                if (state.signOutFailed) {
+                    Text(stringResource(R.string.auth_storage_error), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -210,7 +191,7 @@ private fun AccountCard(
 @Composable
 private fun AccountAvatar(avatarUrl: String?) {
     Surface(
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(40.dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryFixed,
         contentColor = MaterialTheme.colorScheme.onPrimaryFixed,
@@ -221,10 +202,14 @@ private fun AccountAvatar(avatarUrl: String?) {
             }
         } else {
             SubcomposeAsyncImage(
-                model = avatarUrl,
+                model = ImageRequest.Builder(LocalContext.current).data(avatarUrl)
+                    .memoryCacheKey(avatarUrl.substringBefore("?"))
+                    .diskCacheKey(avatarUrl.substringBefore("?"))
+                    .build(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                error = { Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.padding(8.dp)) },
                 loading = {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(

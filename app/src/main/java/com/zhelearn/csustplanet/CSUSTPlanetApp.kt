@@ -46,6 +46,7 @@ import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.data.profile.ProfileRepository
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.LoginViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,6 +57,8 @@ import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
+import com.zhelearn.csustplanet.ui.profile.ProfileDetailScreen
+import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -63,6 +66,9 @@ internal data object MainRoute : NavKey
 
 @Serializable
 internal data object LoginRoute : NavKey
+
+@Serializable
+internal data object ProfileDetailRoute : NavKey
 
 // Navigation 3 uses the route class names to restore saved back stacks.
 @Serializable
@@ -82,6 +88,7 @@ private enum class AppTab(@get:StringRes val titleRes: Int, val icon: ImageVecto
 internal fun CSUSTPlanetApp(
     auth: AuthRepository,
     gradeRepository: GradeRepository,
+    profileRepository: ProfileRepository,
     examScheduleRepository: ExamScheduleRepository,
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
     themeMode: ThemeMode,
@@ -134,6 +141,12 @@ internal fun CSUSTPlanetApp(
                     model = viewModel { LoginViewModel(auth) },
                     onBack = closeLogin,
                 )
+            }
+            entry<ProfileDetailRoute> {
+                val model = viewModel { ProfileDetailViewModel(profileRepository) }
+                val state by model.state.collectAsStateWithLifecycle()
+                ProfileDetailScreen(state, goBack, model::refreshAll, { model.refreshSso() },
+                    { model.refreshEducation() }, { model.refreshMooc() }, model::clearError)
             }
             gradeEntries(
                 repository = gradeRepository,
@@ -206,6 +219,7 @@ private fun MainScreen(
                 AppTab.Profile -> ProfileScreen(
                     authState = authState,
                     onOpenLogin = onOpenLogin,
+                    onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
                     onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

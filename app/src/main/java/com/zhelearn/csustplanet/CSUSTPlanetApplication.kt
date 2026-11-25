@@ -15,23 +15,27 @@ import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.data.profile.ProfileRepository
 
 class CSUSTPlanetApplication : Application() {
     internal val userPreferences by lazy { UserPreferencesRepository(this) }
     private val networkSession by lazy { CsustSession() }
+    private val ssoHelper = lazy { SsoHelper(ConnectionMode.DIRECT, networkSession) }
+    private val moocHelper = lazy { MoocHelper(ConnectionMode.DIRECT, networkSession) }
     private val educationHelper = lazy { EduHelper(ConnectionMode.DIRECT, networkSession) }
     private val chaoxingHelper = lazy { ChaoxingHelper(ConnectionMode.DIRECT, networkSession) }
     internal val authRepository by lazy {
         AuthRepository(
             store = EncryptedSessionStore(this),
             networkSession = lazy { networkSession },
-            sso = lazy { SsoHelper(ConnectionMode.DIRECT, networkSession) },
+            sso = ssoHelper,
             edu = educationHelper,
-            mooc = lazy { MoocHelper(ConnectionMode.DIRECT, networkSession) },
+            mooc = moocHelper,
             campusCardHelper = lazy { CampusCardHelper(ConnectionMode.DIRECT, networkSession) },
             chaoxing = chaoxingHelper,
         )
     }
+    internal val profileRepository by lazy { ProfileRepository(authRepository, ssoHelper, educationHelper, moocHelper) }
     internal val gradeRepository by lazy {
         GradeRepository(this, authRepository, educationHelper)
     }
