@@ -1,6 +1,9 @@
 package com.zhelearn.csustplanet.ui.components
 
 import android.text.format.DateUtils
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 internal enum class RelativeDateStyle {
     Secondary,
@@ -28,4 +31,13 @@ internal enum class RelativeDateStyle {
             else -> Upcoming
         }
     }
+}
+
+@Composable
+internal fun RelativeDateStyle.accentColor(): Color = when (this) {
+    RelativeDateStyle.Secondary -> MaterialTheme.colorScheme.onSurfaceVariant
+    RelativeDateStyle.Overdue, RelativeDateStyle.Today -> MaterialTheme.colorScheme.error
+    RelativeDateStyle.Tomorrow -> Color(0xFFB9610C)
+    RelativeDateStyle.DayAfterTomorrow -> Color(0xFF278447)
+    RelativeDateStyle.Upcoming -> Color(0xFF2969C9)
 }

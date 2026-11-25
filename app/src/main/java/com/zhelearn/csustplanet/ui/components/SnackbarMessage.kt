@@ -14,7 +14,16 @@ internal fun SnackbarMessage(
     @StringRes messageRes: Int?,
     onMessageShown: () -> Unit,
 ) {
-    val message = messageRes?.let { stringResource(it) } ?: return
+    SnackbarMessage(hostState, messageRes?.let { stringResource(it) }, onMessageShown)
+}
+
+@Composable
+internal fun SnackbarMessage(
+    hostState: SnackbarHostState,
+    message: String?,
+    onMessageShown: () -> Unit,
+) {
+    if (message == null) return
     val onShown by rememberUpdatedState(onMessageShown)
     LaunchedEffect(hostState, message) {
         hostState.showSnackbar(message)

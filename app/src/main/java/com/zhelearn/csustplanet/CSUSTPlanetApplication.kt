@@ -9,6 +9,7 @@ import com.zhelearn.csustkit.CsustSession
 import com.zhelearn.csustkit.EduHelper
 import com.zhelearn.csustkit.MoocHelper
 import com.zhelearn.csustkit.SsoHelper
+import com.zhelearn.csustplanet.data.mooc.MoocRepository
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
@@ -52,6 +53,7 @@ class CSUSTPlanetApplication : Application() {
             chaoxing = chaoxingHelper,
         )
     }
+    internal val moocRepository by lazy { MoocRepository(this, authRepository, moocHelper) }
     internal val electricityRepository by lazy { ElectricityRepository(this, authRepository, campusCardHelper) }
     internal val profileRepository by lazy { ProfileRepository(authRepository, ssoHelper, educationHelper, moocHelper) }
     internal val gradeRepository by lazy {

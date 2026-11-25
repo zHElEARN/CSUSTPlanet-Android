@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         courseScheduleRepository = planetApplication.courseScheduleRepository,
                         electricityRepository = planetApplication.electricityRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,
+                        moocRepository = planetApplication.moocRepository,
                         chaoxingAssignmentsRepository = planetApplication.chaoxingAssignmentsRepository,
                         themeMode = themeMode,
                         onThemeModeChange = appearanceViewModel::setThemeMode,

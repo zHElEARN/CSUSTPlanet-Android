@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.mooc.CoursesRoute
+import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.features.examquery.ExamQueryRoute
@@ -96,8 +98,8 @@ private val Orange = Color(0xFFB9610C)
 private val featureGroups = listOf(
     FeatureGroup(R.string.features_learning, listOf(
         FeatureEntry(R.string.feature_timetable, Icons.Outlined.DateRange, Purple, CourseScheduleRoute),
-        FeatureEntry(R.string.feature_courses, Icons.AutoMirrored.Outlined.MenuBook, Indigo),
-        FeatureEntry(R.string.feature_assignments, Icons.AutoMirrored.Outlined.Assignment, Red),
+        FeatureEntry(R.string.feature_courses, Icons.AutoMirrored.Outlined.MenuBook, Indigo, CoursesRoute),
+        FeatureEntry(R.string.feature_assignments, Icons.AutoMirrored.Outlined.Assignment, Red, AssignmentsRoute),
         FeatureEntry(R.string.feature_chaoxing_assignments, Icons.Outlined.AssignmentTurnedIn, Teal, ChaoxingAssignmentsRoute),
     ), featured = true),
     FeatureGroup(R.string.features_grades_and_exams, listOf(

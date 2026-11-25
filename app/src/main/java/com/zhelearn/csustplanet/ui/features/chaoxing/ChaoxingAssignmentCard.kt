@@ -1,8 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.chaoxing
 
-import android.icu.text.RelativeDateTimeFormatter
-import android.icu.text.RelativeDateTimeFormatter.Direction
-import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,11 +33,9 @@ import coil3.compose.SubcomposeAsyncImage
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
+import com.zhelearn.csustplanet.ui.components.relativeDateText
 import com.zhelearn.csustplanet.ui.components.RelativeDateStyle
 import java.time.Instant
-import java.time.Period
-import java.time.ZoneId
-import kotlin.math.abs
 
 @Composable
 internal fun ChaoxingAssignmentCard(
@@ -145,26 +140,6 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
                 scheme.onSurfaceVariant
             },
         )
-        RelativeDateBadge(relativeDeadline(deadline, now), style)
+        RelativeDateBadge(relativeDateText(Instant.ofEpochMilli(deadline), now), style)
     }
-}
-
-private fun relativeDeadline(deadlineMillis: Long, now: Instant): String {
-    val nowMillis = now.toEpochMilli()
-    val duration = abs(deadlineMillis - nowMillis)
-    if (duration < DateUtils.WEEK_IN_MILLIS) {
-        return DateUtils.getRelativeTimeSpanString(deadlineMillis, nowMillis, DateUtils.MINUTE_IN_MILLIS).toString()
-    }
-
-    val zone = ZoneId.systemDefault()
-    val today = now.atZone(zone).toLocalDate()
-    val deadline = Instant.ofEpochMilli(deadlineMillis).atZone(zone).toLocalDate()
-    val period = Period.between(minOf(today, deadline), maxOf(today, deadline))
-    val (count, unit) = when {
-        period.years > 0 -> period.years.toDouble() to RelativeUnit.YEARS
-        period.months > 0 -> period.months.toDouble() to RelativeUnit.MONTHS
-        else -> (duration / DateUtils.WEEK_IN_MILLIS).toDouble() to RelativeUnit.WEEKS
-    }
-    val direction = if (deadlineMillis < nowMillis) Direction.LAST else Direction.NEXT
-    return RelativeDateTimeFormatter.getInstance().format(count, direction, unit)
 }
