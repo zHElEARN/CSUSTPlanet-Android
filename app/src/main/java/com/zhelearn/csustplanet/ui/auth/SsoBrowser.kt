@@ -65,7 +65,7 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
     AndroidView(
         modifier = Modifier.fillMaxSize().clipToBounds(),
         factory = { context ->
-            val browser = WebViewSession(AndroidWebView(context))
+            val browser = WebViewSession(AndroidWebView(context), persistentSso = true)
             val view = browser.view
             // Chromium uses the native layout height for percentage-based page layouts.
             view.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
@@ -73,6 +73,19 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
             var password = initialPassword
             var usernameMode = true
             var completed = false
+            val visitedUrls = linkedSetOf(loginUrl, authBase, makeUrl(mode, ServiceDomain.EHALL, "/"))
+            if (mode == ConnectionMode.WEB_VPN) {
+                visitedUrls.add("$VPN_ORIGIN/")
+                visitedUrls.add("$VPN_ORIGIN/enclient/")
+            } else {
+                visitedUrls.add("$AUTH_ORIGIN/")
+            }
+            fun rememberUrl(url: String) {
+                val uri = Uri.parse(url)
+                if (uri.scheme == "https" && uri.host in setOf("authserver.csust.edu.cn", "ehall.csust.edu.cn", "vpn.csust.edu.cn")) {
+                    visitedUrls.add(uri.buildUpon().clearQuery().fragment(null).build().toString())
+                }
+            }
             val messaging = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
             view.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false }
             if (messaging) {
@@ -85,14 +98,17 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
                 }
             }
             view.webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: AndroidWebView, request: WebResourceRequest): Boolean =
-                    request.url.scheme !in listOf("https", "http")
+                override fun shouldOverrideUrlLoading(view: AndroidWebView, request: WebResourceRequest): Boolean {
+                    if (request.isForMainFrame) rememberUrl(request.url.toString())
+                    return request.url.scheme !in listOf("https", "http")
+                }
                 override fun onPageStarted(view: AndroidWebView, url: String, favicon: Bitmap?) {
                     loading = true
                     failed = false
                     if (url.contains("login?type=userNameLogin")) usernameMode = true
                     if (url.contains("login?type=dynamicLogin")) usernameMode = false
-                    if (!isSuccessPage(url)) completed = false
+                    completed = false
+                    rememberUrl(url)
                 }
                 override fun onReceivedError(view: AndroidWebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) { failed = true; loading = false }
@@ -106,26 +122,34 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
                             const u=document.getElementById('username'), p=document.getElementById('password');
                             if(u && !u.value) u.value=$u; if(p && !p.value) p.value=$p;
                             function send(){if(window.ssoFields) window.ssoFields.postMessage(JSON.stringify({username:u?u.value:'',password:p?p.value:''}));}
-                            if(u) u.addEventListener('input',send); if(p) p.addEventListener('input',send);
+                            for (const input of [u, p]) {
+                                if (!input) continue;
+                                input.addEventListener('input', send);
+                                new MutationObserver(send).observe(input, {attributes:true, attributeFilter:['value']});
+                            }
                             document.addEventListener('submit',send,true);
                         })();"""
                         view.evaluateJavascript(script, null)
                     }
-                    if (!completed && isSuccessPage(url)) {
+                    if (!completed && !failed && view.url == url && isSuccessPage(url)) {
                         completed = true
-                        val cookiePaths = if (mode == ConnectionMode.WEB_VPN) {
-                            listOf("$VPN_ORIGIN/" to "/", "$VPN_ORIGIN/enclient/" to "/enclient",
-                                authBase to Uri.parse(authBase).path.orEmpty(),
-                                makeUrl(mode, ServiceDomain.EHALL, "/") to Uri.parse(makeUrl(mode, ServiceDomain.EHALL, "/")).path.orEmpty())
-                        } else {
-                            listOf("$AUTH_ORIGIN/authserver/login" to "/authserver", "$AUTH_ORIGIN/" to "/", "$EHALL_ORIGIN/" to "/")
-                        }
-                        val cookies = cookiePaths.flatMap { (origin, path) ->
-                            browser.getCookies(origin).orEmpty().split(';').mapNotNull { item ->
-                                item.trim().takeIf { it.contains('=') }?.let { SessionCookie(origin, "$it; Path=$path; Secure") }
+                        val cookieRecords = mutableListOf<SessionCookie>()
+                        val seen = mutableSetOf<Pair<String, String>>()
+                        for (origin in visitedUrls) {
+                            val uri = Uri.parse(origin)
+                            val info = browser.getCookieInfo(origin)
+                            val headers = info ?: browser.getCookies(origin).orEmpty().split(';').mapNotNull { item ->
+                                item.trim().takeIf { it.contains('=') }?.let {
+                                    val path = uri.path?.substringBeforeLast('/', "")?.ifEmpty { "/" } ?: "/"
+                                    "$it; Path=$path; Secure"
+                                }
+                            }
+                            for (header in headers) {
+                                // The same cookie can match several visited URLs.
+                                if (seen.add(uri.host.orEmpty() to header)) cookieRecords.add(SessionCookie(origin, header))
                             }
                         }
-                        callback(cookies, username, password, usernameMode && messaging && username.isNotEmpty() && password.isNotEmpty())
+                        callback(cookieRecords, username, password, usernameMode && messaging && username.isNotEmpty() && password.isNotEmpty())
                     }
                 }
             }
