@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                         gradeRepository = planetApplication.gradeRepository,
                         profileRepository = planetApplication.profileRepository,
                         courseScheduleRepository = planetApplication.courseScheduleRepository,
+                        electricityRepository = planetApplication.electricityRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,
                         chaoxingAssignmentsRepository = planetApplication.chaoxingAssignmentsRepository,
                         themeMode = themeMode,

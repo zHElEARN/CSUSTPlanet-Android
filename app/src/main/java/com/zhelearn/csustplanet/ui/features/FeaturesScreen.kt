@@ -53,6 +53,7 @@ import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
+import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.features.exams.ExamScheduleRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 
@@ -92,7 +93,7 @@ private val featureGroups = listOf(
     FeatureGroup(
         R.string.features_campus_tools,
         listOf(
-            FeatureEntry(R.string.feature_electricity, Icons.Outlined.Bolt),
+            FeatureEntry(R.string.feature_electricity, Icons.Outlined.Bolt, ElectricityRoute),
             FeatureEntry(R.string.feature_available_classrooms, Icons.Outlined.MeetingRoom),
             FeatureEntry(R.string.feature_campus_map, Icons.Outlined.Map),
             FeatureEntry(R.string.feature_school_calendar, Icons.Outlined.Event),

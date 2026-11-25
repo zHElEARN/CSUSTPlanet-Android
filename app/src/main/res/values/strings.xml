@@ -261,4 +261,5 @@
     <string name="course_schedule_time">上课时间</string>
     <string name="course_schedule_classroom">上课教室</string>
     <string name="course_schedule_no_classroom">未安排教室</string>
+    <string name="last_updated_prefix">更新于：</string>
 </resources>

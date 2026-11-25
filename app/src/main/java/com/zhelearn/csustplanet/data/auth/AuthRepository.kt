@@ -69,6 +69,7 @@ internal class AuthRepository(
     private val cookieSaveMutex = Mutex()
     private var ssoLoginTask: Deferred<Unit>? = null
     private var educationLoginTask: Deferred<Unit>? = null
+    private var campusCardLoginTask: Deferred<Unit>? = null
     private var moocLoginTask: Deferred<Unit>? = null
     private var chaoxingLoginTask: Deferred<Unit>? = null
     private var subsystemLoginJob: Job? = null
@@ -171,6 +172,7 @@ internal class AuthRepository(
                 subsystemLoginJob?.cancelAndJoin()
                 educationLoginTask?.cancelAndJoin()
                 moocLoginTask?.cancelAndJoin()
+                campusCardLoginTask?.cancelAndJoin()
                 chaoxingLoginTask?.cancelAndJoin()
                 attemptAuthAction("education logout") { edu.logout() }
                 attemptAuthAction("online course logout") { mooc.logout() }
@@ -213,6 +215,12 @@ internal class AuthRepository(
         operation = operation,
         isNotLoggedIn = { it is EduException.NotLoggedIn },
         login = ::loginToEducation,
+    )
+
+    suspend fun <T> withCampusCardSession(operation: suspend () -> T): T = withSubsystemSession(
+        operation = operation,
+        isNotLoggedIn = { it is CampusCardException.NotLoggedIn },
+        login = ::loginToCampusCard,
     )
 
     suspend fun <T> withChaoxingSession(operation: suspend () -> T): T = withSubsystemSession(
@@ -343,10 +351,20 @@ internal class AuthRepository(
     }
 
     private suspend fun loginToCampusCard() {
-        if (campusCard.isLoggedIn()) return
-        campusCard.syncToken(sso.loginToCampusCard())
-        if (!campusCard.isLoggedIn()) throw CampusCardException.NotLoggedIn("校园卡系统未登录")
-        saveCookies(campusCard.token())
+        if (_state.value.isSigningOut) throw SsoException.NotLoggedIn("统一身份认证正在退出")
+        campusCardLoginTask?.let { return it.await() }
+        val task = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                if (campusCard.isLoggedIn()) return@async
+                campusCard.syncToken(sso.loginToCampusCard())
+                if (!campusCard.isLoggedIn()) throw CampusCardException.NotLoggedIn("校园卡系统未登录")
+                saveCookies(campusCard.token())
+            } finally {
+                campusCardLoginTask = null
+            }
+        }
+        campusCardLoginTask = task
+        task.await()
     }
 
     private suspend fun loginToChaoxing() {
