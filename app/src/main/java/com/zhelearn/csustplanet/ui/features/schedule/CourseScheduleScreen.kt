@@ -9,6 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -65,7 +67,10 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
                 Text("今日 ${schoolToday()}", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.weight(1f))
                 Box {
-                    TextButton(onClick = { weekMenu = true }) { Text("第 ${state.week} 周 ▾") }
+                    TextButton(onClick = { weekMenu = true }) {
+                        Text("第 ${state.week} 周")
+                        Icon(if (weekMenu) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
+                    }
                     DropdownMenu(expanded = weekMenu, onDismissRequest = { weekMenu = false }, modifier = Modifier.heightIn(max = 360.dp)) {
                         (1..state.weekCount).forEach { week -> DropdownMenuItem(text = { Text("第 ${week} 周") }, onClick = { onWeek(week); weekMenu = false }) }
                     }
