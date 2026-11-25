@@ -60,6 +60,7 @@ import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
+import com.zhelearn.csustplanet.ui.profile.UserAgreementScreen
 import com.zhelearn.csustplanet.ui.profile.FeedbackScreen
 import com.zhelearn.csustplanet.ui.profile.FeedbackSurveyScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileScreen
@@ -81,6 +82,9 @@ internal data object FeedbackRoute : NavKey
 
 @Serializable
 internal data object FeedbackSurveyRoute : NavKey
+
+@Serializable
+internal data object UserAgreementRoute : NavKey
 
 @Serializable
 internal data object ProfileDetailRoute : NavKey
@@ -171,6 +175,7 @@ internal fun CSUSTPlanetApp(
                 })
             }
             entry<FeedbackSurveyRoute> { FeedbackSurveyScreen(onBack = goBack) }
+            entry<UserAgreementRoute> { UserAgreementScreen(onBack = goBack) }
             entry<ProfileDetailRoute> {
                 val model = viewModel { ProfileDetailViewModel(profileRepository) }
                 val state by model.state.collectAsStateWithLifecycle()
@@ -251,6 +256,7 @@ private fun MainScreen(
                     onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
                     onOpenNetwork = { onOpenFeature(NetworkSettingsRoute) },
                     onOpenFeedback = { onOpenFeature(FeedbackRoute) },
+                    onOpenAgreement = { onOpenFeature(UserAgreementRoute) },
                     onSignOut = onSignOut,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

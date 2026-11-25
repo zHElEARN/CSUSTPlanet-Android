@@ -77,6 +77,7 @@ internal fun ProfileScreen(
     onOpenDetails: () -> Unit,
     onOpenNetwork: () -> Unit,
     onOpenFeedback: () -> Unit,
+    onOpenAgreement: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -122,6 +123,8 @@ internal fun ProfileScreen(
             ProfileSection(R.string.profile_support, supportOptions) { option ->
                 if (option.titleRes == R.string.profile_feedback) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenFeedback))
+                } else if (option.titleRes == R.string.profile_agreement) {
+                    ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenAgreement))
                 } else {
                     ProfileListItem(option)
                 }

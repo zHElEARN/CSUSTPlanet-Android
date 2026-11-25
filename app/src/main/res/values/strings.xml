@@ -206,6 +206,7 @@
     <string name="feedback_qq">QQ 交流群 (125010161)</string>
     <string name="feedback_no_app">未找到可打开此链接的应用</string>
     <string name="profile_feedback">意见反馈</string>
+    <string name="agreement_load_error">无法加载用户协议</string>
     <string name="profile_agreement">用户协议</string>
 
     <string name="auth_title">统一身份认证登录</string>

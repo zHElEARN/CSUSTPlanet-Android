@@ -60,5 +60,6 @@ dependencies {
     implementation("com.patrykandpatrick.vico:compose-m3:3.3.1")
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.46.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }
