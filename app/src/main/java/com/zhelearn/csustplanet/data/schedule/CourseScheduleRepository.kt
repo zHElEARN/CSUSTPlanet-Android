@@ -8,10 +8,10 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zhelearn.csustkit.DayOfWeek
 import com.zhelearn.csustkit.EduHelperInterface
+import com.zhelearn.csustkit.normalizeSemesterStartDate
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -41,7 +41,7 @@ internal class CourseScheduleRepository(context: Context, private val auth: Auth
     suspend fun refresh(semester: String?): SchoolSchedule = withContext(Dispatchers.IO) {
         val schedule = auth.withEducationSession { edu.getCourseSchedule(semester) }
         val date = auth.withEducationSession { edu.getSemesterStartDate(semester) }
-        val start = LocalDate.of(date.year.toInt(), date.month.toInt(), date.day.toInt())
+        val start = requireNotNull(normalizeSemesterStartDate(date)).atZone(schoolZone).toLocalDate()
 
         val result = SchoolSchedule(semester, start.toString(), schedule.courses.map { course ->
             ScheduleCourse(course.courseName, course.teacher, course.groupName, course.sessions.map { session ->

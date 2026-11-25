@@ -26,10 +26,11 @@ import com.zhelearn.csustplanet.data.schedule.*
 import com.zhelearn.csustplanet.ui.components.*
 import java.time.LocalDate
 import java.time.ZoneId
+import com.zhelearn.csustkit.isToday
+import com.zhelearn.csustkit.SectionTime
 
-internal data class Occurrence(val course: ScheduleCourse, val session: ScheduleSession)
+internal typealias Occurrence = ScheduledOccurrence
 private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
-private val sectionTimes = listOf("08:00" to "08:45", "08:55" to "09:40", "10:10" to "10:55", "11:05" to "11:50", "14:00" to "14:45", "14:55" to "15:40", "16:10" to "16:55", "17:05" to "17:50", "19:30" to "20:15", "20:25" to "21:10")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
 // Matches the iOS palette order; system colors use fixed Android equivalents.
 private val colors = listOf(
@@ -66,7 +67,7 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
                 Box {
                     TextButton(onClick = { weekMenu = true }) { Text("第 ${state.week} 周 ▾") }
                     DropdownMenu(expanded = weekMenu, onDismissRequest = { weekMenu = false }, modifier = Modifier.heightIn(max = 360.dp)) {
-                        (1..20).forEach { week -> DropdownMenuItem(text = { Text("第 ${week} 周") }, onClick = { onWeek(week); weekMenu = false }) }
+                        (1..state.weekCount).forEach { week -> DropdownMenuItem(text = { Text("第 ${week} 周") }, onClick = { onWeek(week); weekMenu = false }) }
                     }
                 }
                 TextButton(onClick = { state.currentWeek?.let(onWeek) }, enabled = state.currentWeek != null && state.currentWeek != state.week) { Text("本周") }
@@ -76,11 +77,11 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
                 state.schedule == null -> EmptyState(R.string.course_schedule_empty, Modifier.fillMaxSize())
                 else -> {
                     val schedule = state.schedule
-                    val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { 20 })
+                    val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { state.weekCount })
                     LaunchedEffect(state.week) { if (pager.currentPage != state.week - 1) pager.animateScrollToPage(state.week - 1) }
                     LaunchedEffect(pager.settledPage) { if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1) }
                     HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                        ScheduleTable(schedule, page + 1, onSelect = { selected = it })
+                        ScheduleTable(schedule, state.calculations!!, state.sectionTimes, page + 1, onSelect = { selected = it })
                     }
                 }
             }
@@ -98,12 +99,10 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
 }
 
 @Composable
-private fun ScheduleTable(schedule: SchoolSchedule, week: Int, onSelect: (Occurrence) -> Unit) {
-    val start = LocalDate.parse(schedule.startDate).plusWeeks((week - 1).toLong())
-    val today = schoolToday()
-    val occurrences = schedule.courses.flatMap { course ->
-        course.sessions.filter { week in it.weeks && it.start >= 1 && it.end >= it.start && it.end <= sectionTimes.size }
-            .map { Occurrence(course, it) }
+private fun ScheduleTable(schedule: SchoolSchedule, calculations: ScheduleCalculations, sectionTimes: List<SectionTime>, week: Int, onSelect: (Occurrence) -> Unit) {
+    val dates = calculations.datesByWeek[week - 1]
+    val occurrences = calculations.coursesByWeek[week].orEmpty().filter {
+        it.session.start >= 1 && it.session.end >= it.session.start && it.session.end <= sectionTimes.size
     }
     val courseColors = remember(schedule.courses) {
         schedule.courses.map { it.name }.distinct().sorted()
@@ -113,12 +112,12 @@ private fun ScheduleTable(schedule: SchoolSchedule, week: Int, onSelect: (Occurr
     Column(Modifier.fillMaxSize().padding(horizontal = 5.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${start.monthValue}", style = MaterialTheme.typography.titleSmall)
+                Text("${dates.first().monthValue}", style = MaterialTheme.typography.titleSmall)
                 Text("月", style = MaterialTheme.typography.labelSmall)
             }
             (0..6).forEach { index ->
-                val date = start.plusDays(index.toLong())
-                val isToday = date == today
+                val date = dates[index]
+                val isToday = isToday(date.atStartOfDay(schoolZone).toInstant())
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(weekdays[index], style = MaterialTheme.typography.labelSmall,
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -134,8 +133,8 @@ private fun ScheduleTable(schedule: SchoolSchedule, week: Int, onSelect: (Occurr
                 sectionTimes.forEachIndexed { index, times ->
                     Column(Modifier.height(rowHeight).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Text("${index + 1}", style = MaterialTheme.typography.labelMedium)
-                        Text(times.first, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(times.second, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(times.start, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(times.end, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
