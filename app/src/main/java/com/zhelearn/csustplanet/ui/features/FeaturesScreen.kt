@@ -63,6 +63,8 @@ import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.features.calendar.SchoolCalendarRoute
+import com.zhelearn.csustplanet.ui.features.physics.PhysicsScheduleRoute
+import com.zhelearn.csustplanet.ui.features.physics.PhysicsGradesRoute
 import com.zhelearn.csustplanet.ui.features.classrooms.ClassroomRoute
 import com.zhelearn.csustplanet.ui.features.mooc.CoursesRoute
 import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
@@ -119,8 +121,8 @@ private val featureGroups = listOf(
         FeatureEntry(R.string.feature_evaluation, Icons.Outlined.RateReview, Green),
     )),
     FeatureGroup(R.string.features_physics, listOf(
-        FeatureEntry(R.string.feature_lab_schedule, Icons.Outlined.Science, Purple),
-        FeatureEntry(R.string.feature_lab_grades, Icons.Outlined.Assessment, Purple),
+        FeatureEntry(R.string.feature_lab_schedule, Icons.Outlined.Science, Purple, PhysicsScheduleRoute),
+        FeatureEntry(R.string.feature_lab_grades, Icons.Outlined.Assessment, Purple, PhysicsGradesRoute),
     )),
     FeatureGroup(R.string.features_other_exams, listOf(
         FeatureEntry(R.string.feature_cet, Icons.Outlined.Translate, Indigo, ExamQueryRoute(ExamQueryType.Cet)),

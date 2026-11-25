@@ -11,6 +11,7 @@ import com.zhelearn.csustkit.MoocHelper
 import com.zhelearn.csustkit.SsoHelper
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
 import com.zhelearn.csustplanet.data.calendar.SchoolCalendarRepository
+import com.zhelearn.csustplanet.data.physics.PhysicsRepository
 import com.zhelearn.csustplanet.data.classrooms.ClassroomRepository
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.auth.AuthRepository
@@ -55,6 +56,7 @@ class CSUSTPlanetApplication : Application() {
             chaoxing = chaoxingHelper,
         )
     }
+    internal val physicsRepository by lazy { PhysicsRepository(this, connectionMode, authRepository, lazy { networkSession }) }
     internal val classroomRepository by lazy { ClassroomRepository(this, authRepository, educationHelper) }
     internal val schoolCalendarRepository by lazy { SchoolCalendarRepository() }
     internal val moocRepository by lazy { MoocRepository(this, authRepository, moocHelper) }

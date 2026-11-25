@@ -45,11 +45,15 @@ internal interface SessionStore {
 
 internal class SessionStorageException : Exception()
 
-internal class EncryptedSessionStore(context: Context) : SessionStore {
+internal class EncryptedSessionStore(
+    context: Context,
+    private val fileName: String = "sso_session.preferences_pb",
+    private val keyAlias: String = "csustplanet.sso.session",
+) : SessionStore {
     private val directory = context.applicationContext.noBackupFilesDir
     private val dataStore = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-        produceFile = { File(directory, "sso_session.preferences_pb") },
+        produceFile = { File(directory, fileName) },
     )
 
     override suspend fun read(): SavedSession? = access {
@@ -131,7 +135,6 @@ internal class EncryptedSessionStore(context: Context) : SessionStore {
     private companion object {
         val sessionKey = byteArrayPreferencesKey("encrypted_session")
         const val keyStoreProvider = "AndroidKeyStore"
-        const val keyAlias = "csustplanet.sso.session"
         const val transformation = "AES/GCM/NoPadding"
         const val formatVersion: Byte = 1
         const val ivSize = 12
