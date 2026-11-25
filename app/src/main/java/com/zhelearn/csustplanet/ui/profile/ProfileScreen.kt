@@ -78,6 +78,7 @@ internal fun ProfileScreen(
     onOpenNetwork: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAgreement: () -> Unit,
+    onOpenAbout: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -121,7 +122,9 @@ internal fun ProfileScreen(
         }
         item(key = R.string.profile_support) {
             ProfileSection(R.string.profile_support, supportOptions) { option ->
-                if (option.titleRes == R.string.profile_feedback) {
+                if (option.titleRes == R.string.profile_about) {
+                    ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenAbout))
+                } else if (option.titleRes == R.string.profile_feedback) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenFeedback))
                 } else if (option.titleRes == R.string.profile_agreement) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenAgreement))
@@ -162,7 +165,7 @@ private fun AccountCard(
                 if (account != null) {
                     ListItem(
                         headlineContent = { Text("${account.name} ${account.username}") },
-                        supportingContent = { Text(account.department) },
+                        supportingContent = { Text(account.department, style = MaterialTheme.typography.bodySmall) },
                         leadingContent = { AccountAvatar(account.avatarUrl) },
                         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                         modifier = Modifier.clickable(enabled = !state.isSigningOut, role = Role.Button, onClick = onOpenDetails),
