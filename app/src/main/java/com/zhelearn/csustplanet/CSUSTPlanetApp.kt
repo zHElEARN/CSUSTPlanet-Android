@@ -1,6 +1,11 @@
 package com.zhelearn.csustplanet
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,6 +90,9 @@ import com.zhelearn.csustplanet.ui.profile.ProfileDetailScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
 import kotlinx.serialization.Serializable
 
+private fun navigationFadeTransition(): ContentTransform =
+    fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
+
 @Serializable
 internal data object MainRoute : NavKey
 
@@ -161,6 +169,9 @@ internal fun CSUSTPlanetApp(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
         onBack = goBack,
+        transitionSpec = { navigationFadeTransition() },
+        popTransitionSpec = { navigationFadeTransition() },
+        predictivePopTransitionSpec = { navigationFadeTransition() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
