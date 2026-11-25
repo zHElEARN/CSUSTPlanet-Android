@@ -63,6 +63,7 @@ import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
 import com.zhelearn.csustplanet.ui.features.examquery.examQueryEntry
 import com.zhelearn.csustplanet.ui.features.webvpn.webVpnConverterEntry
+import com.zhelearn.csustplanet.ui.features.recharge.electricityRechargeEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
@@ -205,6 +206,7 @@ internal fun CSUSTPlanetApp(
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
             examQueryEntry(onBack = goBack)
             webVpnConverterEntry(onBack = goBack)
+            electricityRechargeEntry(auth, authState.value.account != null, connectionMode, goBack)
             chaoxingAssignmentsEntries(chaoxingAssignmentsRepository, auth, backStack, goBack)
         },
     )

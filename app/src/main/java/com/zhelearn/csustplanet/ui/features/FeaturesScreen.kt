@@ -54,6 +54,7 @@ import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
+import com.zhelearn.csustplanet.ui.features.recharge.ElectricityRechargeRoute
 import com.zhelearn.csustplanet.ui.features.webvpn.WebVpnConverterRoute
 import com.zhelearn.csustplanet.ui.features.examquery.ExamQueryRoute
 import com.zhelearn.csustplanet.ui.features.examquery.ExamQueryType
@@ -100,7 +101,7 @@ private val featureGroups = listOf(
             FeatureEntry(R.string.feature_available_classrooms, Icons.Outlined.MeetingRoom),
             FeatureEntry(R.string.feature_campus_map, Icons.Outlined.Map),
             FeatureEntry(R.string.feature_school_calendar, Icons.Outlined.Event),
-            FeatureEntry(R.string.feature_electricity_recharge, Icons.Outlined.Payments),
+            FeatureEntry(R.string.feature_electricity_recharge, Icons.Outlined.Payments, ElectricityRechargeRoute),
             FeatureEntry(R.string.feature_webvpn, Icons.Outlined.VpnLock, WebVpnConverterRoute),
             FeatureEntry(R.string.feature_evaluation, Icons.Outlined.RateReview),
         ),
