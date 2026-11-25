@@ -54,6 +54,8 @@ import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
+import com.zhelearn.csustplanet.ui.features.examquery.ExamQueryRoute
+import com.zhelearn.csustplanet.ui.features.examquery.ExamQueryType
 import com.zhelearn.csustplanet.ui.features.exams.ExamScheduleRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 
@@ -112,9 +114,9 @@ private val featureGroups = listOf(
     FeatureGroup(
         R.string.features_other_exams,
         listOf(
-            FeatureEntry(R.string.feature_cet, Icons.Outlined.Translate),
-            FeatureEntry(R.string.feature_mandarin, Icons.Outlined.RecordVoiceOver),
-            FeatureEntry(R.string.feature_ncre, Icons.Outlined.Computer),
+            FeatureEntry(R.string.feature_cet, Icons.Outlined.Translate, ExamQueryRoute(ExamQueryType.Cet)),
+            FeatureEntry(R.string.feature_mandarin, Icons.Outlined.RecordVoiceOver, ExamQueryRoute(ExamQueryType.Mandarin)),
+            FeatureEntry(R.string.feature_ncre, Icons.Outlined.Computer, ExamQueryRoute(ExamQueryType.Ncre)),
         ),
     ),
 )

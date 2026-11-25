@@ -61,6 +61,7 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
+import com.zhelearn.csustplanet.ui.features.examquery.examQueryEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
@@ -201,6 +202,7 @@ internal fun CSUSTPlanetApp(
             courseScheduleEntry(repository = courseScheduleRepository, onBack = goBack)
             electricityEntries(electricityRepository, goBack) { route -> backStack.add(route) }
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
+            examQueryEntry(onBack = goBack)
             chaoxingAssignmentsEntries(chaoxingAssignmentsRepository, auth, backStack, goBack)
         },
     )
