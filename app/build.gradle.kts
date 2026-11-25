@@ -1,9 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+val userConfig = Properties().apply {
+    rootProject.file("user.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun apiHost(name: String): String =
+    userConfig.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: error("Missing $name in user.properties. Copy user.properties.template and configure both backend hosts.")
+fun buildConfigString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.zhelearn.csustplanet"
@@ -28,11 +38,16 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostDev")))
+        }
+        release {
+            buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostProd")))
         }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

@@ -1,2 +1,6 @@
 # Copy to user.properties and set the path to your csustkit-rs checkout.
 csustkitDir=/path/to/csustkit-rs
+
+# Backend API hosts: debug uses dev; release uses prod.
+planetApiHostDev=https://api-dev.example.com
+planetApiHostProd=https://api.example.com
