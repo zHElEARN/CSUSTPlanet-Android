@@ -400,4 +400,15 @@
     <string name="physics_operation">操作</string>
     <string name="physics_report">报告</string>
     <string name="physics_total">总成绩</string>
+    <string name="eval_assist_fill">辅助填写</string>
+    <string name="eval_score_title">填写自定义分数</string>
+    <string name="eval_target_score">目标总分</string>
+    <string name="eval_score_example">例如 85.50</string>
+    <string name="eval_score_invalid">请输入 0.01 至 99.99 之间、最多两位小数的数字。</string>
+    <string name="eval_score_range">允许范围为 0.01 至 99.99，最多两位小数。</string>
+    <string name="eval_score_explanation">系统会按每道题的满分权重分配分值。</string>
+    <string name="eval_fill_failed">一键填写失败</string>
+    <string name="eval_ok">确定</string>
+    <string name="eval_cancel">取消</string>
+    <string name="eval_fill">填写</string>
 </resources>

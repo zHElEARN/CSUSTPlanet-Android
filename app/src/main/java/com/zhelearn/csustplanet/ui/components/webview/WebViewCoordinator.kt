@@ -38,10 +38,19 @@ internal data class WebViewUserScript(val source: String, val allowedOrigins: Se
     private fun Uri.effectivePort(): Int = if (port != -1) port else if (scheme == "https") 443 else 80
 }
 
+internal data class WebViewMessageBridge(
+    val name: String,
+    val allowedOrigins: Set<String>,
+    val onMessage: (String) -> Unit,
+    val onNavigation: () -> Unit,
+)
+
 internal class WebViewCoordinator(
     private val controller: WebViewController,
     private val scripts: List<WebViewUserScript>,
     private val openFilePicker: (WebChromeClient.FileChooserParams) -> Boolean,
+    private val messageBridge: WebViewMessageBridge? = null,
+    private val viewportScaling: Boolean = false,
 ) {
     private var fileSelection: ValueCallback<Array<Uri>>? = null
 
@@ -53,6 +62,16 @@ internal class WebViewCoordinator(
             domStorageEnabled = true
             allowFileAccess = false
             cacheMode = WebSettings.LOAD_NO_CACHE
+            if (viewportScaling) {
+                useWideViewPort = true
+                builtInZoomControls = true
+                displayZoomControls = false
+            }
+        }
+        if (messageBridge != null && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(view, messageBridge.name, messageBridge.allowedOrigins) { _, message, _, isMainFrame, _ ->
+                if (isMainFrame) message.data?.let(messageBridge.onMessage)
+            }
         }
         val useDocumentEnd = registerDocumentEndScripts(view)
         view.webViewClient = object : WebViewClient() {
@@ -61,6 +80,7 @@ internal class WebViewCoordinator(
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 controller.beginLoad()
+                messageBridge?.onNavigation?.invoke()
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {

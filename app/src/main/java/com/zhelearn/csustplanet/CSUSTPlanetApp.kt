@@ -52,6 +52,7 @@ import com.zhelearn.csustplanet.ui.features.physics.physicsEntries
 import com.zhelearn.csustplanet.data.classrooms.ClassroomRepository
 import com.zhelearn.csustplanet.ui.features.classrooms.classroomEntry
 import com.zhelearn.csustplanet.ui.features.calendar.schoolCalendarEntries
+import com.zhelearn.csustplanet.ui.features.eval.evalEntry
 import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
@@ -219,6 +220,7 @@ internal fun CSUSTPlanetApp(
             examQueryEntry(onBack = goBack)
             webVpnConverterEntry(onBack = goBack)
             electricityRechargeEntry(auth, authState.value.account != null, connectionMode, goBack)
+            evalEntry(auth, connectionMode, goBack)
             physicsEntries(physicsRepository, backStack, goBack)
             classroomEntry(classroomRepository, goBack)
             schoolCalendarEntries(schoolCalendarRepository, backStack, goBack)

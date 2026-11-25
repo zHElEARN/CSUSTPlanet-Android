@@ -25,6 +25,13 @@ internal class WebViewController {
     var initialLoadRetry by mutableIntStateOf(0)
         private set
 
+    fun evaluateJavaScript(script: String): Boolean {
+        val current = view ?: return false
+        if (isLoading || loadFailed || rendererExited) return false
+        current.evaluateJavascript(script, null)
+        return true
+    }
+
     fun goBack() {
         view?.goBack()
         syncHistory()

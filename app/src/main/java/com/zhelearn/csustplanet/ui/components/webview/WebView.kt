@@ -36,6 +36,8 @@ internal fun WebView(
     modifier: Modifier = Modifier,
     loadCookies: suspend () -> List<WebViewCookie> = { emptyList() },
     userScripts: List<WebViewUserScript> = emptyList(),
+    messageBridge: WebViewMessageBridge? = null,
+    viewportScaling: Boolean = false,
 ) {
     val uri = remember(url) { url.normalizeScheme() }
     if (!uri.isHttpUrl()) {
@@ -43,7 +45,7 @@ internal fun WebView(
         return
     }
     key(uri, controller, userScripts) {
-        WebViewContent(uri, controller, modifier, loadCookies, userScripts)
+        WebViewContent(uri, controller, modifier, loadCookies, userScripts, messageBridge, viewportScaling)
     }
 }
 
@@ -54,6 +56,8 @@ private fun WebViewContent(
     modifier: Modifier,
     loadCookies: suspend () -> List<WebViewCookie>,
     userScripts: List<WebViewUserScript>,
+    messageBridge: WebViewMessageBridge?,
+    viewportScaling: Boolean,
 ) {
     val snackbarHost = remember { SnackbarHostState() }
     val currentLoadCookies by rememberUpdatedState(loadCookies)
@@ -97,6 +101,8 @@ private fun WebViewContent(
                     val callbacks = WebViewCoordinator(
                         controller = controller,
                         scripts = userScripts,
+                        messageBridge = messageBridge,
+                        viewportScaling = viewportScaling,
                         openFilePicker = { params ->
                             try {
                                 filePicker.launch(params.createIntent())
