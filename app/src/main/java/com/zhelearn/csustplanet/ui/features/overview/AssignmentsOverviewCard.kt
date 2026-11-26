@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
 import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.LastUpdatedText
 import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
@@ -60,10 +59,10 @@ internal fun AssignmentsOverviewCard(state: AssignmentsOverviewState, onOpen: ()
                 }
             }
             val assignments = state.assignments.orEmpty()
-            when {
-                state.assignments == null && state.loading -> CenteredLoadingIndicator(Modifier.fillMaxWidth().height(56.dp))
-                assignments.isEmpty() -> EmptyState(R.string.mooc_assignments_empty, Modifier.fillMaxWidth())
-                else -> Column(Modifier.fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (assignments.isEmpty()) {
+                EmptyState(R.string.mooc_assignments_empty, Modifier.fillMaxWidth())
+            } else {
+                Column(Modifier.fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     assignments.forEach { item ->
                         AssignmentOverviewRow(item.assignment.title, item.courseName, item.assignment.deadline, state.nowMillis)
                     }

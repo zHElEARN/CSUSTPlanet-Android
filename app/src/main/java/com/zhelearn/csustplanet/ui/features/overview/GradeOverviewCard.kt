@@ -72,25 +72,19 @@ internal fun GradeOverviewCard(state: GradeOverviewState, onOpen: () -> Unit, on
                     else Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.grades_refresh))
                 }
             }
-            if (state.statistics == null && state.isLoading) {
-                Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val statistics = state.statistics
+                    Text(if (statistics == null) stringResource(R.string.overview_grade_placeholder) else stringResource(R.string.grades_statistics_decimal_value, statistics.gpa),
+                        fontSize = 32.sp, fontWeight = FontWeight.Bold,
+                        color = if (statistics == null) MaterialTheme.colorScheme.onSurfaceVariant else colors.point(statistics.gpa))
+                    Text(if (statistics == null) stringResource(R.string.overview_grade_empty) else stringResource(R.string.overview_grade_average, statistics.averageGrade),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            } else {
-                Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val statistics = state.statistics
-                        Text(if (statistics == null) stringResource(R.string.overview_grade_placeholder) else stringResource(R.string.grades_statistics_decimal_value, statistics.gpa),
-                            fontSize = 32.sp, fontWeight = FontWeight.Bold,
-                            color = if (statistics == null) MaterialTheme.colorScheme.onSurfaceVariant else colors.point(statistics.gpa))
-                        Text(if (statistics == null) stringResource(R.string.overview_grade_empty) else stringResource(R.string.overview_grade_average, statistics.averageGrade),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    state.statistics?.semesters?.takeIf { it.isNotEmpty() }?.let { semesters ->
-                        GradeOverviewChart(semesters, semesters.map { colors.point(it.gpa) }, Modifier.weight(1f).height(80.dp))
-                    } ?: Box(Modifier.weight(1f).height(80.dp))
-                }
+                state.statistics?.semesters?.takeIf { it.isNotEmpty() }?.let { semesters ->
+                    GradeOverviewChart(semesters, semesters.map { colors.point(it.gpa) }, Modifier.weight(1f).height(80.dp))
+                } ?: Box(Modifier.weight(1f).height(80.dp))
             }
         }
     }
