@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustkit.scaleForGradePoint
 import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
@@ -59,20 +60,6 @@ private enum class DistributionMetric(@get:StringRes val label: Int) {
     GradePoint(R.string.grades_detail_points),
     GradeRange(R.string.grades_analysis_grade_range),
 }
-
-private val GradeRanges = mapOf(
-    4.0 to "90-100",
-    3.7 to "85-89",
-    3.3 to "82-84",
-    3.0 to "78-81",
-    2.7 to "75-77",
-    2.3 to "72-74",
-    2.0 to "68-71",
-    1.7 to "66-67",
-    1.3 to "64-65",
-    1.0 to "60-63",
-    0.0 to "≤59",
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -244,7 +231,8 @@ private fun GradePointDistribution(
         val label = if (metric == DistributionMetric.GradePoint) {
             stringResource(R.string.grades_one_decimal_value, bucket.gradePoint)
         } else {
-            GradeRanges[bucket.gradePoint] ?: stringResource(R.string.grades_statistics_pending)
+            scaleForGradePoint(bucket.gradePoint)?.displayRange()
+                ?: stringResource(R.string.grades_statistics_pending)
         }
         GradeChartPoint(
             label = label,

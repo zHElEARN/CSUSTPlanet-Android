@@ -38,8 +38,9 @@ internal class SchoolCalendarRepository(private val host: String = BuildConfig.P
     private suspend fun request(path: String): String = withContext(Dispatchers.IO) {
         val connection = URL("$host$path").openConnection() as HttpURLConnection
         try {
-            val stream = if (connection.responseCode >= 400) connection.errorStream else connection.inputStream
-            (stream ?: throw IOException("HTTP ${connection.responseCode}")).bufferedReader().use { it.readText() }
+            val status = connection.responseCode
+            if (status !in 200..299) throw IOException("HTTP $status")
+            connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }

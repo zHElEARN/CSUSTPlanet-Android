@@ -4,27 +4,27 @@ import android.content.Context
 import android.net.Uri
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.zhelearn.csustkit.CourseGrade
 import com.zhelearn.csustkit.CourseGradeQuery
+import com.zhelearn.csustkit.CourseNature
 import com.zhelearn.csustkit.DisplayMode
 import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustkit.GradeDetail
 import com.zhelearn.csustkit.StudyMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.cache.Cached
+import com.zhelearn.csustplanet.data.cache.observeCached
+import com.zhelearn.csustplanet.data.cache.writeCached
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class GradeRecord(
@@ -36,7 +36,8 @@ internal data class GradeRecord(
     val grade: Long,
     val credit: Double,
     val gradePoint: Double,
-    val detailSource: GradeDetailSource? = null,
+    val courseNatureCode: String,
+    val detailSource: GradeDetailSource,
 )
 
 @Serializable
@@ -48,12 +49,9 @@ internal data class GradeDetailSource(
     val courseCategory: String,
     val assessmentMethod: String,
     val examNature: String,
-    val gradeIdentifier: String = "",
-    val retakeSemester: String = "",
+    val gradeIdentifier: String,
+    val retakeSemester: String,
 )
-
-@Serializable
-private data class CachedGrades(val grades: List<GradeRecord>, val cachedAt: Long)
 
 internal class GradeRepository(
     context: Context,
@@ -68,23 +66,10 @@ internal class GradeRepository(
         produceFile = { cacheFile },
     )
     private val cacheKey = stringPreferencesKey("cached_grades")
-    private val cacheMutex = Mutex()
-    private val _cachedGrades = MutableStateFlow<List<GradeRecord>?>(null)
-    val cachedGrades = _cachedGrades.asStateFlow()
+    val cachedGrades: Flow<Cached<List<GradeRecord>>?> = cache.observeCached<List<GradeRecord>>(cacheKey)
+        .map { cached -> cached?.takeIf { it.value.all(GradeRecord::hasKnownCourseNature) } }
 
-    suspend fun loadCachedGrades(): List<GradeRecord>? = withContext(Dispatchers.IO) {
-        cacheMutex.withLock {
-            _cachedGrades.value?.let { return@withLock it }
-            val saved = try {
-                cache.data.first()[cacheKey]?.let { Json.decodeFromString<CachedGrades>(it) }
-            } catch (_: IOException) {
-                null
-            } catch (_: SerializationException) {
-                null
-            }
-            saved?.grades?.also { _cachedGrades.value = it }
-        }
-    }
+    suspend fun loadCachedGrades(): Cached<List<GradeRecord>>? = withContext(Dispatchers.IO) { cachedGrades.first() }
 
     suspend fun refreshGrades() = withContext(Dispatchers.IO) {
         val grades = auth.withEducationSession {
@@ -107,6 +92,7 @@ internal class GradeRepository(
                 grade = it.grade,
                 credit = it.credit,
                 gradePoint = it.gradePoint,
+                courseNatureCode = it.courseNature.name,
                 detailSource = GradeDetailSource(
                     url = it.gradeDetailUrl,
                     totalHours = it.totalHours,
@@ -120,15 +106,7 @@ internal class GradeRepository(
                 ),
             )
         }
-        cacheMutex.withLock {
-            _cachedGrades.value = grades
-            val saved = CachedGrades(grades, System.currentTimeMillis())
-            try {
-                cache.edit { it[cacheKey] = Json.encodeToString(saved) }
-            } catch (_: IOException) {
-                // The grades remain available in memory.
-            }
-        }
+        cache.writeCached(cacheKey, grades)
     }
 
     suspend fun getGradeDetail(url: String): GradeDetail = auth.withEducationSession {
@@ -136,7 +114,7 @@ internal class GradeRepository(
     }
 
     suspend fun exportGrades(destination: Uri): Boolean = withContext(Dispatchers.IO) {
-        val grades = loadCachedGrades().orEmpty()
+        val grades = loadCachedGrades()?.value.orEmpty()
         if (grades.isEmpty()) return@withContext false
 
         val output = contentResolver.openOutputStream(destination, "wt")
@@ -144,4 +122,30 @@ internal class GradeRepository(
         output.bufferedWriter(Charsets.UTF_8).use { it.writeGradesCsv(grades) }
         true
     }
+
+}
+
+private fun GradeRecord.hasKnownCourseNature() = CourseNature.entries.any { it.name == courseNatureCode }
+
+internal fun List<GradeRecord>.toRustGrades(): List<CourseGrade> = map { grade ->
+    val detail = grade.detailSource
+    CourseGrade(
+        semester = grade.semester,
+        courseId = grade.courseId,
+        courseName = grade.courseName,
+        groupName = grade.groupName,
+        grade = grade.grade,
+        gradeDetailUrl = detail.url,
+        studyMode = detail.studyMode,
+        gradeIdentifier = detail.gradeIdentifier,
+        credit = grade.credit,
+        totalHours = detail.totalHours,
+        gradePoint = grade.gradePoint,
+        retakeSemester = detail.retakeSemester,
+        assessmentMethod = detail.assessmentMethod,
+        examNature = detail.examNature,
+        courseAttribute = grade.courseAttribute,
+        courseNature = CourseNature.valueOf(grade.courseNatureCode),
+        courseCategory = detail.courseCategory,
+    )
 }

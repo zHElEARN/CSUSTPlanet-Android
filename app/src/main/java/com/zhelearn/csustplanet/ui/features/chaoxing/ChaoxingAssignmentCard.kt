@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,7 @@ import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
 import com.zhelearn.csustplanet.ui.components.relativeDateText
 import com.zhelearn.csustplanet.ui.components.RelativeDateStyle
 import java.time.Instant
+import java.util.Locale
 
 @Composable
 internal fun ChaoxingAssignmentCard(
@@ -111,6 +113,7 @@ private fun AssignmentIcon() {
 @Composable
 private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val scheme = MaterialTheme.colorScheme
     val deadline = assignment.deadlineMillis
     if (deadline == null) {
@@ -140,6 +143,6 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
                 scheme.onSurfaceVariant
             },
         )
-        RelativeDateBadge(relativeDateText(Instant.ofEpochMilli(deadline), now), style)
+        RelativeDateBadge(relativeDateText(Instant.ofEpochMilli(deadline), now, locale), style)
     }
 }

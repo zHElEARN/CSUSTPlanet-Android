@@ -1,8 +1,6 @@
 package com.zhelearn.csustplanet.ui.features.electricity
 
 import androidx.compose.foundation.combinedClickable
-import android.icu.text.RelativeDateTimeFormatter
-import android.icu.text.RelativeDateTimeFormatter.RelativeDateTimeUnit
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,15 +13,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustkit.Campus
+import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.electricity.Dorm
 import com.zhelearn.csustplanet.data.electricity.Reading
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
+import com.zhelearn.csustplanet.ui.components.EmptyState
+import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import com.zhelearn.csustplanet.ui.components.LastUpdatedText
-import java.time.Duration
+import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.relativeDateText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -33,20 +38,14 @@ private fun amount(value: Double) = String.format(Locale.getDefault(), "%.2f", v
 private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
 @Composable private fun powerColor(value: Double): Color = when { value < 10 -> MaterialTheme.colorScheme.error; value < 30 -> Color(0xffbd6500); else -> Color(0xff238044) }
 @Composable private fun ErrorHost(state: ElectricityState, model: ElectricityViewModel, host: SnackbarHostState) {
-    LaunchedEffect(state.error) { state.error?.let { host.showSnackbar(it); model.clearError() } }
+    SnackbarMessage(host, state.error, model::clearError)
 }
-@Composable private fun predictionText(readings: List<Reading>): String? = remember(readings) {
-    prediction(readings)?.let { target ->
-        val seconds = Duration.between(Instant.now(), target).seconds
-        val (value, relativeUnit) = when {
-            seconds < 3600 -> (seconds / 60).coerceAtLeast(1) to RelativeDateTimeUnit.MINUTE
-            seconds < 86400 -> (seconds / 3600) to RelativeDateTimeUnit.HOUR
-            seconds < 604800 -> (seconds / 86400) to RelativeDateTimeUnit.DAY
-            seconds < 2592000 -> (seconds / 604800) to RelativeDateTimeUnit.WEEK
-            seconds < 31536000 -> (seconds / 2592000) to RelativeDateTimeUnit.MONTH
-            else -> (seconds / 31536000) to RelativeDateTimeUnit.YEAR
+@Composable private fun predictionText(readings: List<Reading>): String? {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
+    return remember(readings, locale) {
+        prediction(readings)?.let { target ->
+            "预计${relativeDateText(target, Instant.now(), locale)}电量耗尽"
         }
-        "预计${RelativeDateTimeFormatter.getInstance(Locale.getDefault()).format(value.toDouble(), relativeUnit)}电量耗尽"
     }
 }
 
@@ -57,13 +56,13 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
     Scaffold(topBar = { PageTopAppBar("宿舍列表", onBack, "共${state.dorms.size}个宿舍") {
         IconButton(onClick = { model.openAdd(); add = true }) { Icon(Icons.Outlined.Add, "添加宿舍") }
     } }, snackbarHost = { if (!add) SnackbarHost(snack) }) { padding ->
-        if (state.loading) Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
-        else if (state.dorms.isEmpty()) Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Home, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("暂无宿舍", style = MaterialTheme.typography.titleMedium); Text("点击右上角添加宿舍", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        else if (state.dorms.isEmpty()) EmptyState(
+            title = stringResource(R.string.electricity_dorm_empty_title),
+            description = stringResource(R.string.electricity_dorm_empty_description),
+            icon = Icons.Outlined.Home,
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(state.dorms, key = { it.id }) { dorm -> DormCard(dorm, dorm.id in state.querying, predictionText(readingsFor(dorm.id, state)),
                 { onOpen(dorm.id) }, { model.query(dorm) }, { model.toggleFavorite(dorm.id) }, { delete = dorm }) }
         }
@@ -161,17 +160,29 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
             } }
             OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) { Text("查看近三个月历史记录") }
             if (records.isNotEmpty()) TextButton(onClick = { clear = true }, modifier = Modifier.fillMaxWidth()) { Text("清除所有历史记录", color = MaterialTheme.colorScheme.error) }
-        } else Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { if (state.loading) CircularProgressIndicator() else Text("宿舍不存在") }
+        } else if (state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        else EmptyState(
+            title = stringResource(R.string.electricity_dorm_missing_title),
+            description = stringResource(R.string.electricity_dorm_missing_description),
+            modifier = Modifier.fillMaxSize().padding(padding),
+        )
     }
     if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("清除记录") }, text = { Text("此操作将删除该宿舍所有的历史电量记录且无法恢复，确定要继续吗？") },
         confirmButton = { TextButton(onClick = { model.clearHistory(id); clear = false }) { Text("确认清除") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("取消") } })
 }
-@Composable private fun InfoRow(label: String, value: String) { Row(Modifier.fillMaxWidth()) { Text(label, Modifier.weight(1f)); Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+@Composable private fun InfoRow(label: String, value: String) {
+    LabelValueRow(label, value, labelWeight = 1f, valueWeight = null)
+}
 
 @Composable internal fun DormHistoryScreen(id: Long, state: ElectricityState, model: ElectricityViewModel, onBack: () -> Unit) {
     val records = readingsFor(id, state).asReversed(); val snack = remember { SnackbarHostState() }; ErrorHost(state, model, snack)
     Scaffold(topBar = { PageTopAppBar("近三个月历史记录", onBack, "共${records.size}条记录") }, snackbarHost = { SnackbarHost(snack) }) { padding ->
-        if (records.isEmpty()) Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { Text("无近三个月历史记录\n点击详情页的刷新按钮获取最新电量", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (records.isEmpty() && state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        else if (records.isEmpty()) EmptyState(
+            title = stringResource(R.string.electricity_history_empty_title),
+            description = stringResource(R.string.electricity_history_empty_description),
+            modifier = Modifier.fillMaxSize().padding(padding),
+        )
         else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(records, key = { it.id }) { record -> Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(vertical = 12.dp)) { Text("${amount(record.electricity)} kWh", style = MaterialTheme.typography.titleMedium, color = powerColor(record.electricity)); Text(date(record.time), style = MaterialTheme.typography.bodySmall) }

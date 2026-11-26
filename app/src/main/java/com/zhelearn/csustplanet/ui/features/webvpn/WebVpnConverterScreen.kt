@@ -57,6 +57,7 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 internal fun WebVpnConverterScreen(state: WebVpnConverterState, onBack: () -> Unit,
     onSelectMode: (WebVpnMode) -> Unit, onInput: (String) -> Unit) {
     val context = LocalContext.current
+    val clipboardLabel = stringResource(R.string.webvpn_converter_title)
     val snackbar = remember { SnackbarHostState() }
     var message by remember { mutableStateOf<Int?>(null) }
     SnackbarMessage(snackbar, message) { message = null }
@@ -98,7 +99,7 @@ internal fun WebVpnConverterScreen(state: WebVpnConverterState, onBack: () -> Un
                         }.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
                         IconButton(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.webvpn_converter_title), state.output))
+                            clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, state.output))
                             message = R.string.webvpn_copied
                         }) { Icon(Icons.Outlined.ContentCopy, stringResource(R.string.webvpn_copy)) }
                     }

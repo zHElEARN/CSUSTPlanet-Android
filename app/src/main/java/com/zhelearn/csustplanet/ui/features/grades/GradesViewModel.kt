@@ -5,13 +5,16 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustkit.gradeStatistics
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.data.grades.toRustGrades
 import com.zhelearn.csustplanet.ui.features.educationErrorMessage
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal data class SemesterGrades(
@@ -40,6 +43,7 @@ internal data class GradePointBucket(val gradePoint: Double, val courseCount: In
 
 internal data class GradesUiState(
     val results: GradeResults? = null,
+    val cachedAt: Long? = null,
     val isLoading: Boolean = false,
     val searchText: String = "",
     val isSelectionMode: Boolean = false,
@@ -67,14 +71,12 @@ internal class GradesViewModel(
     private val _uiState = MutableStateFlow(GradesUiState())
     val uiState = _uiState.asStateFlow()
 
-    private val cacheLoad = viewModelScope.launch { repository.loadCachedGrades() }
-
     init {
         viewModelScope.launch {
-            repository.cachedGrades.collect { grades ->
-                val results = grades?.toResults()
+            repository.cachedGrades.collect { cached ->
+                val results = cached?.value?.toResults()
                 _uiState.update {
-                    it.copy(results = results, isSelectionMode = false, selectedCourseIds = emptySet())
+                    it.copy(results = results, cachedAt = cached?.cachedAt, isSelectionMode = false, selectedCourseIds = emptySet())
                 }
             }
         }
@@ -86,9 +88,12 @@ internal class GradesViewModel(
         _uiState.update { it.copy(isLoading = true, errorRes = null) }
         viewModelScope.launch {
             try {
-                cacheLoad.join()
                 repository.refreshGrades()
                 cancelSelection()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: IOException) {
+                _uiState.update { it.copy(errorRes = R.string.grades_query_error) }
             } catch (error: Exception) {
                 val message = error.educationErrorMessage(
                     R.string.grades_query_error,
@@ -146,34 +151,29 @@ private fun GradesUiState.filteredCourseIds(): Set<String> =
     filteredSemesters.flatMap { it.grades }.mapTo(mutableSetOf()) { it.courseId }
 
 private fun List<GradeRecord>.toResults(): GradeResults {
+    val rustStatistics = gradeStatistics(toRustGrades())
+    val summaries = rustStatistics.semesters.associateBy { it.semester }
     val semesters = groupBy { it.semester }.toSortedMap(reverseOrder()).map { (semester, grades) ->
-        val summary = grades.statistics()
+        val summary = summaries.getValue(semester)
         SemesterGrades(semester, grades, gpa = summary.gpa, averageGrade = summary.averageGrade)
     }
-    val hours = mapNotNull { it.detailSource?.totalHours }
-    val distribution = groupingBy { it.gradePoint }.eachCount().entries
-        .sortedByDescending { it.key }
-        .map { GradePointBucket(gradePoint = it.key, courseCount = it.value) }
+    val distribution = rustStatistics.gradePointDistribution.map {
+        GradePointBucket(gradePoint = it.gradePoint, courseCount = it.count.toInt())
+    }
     return GradeResults(
-        statistics = statistics(),
+        statistics = rustStatistics.toUiStatistics(),
         semesters = semesters,
-        totalHours = hours.sum().takeIf { hours.size == size },
+        totalHours = rustStatistics.totalHours,
         gradePointDistribution = distribution,
     )
 }
 
-private fun List<GradeRecord>.statistics(): GradeStatistics {
-    val totalCredits = sumOf { it.credit }
-    return GradeStatistics(
-        gpa = weightedAverage(totalCredits) { it.gradePoint },
-        averageGrade = if (isEmpty()) 0.0 else sumOf { it.grade }.toDouble() / size,
-        weightedAverageGrade = weightedAverage(totalCredits) { it.grade.toDouble() },
-        totalCredits = totalCredits,
-        totalCourses = size,
-    )
-}
+private fun List<GradeRecord>.statistics(): GradeStatistics = gradeStatistics(toRustGrades()).toUiStatistics()
 
-private inline fun List<GradeRecord>.weightedAverage(
-    credits: Double,
-    value: (GradeRecord) -> Double,
-): Double = if (credits > 0) sumOf { value(it) * it.credit } / credits else 0.0
+private fun com.zhelearn.csustkit.GradeStatistics.toUiStatistics() = GradeStatistics(
+    gpa = gpa,
+    averageGrade = averageGrade,
+    weightedAverageGrade = weightedAverageGrade,
+    totalCredits = totalCredits,
+    totalCourses = totalCourses.toInt(),
+)

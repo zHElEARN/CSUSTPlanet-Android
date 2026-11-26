@@ -46,6 +46,7 @@ import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.LabelValueRow
 
 @Composable
 internal fun GradeDetailScreen(
@@ -55,17 +56,14 @@ internal fun GradeDetailScreen(
     onRefresh: () -> Unit,
     onErrorShown: () -> Unit,
 ) {
-    val canRefresh = grade.detailSource != null
     val snackbarHost = remember { SnackbarHostState() }
     SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
 
     Scaffold(
         topBar = {
             PageTopAppBar(title = stringResource(R.string.grades_detail), onBack = onBack) {
-                if (canRefresh) {
-                    IconButton(onClick = onRefresh, enabled = !state.isLoading) {
-                        Icon(Icons.Outlined.Refresh, stringResource(R.string.grades_detail_refresh))
-                    }
+                IconButton(onClick = onRefresh, enabled = !state.isLoading) {
+                    Icon(Icons.Outlined.Refresh, stringResource(R.string.grades_detail_refresh))
                 }
             }
         },
@@ -76,7 +74,6 @@ internal fun GradeDetailScreen(
             isRefreshing = state.isLoading,
             onRefresh = onRefresh,
             modifier = contentModifier,
-            enabled = canRefresh,
         ) {
             Column(
                 modifier = Modifier
@@ -130,9 +127,7 @@ private fun GradeSummary(grade: GradeRecord) {
                 value = stringResource(R.string.grades_one_decimal_value, grade.credit),
                 modifier = metricModifier,
             )
-            grade.detailSource?.let {
-                GradeSummaryMetric(R.string.grades_detail_hours, it.totalHours.toString(), metricModifier)
-            }
+            GradeSummaryMetric(R.string.grades_detail_hours, grade.detailSource.totalHours.toString(), metricModifier)
         }
     }
 }
@@ -233,36 +228,24 @@ private fun GradeCourseInformation(grade: GradeRecord) {
         GradeInfoRow(R.string.grades_detail_course_id, grade.courseId)
         GradeInfoRow(R.string.grades_detail_semester, grade.semester)
         if (grade.groupName.isNotEmpty()) GradeInfoRow(R.string.grades_detail_group, grade.groupName)
-        if (source != null) {
-            GradeInfoRow(R.string.grades_detail_study_mode, source.studyMode)
-            GradeInfoRow(R.string.grades_detail_course_nature, source.courseNature)
-            if (source.courseCategory.isNotEmpty()) {
-                GradeInfoRow(R.string.grades_detail_course_category, source.courseCategory)
-            }
+        GradeInfoRow(R.string.grades_detail_study_mode, source.studyMode)
+        GradeInfoRow(R.string.grades_detail_course_nature, source.courseNature)
+        if (source.courseCategory.isNotEmpty()) {
+            GradeInfoRow(R.string.grades_detail_course_category, source.courseCategory)
         }
         GradeInfoRow(R.string.grades_detail_course_attribute, grade.courseAttribute)
-        if (source != null) {
-            GradeInfoRow(R.string.grades_detail_assessment_method, source.assessmentMethod)
-            GradeInfoRow(R.string.grades_detail_exam_nature, source.examNature)
-        }
+        GradeInfoRow(R.string.grades_detail_assessment_method, source.assessmentMethod)
+        GradeInfoRow(R.string.grades_detail_exam_nature, source.examNature)
     }
 }
 
 @Composable
 private fun GradeInfoRow(@StringRes label: Int, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = value,
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-        )
-    }
+    LabelValueRow(
+        label = stringResource(label),
+        value = value,
+        valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

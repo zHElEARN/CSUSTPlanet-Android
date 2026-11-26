@@ -44,6 +44,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.LabelValueRow
 
 @Composable
 internal fun ProfileDetailScreen(
@@ -133,10 +134,9 @@ private fun ProfileDetailRow(@StringRes labelRes: Int, value: String) {
     val clipboard = LocalClipboardManager.current
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
-            .padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, Modifier.weight(1.5f))
+        Box(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
+            .padding(horizontal = 16.dp, vertical = 14.dp)) {
+            LabelValueRow(label, value, labelWeight = 1f, valueWeight = 1.5f, valueTextAlign = androidx.compose.ui.text.style.TextAlign.Start)
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.profile_detail_copy_value)) }, onClick = {

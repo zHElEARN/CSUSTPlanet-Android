@@ -23,6 +23,12 @@
     <string name="feature_campus_map">校园地图</string>
     <string name="feature_school_calendar">校历</string>
     <string name="feature_electricity_recharge">电费充值</string>
+    <string name="electricity_dorm_empty_title">暂无宿舍</string>
+    <string name="electricity_dorm_empty_description">点击右上角添加宿舍</string>
+    <string name="electricity_dorm_missing_title">宿舍不存在</string>
+    <string name="electricity_dorm_missing_description">返回宿舍列表后重新选择一个宿舍。</string>
+    <string name="electricity_history_empty_title">暂无近三个月历史记录</string>
+    <string name="electricity_history_empty_description">点击详情页的刷新按钮获取最新电量。</string>
     <string name="feature_webvpn" translatable="false">WebVPN</string>
     <string name="feature_evaluation">评教系统</string>
     <string name="feature_lab_schedule">实验安排</string>
@@ -60,7 +66,8 @@
     <string name="grades_empty">暂无成绩记录</string>
     <string name="grades_query_count">共%1$d门课程成绩</string>
     <string name="grades_search">搜索课程</string>
-    <string name="grades_search_empty">没有找到匹配的课程</string>
+    <string name="grades_search_empty_title">没有结果</string>
+    <string name="grades_search_empty_description">没有找到与“%1$s”相关的课程</string>
     <string name="grades_select">选择课程</string>
     <string name="grades_select_all">全选</string>
     <string name="grades_select_none">全不选</string>

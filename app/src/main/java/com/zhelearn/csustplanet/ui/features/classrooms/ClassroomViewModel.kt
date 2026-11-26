@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 internal data class ClassroomState(
     val snapshot: ClassroomSnapshot? = null,
@@ -45,19 +46,24 @@ internal data class ClassroomState(
 internal class ClassroomViewModel(private val repository: ClassroomRepository) : ViewModel() {
     private val mutable = MutableStateFlow(ClassroomState())
     val state = mutable.asStateFlow()
-    private val cacheLoad = viewModelScope.launch {
-        repository.cached()?.let { sessions -> mutable.update { it.copy(snapshot = ClassroomSnapshot(sessions)) } }
+    init {
+        viewModelScope.launch {
+            repository.cachedSchedule.collect { cached ->
+                val snapshot = cached?.value?.let(::ClassroomSnapshot)
+                mutable.update { state -> state.copy(snapshot = snapshot, updatedAt = cached?.cachedAt,
+                    start = snapshot?.let { minOf(state.start, it.sectionCount) } ?: state.start,
+                    end = snapshot?.let { minOf(state.end, it.sectionCount) } ?: state.end) }
+            }
+        }
     }
     fun query(campus: Campus) {
         if (mutable.value.loading) return
         mutable.update { it.copy(loading = true) }
         viewModelScope.launch {
             try {
-                cacheLoad.join()
-                val snapshot = ClassroomSnapshot(repository.query(campus))
-                mutable.update { it.copy(snapshot = snapshot, updatedAt = System.currentTimeMillis(),
-                    start = minOf(it.start, snapshot.sectionCount), end = minOf(it.end, snapshot.sectionCount)) }
+                repository.query(campus)
             } catch (e: CancellationException) { throw e }
+            catch (e: IOException) { mutable.update { it.copy(error = e.localizedMessage ?: e.toString()) } }
             catch (e: Exception) { mutable.update { it.copy(error = e.localizedMessage ?: e.toString()) } }
             finally { mutable.update { it.copy(loading = false) } }
         }

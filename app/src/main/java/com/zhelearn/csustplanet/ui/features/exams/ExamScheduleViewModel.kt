@@ -12,10 +12,13 @@ import com.zhelearn.csustplanet.ui.features.educationErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 internal data class ExamScheduleUiState(
     val exams: List<ExamRecord>? = null,
+    val cachedAt: Long? = null,
     val availableSemesters: List<String> = emptyList(),
     val selectedSemester: String? = null,
     val selectedType: SemesterType? = null,
@@ -30,12 +33,10 @@ internal class ExamScheduleViewModel(
     private val _uiState = MutableStateFlow(ExamScheduleUiState())
     val uiState = _uiState.asStateFlow()
 
-    private val cacheLoad = viewModelScope.launch {
-        val cached = repository.loadCachedExams()
-        _uiState.update { it.copy(exams = cached) }
-    }
-
     init {
+        viewModelScope.launch {
+            repository.cachedExams.collect { cached -> _uiState.update { it.copy(exams = cached?.value, cachedAt = cached?.cachedAt) } }
+        }
         refreshExams()
         refreshSemesters()
     }
@@ -47,9 +48,11 @@ internal class ExamScheduleViewModel(
         _uiState.update { it.copy(isLoadingExams = true) }
         viewModelScope.launch {
             try {
-                cacheLoad.join()
-                val exams = repository.refreshExams(query)
-                _uiState.update { it.copy(exams = exams) }
+                repository.refreshExams(query)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: IOException) {
+                _uiState.update { it.copy(errorRes = R.string.exam_schedule_query_error) }
             } catch (error: Exception) {
                 val message = error.educationErrorMessage(
                     R.string.exam_schedule_query_error,

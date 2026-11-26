@@ -29,6 +29,7 @@ import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
 import com.zhelearn.csustplanet.ui.components.RelativeDateStyle
 import com.zhelearn.csustplanet.ui.components.accentColor
 import com.zhelearn.csustplanet.ui.components.relativeDateText
+import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -120,17 +121,21 @@ private fun AssignmentInfo(assignment: MoocAssignmentRecord, now: Long) {
 
 @Composable
 internal fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.width(8.dp))
-        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
-    }
+    LabelValueRow(
+        label = label,
+        value = value,
+        labelColor = MaterialTheme.colorScheme.onSurface,
+        valueColor = MaterialTheme.colorScheme.onSurface,
+        labelStyle = MaterialTheme.typography.bodySmall,
+        valueStyle = MaterialTheme.typography.bodySmall,
+        horizontalGap = 8,
+    )
 }
 
 @Composable
 private fun DateRow(label: String, date: Long, style: RelativeDateStyle, now: Long) {
     val configuration = LocalConfiguration.current
-    val locale = configuration.locales[0] ?: Locale.getDefault()
+    val locale = configuration.locales[0] ?: Locale.ROOT
     val formatted = remember(date, locale) {
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "yyyyMdjm")
         DateTimeFormatter.ofPattern(pattern, locale).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(date))

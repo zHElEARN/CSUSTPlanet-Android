@@ -79,6 +79,7 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
                 CourseScheduleRemarks(state.schedule?.remarks.orEmpty())
             }
             when {
+                state.schedule == null && state.loading -> CenteredLoadingIndicator(Modifier.weight(1f).fillMaxWidth())
                 state.schedule == null -> EmptyState(R.string.course_schedule_empty, Modifier.fillMaxSize())
                 else -> {
                     val schedule = state.schedule

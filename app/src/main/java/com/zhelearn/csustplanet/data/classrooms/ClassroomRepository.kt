@@ -3,21 +3,21 @@ package com.zhelearn.csustplanet.data.classrooms
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zhelearn.csustkit.Campus
 import com.zhelearn.csustkit.ClassroomScheduleQuery
 import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.cache.Cached
+import com.zhelearn.csustplanet.data.cache.observeCached
+import com.zhelearn.csustplanet.data.cache.writeCached
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class ClassroomSession(
@@ -29,18 +29,16 @@ internal data class ClassroomSession(
     val courseLabel: String,
 )
 
+private val scheduleKey = stringPreferencesKey("schedule")
+
 internal class ClassroomRepository(context: Context, private val auth: AuthRepository, edu: Lazy<EduHelperInterface>) {
     private val edu by edu
     private val cache = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         produceFile = { File(context.noBackupFilesDir, "classroom_schedule.preferences_pb") },
     )
-    private val key = stringPreferencesKey("schedule")
-
-    suspend fun cached(): List<ClassroomSession>? = withContext(Dispatchers.IO) {
-        try { cache.data.first()[key]?.let { Json.decodeFromString<List<ClassroomSession>>(it) } }
-        catch (_: IOException) { null } catch (_: SerializationException) { null }
-    }
+    val cachedSchedule: Flow<Cached<List<ClassroomSession>>?> = cache.observeCached<List<ClassroomSession>>(scheduleKey)
+        .map { cached -> cached?.takeIf { it.value.all { session -> session.isValid() } } }
 
     suspend fun query(campus: Campus): List<ClassroomSession> = withContext(Dispatchers.IO) {
         val result = auth.withEducationSession {
@@ -49,7 +47,9 @@ internal class ClassroomRepository(context: Context, private val auth: AuthRepos
             ClassroomSession(session.classroom, session.dayOfWeek.value.toInt(), session.startSection.toInt(),
                 session.endSection.toInt(), session.weeks.map { it.toInt() }, session.courseLabel)
         }
-        try { cache.edit { it[key] = Json.encodeToString(result) } } catch (_: IOException) { }
+        cache.writeCached(scheduleKey, result)
         result
     }
+
+    private fun ClassroomSession.isValid() = day in 0..6 && start >= 1 && end >= start && weeks.all { it >= 1 }
 }

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.ViewGroup.LayoutParams
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView as AndroidWebView
@@ -60,9 +61,10 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
     var session by remember { mutableStateOf<WebViewSession?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    var rendererExited by remember { mutableStateOf(false) }
     LaunchedEffect(session) { session?.load(loginUrl, emptyList()) }
     Box(Modifier.fillMaxSize().clipToBounds()) {
-    AndroidView(
+    if (!rendererExited) AndroidView(
         modifier = Modifier.fillMaxSize().clipToBounds(),
         factory = { context ->
             val browser = WebViewSession(AndroidWebView(context), persistentSso = true)
@@ -88,7 +90,7 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
             }
             val messaging = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
             view.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false }
-            if (messaging) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                 WebViewCompat.addWebMessageListener(view, "ssoFields", setOf(authOrigin)) { _, message, _, isMainFrame, _ ->
                     if (isMainFrame && isAuthPage(view.url)) {
                         val data = try { JSONObject(message.data ?: "") } catch (_: Exception) { null }
@@ -112,6 +114,13 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
                 }
                 override fun onReceivedError(view: AndroidWebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) { failed = true; loading = false }
+                }
+                override fun onRenderProcessGone(view: AndroidWebView, detail: RenderProcessGoneDetail): Boolean {
+                    browser.rendererExited = true
+                    rendererExited = true
+                    failed = true
+                    loading = false
+                    return true
                 }
                 override fun onPageFinished(view: AndroidWebView, url: String) {
                     loading = false
@@ -149,7 +158,12 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
                                 if (seen.add(uri.host.orEmpty() to header)) cookieRecords.add(SessionCookie(origin, header))
                             }
                         }
-                        callback(cookieRecords, username, password, usernameMode && messaging && username.isNotEmpty() && password.isNotEmpty())
+                        callback(
+                            cookieRecords,
+                            username,
+                            password,
+                            usernameMode && messaging && username.isNotEmpty() && password.isNotEmpty(),
+                        )
                     }
                 }
             }
@@ -160,7 +174,13 @@ internal fun SsoBrowser(initialUsername: String, initialPassword: String, mode: 
     )
         Column {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (failed) TextButton(onClick = { failed = false; session?.view?.reload() }) {
+            if (rendererExited) TextButton(onClick = {
+                failed = false
+                rendererExited = false
+                loading = true
+            }) {
+                Text(stringResource(R.string.auth_web_retry))
+            } else if (failed) TextButton(onClick = { failed = false; session?.view?.reload() }) {
                 Text(stringResource(R.string.auth_web_retry))
             }
         }

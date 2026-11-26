@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.Lifecycle
@@ -49,6 +50,7 @@ internal fun LastUpdatedText(
         seconds < 31_536_000 -> seconds / 2_592_000 to RelativeUnit.MONTHS
         else -> seconds / 31_536_000 to RelativeUnit.YEARS
     }
-    val relative = RelativeDateTimeFormatter.getInstance(Locale.getDefault()).format(count.toDouble(), Direction.LAST, unit)
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
+    val relative = RelativeDateTimeFormatter.getInstance(locale).format(count.toDouble(), Direction.LAST, unit)
     Text(text = prefix + relative, modifier = modifier, style = style, color = color)
 }

@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -24,7 +25,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 @Composable
 internal fun PhysicsScheduleCard(course: PhysicsCourse) {
@@ -34,8 +34,9 @@ internal fun PhysicsScheduleCard(course: PhysicsCourse) {
     val days = ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(), Instant.ofEpochMilli(course.start).atZone(zone).toLocalDate())
     val badge = when { finished -> stringResource(R.string.physics_finished); days == 0L -> stringResource(R.string.physics_today); days == 1L -> stringResource(R.string.physics_tomorrow); else -> stringResource(R.string.physics_days_remaining, days) }
     val style = when { finished -> RelativeDateStyle.Secondary; days == 0L -> RelativeDateStyle.Today; days == 1L -> RelativeDateStyle.Tomorrow; else -> RelativeDateStyle.Upcoming }
-    val date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.getDefault()).withZone(zone).format(Instant.ofEpochMilli(course.start))
-    val end = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()).withZone(zone).format(Instant.ofEpochMilli(course.end))
+    val locale = LocalConfiguration.current.locales[0] ?: java.util.Locale.ROOT
+    val date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", locale).withZone(zone).format(Instant.ofEpochMilli(course.start))
+    val end = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(zone).format(Instant.ofEpochMilli(course.end))
     val day = listOf("日", "一", "二", "三", "四", "五", "六")[course.day]
     Card(Modifier.fillMaxWidth().alpha(if (finished) 0.6f else 1f)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

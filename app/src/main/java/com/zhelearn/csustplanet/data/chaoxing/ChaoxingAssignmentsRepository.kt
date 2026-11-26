@@ -9,14 +9,15 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zhelearn.csustkit.ChaoxingAssignmentStatus
 import com.zhelearn.csustkit.ChaoxingHelperInterface
 import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.cache.Cached
+import com.zhelearn.csustplanet.data.cache.cacheKey
+import com.zhelearn.csustplanet.data.cache.observeCached
+import com.zhelearn.csustplanet.data.cache.writeCached
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class AssignmentRecord(
@@ -41,19 +42,11 @@ internal class ChaoxingAssignmentsRepository(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         produceFile = { cacheFile },
     )
-    private val cacheKey = stringPreferencesKey("cached_assignments")
+    private val assignmentsKey = cacheKey("assignments")
 
-    suspend fun loadCachedAssignments(): List<AssignmentRecord>? = withContext(Dispatchers.IO) {
-        try {
-            cache.data.first()[cacheKey]?.let { Json.decodeFromString<List<AssignmentRecord>>(it) }
-        } catch (_: IOException) {
-            null
-        } catch (_: SerializationException) {
-            null
-        }
-    }
+    val cachedAssignments: Flow<Cached<List<AssignmentRecord>>?> = cache.observeCached(assignmentsKey)
 
-    suspend fun refreshAssignments(): List<AssignmentRecord> = withContext(Dispatchers.IO) {
+    suspend fun refreshAssignments() = withContext(Dispatchers.IO) {
         val assignments = auth.withChaoxingSession { chaoxing.getAssignments() }.map {
             AssignmentRecord(
                 title = it.title,
@@ -64,11 +57,6 @@ internal class ChaoxingAssignmentsRepository(
                 detailUrl = it.detailUrl,
             )
         }
-        try {
-            cache.edit { it[cacheKey] = Json.encodeToString(assignments) }
-        } catch (_: IOException) {
-            // The current query can still show the assignments.
-        }
-        assignments
+        cache.writeCached(assignmentsKey, assignments)
     }
 }

@@ -13,6 +13,7 @@ import com.zhelearn.csustplanet.data.schedule.schoolZone
 import com.zhelearn.csustkit.SectionTime
 import com.zhelearn.csustplanet.ui.features.educationErrorMessage
 import java.time.LocalDate
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CancellationException
 
 internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<SectionTime>,
     val schedule: SchoolSchedule? = null, val calculations: ScheduleCalculations? = null, val week: Int = 1, val currentWeek: Int? = null,
+    val cachedAt: Long? = null,
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
     val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null)
 internal class CourseScheduleViewModel(private val repository: CourseScheduleRepository) : ViewModel() {
@@ -29,18 +31,29 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
     val state = mutable.asStateFlow()
     private var semestersJob: Job? = null
     private var semestersGeneration = 0
-    private val cacheJob = viewModelScope.launch { repository.cached()?.let(::applySchedule) }
-    init { refresh(null) }
-    private fun applySchedule(schedule: SchoolSchedule) {
+    init {
+        viewModelScope.launch {
+            repository.cachedSchedule.collect { cached ->
+                val schedule = cached?.value
+                if (schedule == null) mutable.update { it.copy(schedule = null, calculations = null, currentWeek = null, cachedAt = null) }
+                else applySchedule(schedule, cached.cachedAt)
+            }
+        }
+        refresh(null)
+    }
+    private fun applySchedule(schedule: SchoolSchedule, cachedAt: Long) {
         val calculations = calculateSchedule(schedule, LocalDate.now(schoolZone), mutable.value.weekCount)
         val week = calculations.currentWeek
-        mutable.update { it.copy(schedule = schedule, calculations = calculations, currentWeek = week, week = week ?: it.week) }
+        mutable.update { it.copy(schedule = schedule, calculations = calculations, currentWeek = week, week = week ?: it.week,
+            selectedSemester = schedule.semester, cachedAt = cachedAt) }
     }
     fun refresh(semester: String? = mutable.value.selectedSemester) {
         if (mutable.value.loading) return
         mutable.update { it.copy(loading = true) }
         viewModelScope.launch {
-            try { cacheJob.join(); applySchedule(repository.refresh(semester)); mutable.update { it.copy(selectedSemester = semester) } }
+            try { repository.refresh(semester) }
+            catch (e: CancellationException) { throw e }
+            catch (e: IOException) { mutable.update { it.copy(error = R.string.course_schedule_error) } }
             catch (e: Exception) { mutable.update { it.copy(error = e.educationErrorMessage(R.string.course_schedule_error, R.string.exam_schedule_sign_in_required)) } }
             finally { mutable.update { it.copy(loading = false) } }
         }

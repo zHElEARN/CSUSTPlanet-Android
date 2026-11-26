@@ -160,7 +160,7 @@ internal fun GradeQueryScreen(
                         modifier = Modifier.fillMaxSize(),
                         isSelectionMode = state.isSelectionMode,
                         selectedCourseIds = state.selectedCourseIds,
-                        emptyMessage = if (hasGrades) R.string.grades_search_empty else R.string.grades_empty,
+                        emptyQuery = state.searchText.takeIf { it.isNotEmpty() },
                         onToggleSelection = onToggleSelection,
                         onOpenGrade = onOpenGrade,
                     )
@@ -211,7 +211,7 @@ private fun GradeList(
     modifier: Modifier,
     isSelectionMode: Boolean,
     selectedCourseIds: Set<String>,
-    @StringRes emptyMessage: Int,
+    emptyQuery: String?,
     onToggleSelection: (String) -> Unit,
     onOpenGrade: (GradeRecord) -> Unit,
 ) {
@@ -221,7 +221,17 @@ private fun GradeList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (semesters.isEmpty()) {
-            item { EmptyState(emptyMessage, Modifier.fillParentMaxSize()) }
+            item {
+                if (emptyQuery == null) {
+                    EmptyState(R.string.grades_empty, Modifier.fillParentMaxSize())
+                } else {
+                    EmptyState(
+                        title = stringResource(R.string.grades_search_empty_title),
+                        description = stringResource(R.string.grades_search_empty_description, emptyQuery),
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
+                }
+            }
         }
         items(semesters, key = { it.semester }) { semester ->
             SemesterCard(semester, isSelectionMode, selectedCourseIds, onToggleSelection, onOpenGrade)

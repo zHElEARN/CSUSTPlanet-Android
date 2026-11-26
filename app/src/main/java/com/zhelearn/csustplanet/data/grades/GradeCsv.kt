@@ -6,7 +6,6 @@ private const val GradeCsvHeader =
     "开课学期,课程编号,课程名称,分组名,成绩,详细成绩链接,修读方式,成绩标识,学分,总学时,绩点,补重学期,考核方式,考试性质,课程属性,课程性质,课程类别"
 
 internal fun Writer.writeGradesCsv(grades: List<GradeRecord>) {
-    write("\uFEFF")
     write(GradeCsvHeader)
     write("\r\n")
     for (grade in grades) {
@@ -17,18 +16,18 @@ internal fun Writer.writeGradesCsv(grades: List<GradeRecord>) {
             grade.courseName,
             grade.groupName,
             grade.grade.toString(),
-            detail?.url.orEmpty(),
-            detail?.studyMode.orEmpty(),
-            detail?.gradeIdentifier.orEmpty(),
+            detail.url,
+            detail.studyMode,
+            detail.gradeIdentifier,
             grade.credit.toString(),
-            detail?.totalHours?.toString().orEmpty(),
+            detail.totalHours.toString(),
             grade.gradePoint.toString(),
-            detail?.retakeSemester.orEmpty(),
-            detail?.assessmentMethod.orEmpty(),
-            detail?.examNature.orEmpty(),
+            detail.retakeSemester,
+            detail.assessmentMethod,
+            detail.examNature,
             grade.courseAttribute,
-            detail?.courseNature.orEmpty(),
-            detail?.courseCategory.orEmpty(),
+            detail.courseNature,
+            detail.courseCategory,
         )
         write(fields.joinToString(",") { it.escapeCsvField() })
         write("\r\n")

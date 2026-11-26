@@ -10,7 +10,6 @@ import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.mooc.CourseRecord
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
 import kotlinx.serialization.Serializable
-import kotlinx.coroutines.flow.map
 
 @Serializable internal data object CoursesRoute : NavKey
 @Serializable internal data object AssignmentsRoute : NavKey
@@ -24,7 +23,7 @@ internal fun EntryProviderScope<NavKey>.moocEntries(repository: MoocRepository, 
         CoursesScreen(state, onBack, model::refresh, model::clearError, model::setSearchText) { backStack.add(CourseDetailRoute(it)) }
     }
     entry<AssignmentsRoute> {
-        val model = viewModel { MoocViewModel(load = repository::refreshGroups, cached = repository.cachedGroups.map { it?.value }) }
+        val model = viewModel { MoocViewModel(load = repository::refreshGroups, cached = repository.cachedGroups) }
         val state by model.state.collectAsStateWithLifecycle()
         AssignmentsScreen(state, onBack, model::refresh, model::clearError) { backStack.add(CoursePageRoute(it)) }
     }

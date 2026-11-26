@@ -10,6 +10,8 @@ import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
 
 internal data class ChaoxingAssignmentsUiState(
     val assignments: List<AssignmentRecord>? = null,
+    val cachedAt: Long? = null,
     val isLoading: Boolean = false,
     @get:StringRes val errorRes: Int? = null,
 )
@@ -27,11 +30,17 @@ internal class ChaoxingAssignmentsViewModel(
     private val _uiState = MutableStateFlow(ChaoxingAssignmentsUiState())
     val uiState = _uiState.asStateFlow()
 
+    private val cacheReady = CompletableDeferred<Unit>()
     private val cacheLoad = viewModelScope.launch {
-        val cached = repository.loadCachedAssignments()
-        _uiState.update { it.copy(assignments = cached?.inDisplayOrder()) }
+        try {
+            repository.cachedAssignments.collect { cached ->
+                _uiState.update { it.copy(assignments = cached?.value?.inDisplayOrder(), cachedAt = cached?.cachedAt) }
+                cacheReady.complete(Unit)
+            }
+        } finally {
+            cacheReady.complete(Unit)
+        }
     }
-
     init {
         refresh()
     }
@@ -41,9 +50,10 @@ internal class ChaoxingAssignmentsViewModel(
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
             try {
-                cacheLoad.join()
-                val assignments = repository.refreshAssignments().inDisplayOrder()
-                _uiState.update { it.copy(assignments = assignments) }
+                cacheReady.await()
+                repository.refreshAssignments()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 val message = when (error) {
                     is ChaoxingException.NotLoggedIn, is SsoException.NotLoggedIn ->
@@ -53,7 +63,7 @@ internal class ChaoxingAssignmentsViewModel(
                     is SessionStorageException -> R.string.auth_storage_error
                     is SsoException.LoginFailed -> R.string.auth_credentials_rejected
                     is ChaoxingException, is SsoException -> R.string.chaoxing_assignments_query_error
-                    else -> throw error
+                    else -> R.string.chaoxing_assignments_query_error
                 }
                 _uiState.update { it.copy(errorRes = message) }
             } finally {

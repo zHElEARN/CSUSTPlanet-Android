@@ -7,6 +7,7 @@ import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,7 +24,7 @@ internal class AppearanceViewModel(
 
     init {
         viewModelScope.launch {
-            _themeMode.value = preferences.readThemeMode()
+            preferences.themeMode.collect { _themeMode.value = it }
         }
     }
 
@@ -32,7 +33,6 @@ internal class AppearanceViewModel(
             writeMutex.withLock {
                 try {
                     preferences.setThemeMode(mode)
-                    _themeMode.value = mode
                 } catch (_: IOException) {
                     _saveFailed.value = true
                 }

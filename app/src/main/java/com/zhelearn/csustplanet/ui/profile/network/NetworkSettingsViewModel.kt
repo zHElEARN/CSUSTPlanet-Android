@@ -20,7 +20,9 @@ internal class NetworkSettingsViewModel(private val preferences: UserPreferences
     private val mutableState = MutableStateFlow(NetworkSettingsState())
     val state = mutableState.asStateFlow()
 
-    init { viewModelScope.launch { mutableState.update { it.copy(enabled = preferences.readWebVpnEnabled(), loading = false) } } }
+    init { viewModelScope.launch {
+        preferences.webVpnEnabled.collect { enabled -> mutableState.update { it.copy(enabled = enabled, loading = false) } }
+    } }
 
     fun setEnabled(enabled: Boolean) {
         if (mutableState.value.saving) return
@@ -28,7 +30,6 @@ internal class NetworkSettingsViewModel(private val preferences: UserPreferences
         viewModelScope.launch {
             try {
                 preferences.setWebVpnEnabled(enabled)
-                mutableState.update { it.copy(enabled = enabled) }
             } catch (_: IOException) {
                 mutableState.update { it.copy(saveFailed = true) }
             } finally {

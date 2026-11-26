@@ -6,13 +6,13 @@ import androidx.datastore.preferences.core.*
 import com.zhelearn.csustkit.MoocCourse
 import com.zhelearn.csustkit.MoocHelperInterface
 import com.zhelearn.csustplanet.data.auth.AuthRepository
+import com.zhelearn.csustplanet.data.cache.Cached
+import com.zhelearn.csustplanet.data.cache.cacheKey
+import com.zhelearn.csustplanet.data.cache.observeCached
+import com.zhelearn.csustplanet.data.cache.writeCached
 import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class CourseRecord(val id: String, val name: String, val number: String?, val department: String?, val teacher: String?) {
@@ -24,21 +24,13 @@ internal data class MoocAssignmentRecord(val id: Long, val title: String, val pu
 }
 @Serializable
 internal data class AssignmentGroup(val course: CourseRecord, val assignments: List<MoocAssignmentRecord>)
-@Serializable
-internal data class CachedAssignments(val value: List<AssignmentGroup>, val cachedAt: Long)
-
 internal class MoocRepository(context: Context, private val auth: AuthRepository, helper: Lazy<MoocHelperInterface>) {
     private val mooc by helper
     private val cache = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) {
         File(context.noBackupFilesDir, "mooc_assignments.preferences_pb")
     }
-    private val key = stringPreferencesKey("assignments")
-    val cachedGroups = cache.data.catch { error ->
-        if (error is IOException) emit(emptyPreferences()) else throw error
-    }.map { preferences ->
-        try { preferences[key]?.let { Json.decodeFromString<CachedAssignments>(it) } }
-        catch (_: SerializationException) { null }
-    }
+    private val key = cacheKey("assignments")
+    val cachedGroups: Flow<Cached<List<AssignmentGroup>>?> = cache.observeCached(key)
     suspend fun courses(): List<CourseRecord> = auth.withMoocSession { mooc.getCourses() }.map { it.record() }
     suspend fun assignments(course: CourseRecord): List<MoocAssignmentRecord> = auth.withMoocSession {
         mooc.getCourseAssignments(course.toMooc())
@@ -46,7 +38,7 @@ internal class MoocRepository(context: Context, private val auth: AuthRepository
     suspend fun refreshGroups(): List<AssignmentGroup> {
         val courses = auth.withMoocSession { mooc.getCoursesWithPendingAssignments() }.map { it.record() }
         val groups = courses.map { AssignmentGroup(it, assignments(it)) }
-        try { cache.edit { it[key] = Json.encodeToString(CachedAssignments(groups, System.currentTimeMillis())) } } catch (_: IOException) { }
+        cache.writeCached(key, groups)
         return groups
     }
     private fun MoocCourse.record() = CourseRecord(id, name, number, department, teacher)

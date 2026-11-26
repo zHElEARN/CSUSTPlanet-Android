@@ -3,6 +3,7 @@ package com.zhelearn.csustplanet.ui.features.physics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustkit.PhysicsExperimentException
+import com.zhelearn.csustplanet.data.cache.Cached
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.physics.*
 import com.zhelearn.csustplanet.ui.components.relativeDateText
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal data class PhysicsScheduleState(val cache: CachedPhysicsSchedule? = null, val loading: Boolean = false, val message: String? = null)
+internal data class PhysicsScheduleState(val cache: Cached<List<PhysicsCourse>>? = null, val loading: Boolean = false, val message: String? = null)
 internal class PhysicsScheduleViewModel(private val repository: PhysicsRepository) : ViewModel() {
     private val mutable = MutableStateFlow(PhysicsScheduleState())
     val state = mutable.asStateFlow()
@@ -31,13 +32,13 @@ internal class PhysicsScheduleViewModel(private val repository: PhysicsRepositor
         if (mutable.value.loading) return
         mutable.update { it.copy(loading = true) }
         viewModelScope.launch {
-            try { ready.await(); val result = repository.refreshSchedule(); mutable.update { it.copy(cache = result) } }
+            try { ready.await(); repository.refreshSchedule() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 val cache = mutable.value.cache
                 val error = physicsError(e)
                 val message = if (cache == null) error else {
-                    val age = relativeDateText(Instant.ofEpochMilli(cache.cachedAt), Instant.now())
+                    val age = relativeDateText(Instant.ofEpochMilli(cache.cachedAt), Instant.now(), java.util.Locale.getDefault())
                     if (e is PhysicsExperimentException.NotLoggedIn) "未登录大物实验，\n已加载上次查询数据（$age）"
                     else "错误：$error，\n已加载上次查询数据（$age）"
                 }

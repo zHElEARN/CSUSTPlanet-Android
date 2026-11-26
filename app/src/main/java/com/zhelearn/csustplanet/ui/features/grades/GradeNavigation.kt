@@ -44,16 +44,14 @@ internal fun EntryProviderScope<NavKey>.gradeEntries(
     }
     entry<GradeDetailRoute> { route ->
         val grade = route.grade
-        val detail: GradeDetailViewModel? = grade.detailSource?.let { source ->
-            viewModel { GradeDetailViewModel(repository, source.url) }
-        }
-        val state = detail?.uiState?.collectAsStateWithLifecycle()?.value
+        val detail = viewModel { GradeDetailViewModel(repository, grade.detailSource.url) }
+        val state by detail.uiState.collectAsStateWithLifecycle()
         GradeDetailScreen(
             grade = grade,
-            state = state ?: GradeDetailUiState(),
+            state = state,
             onBack = onBack,
-            onRefresh = { detail?.refresh() },
-            onErrorShown = { detail?.clearError() },
+            onRefresh = detail::refresh,
+            onErrorShown = detail::clearError,
         )
     }
     entry<GradeAnalysisRoute> {

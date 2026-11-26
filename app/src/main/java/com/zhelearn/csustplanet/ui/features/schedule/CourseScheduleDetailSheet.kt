@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.schedule.ScheduleSession
+import com.zhelearn.csustplanet.ui.components.LabelValueRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,10 +127,7 @@ private fun DetailSection(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun DetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
-    }
+    LabelValueRow(label, value, Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
 }
 
 private fun dayLabel(session: ScheduleSession): String =

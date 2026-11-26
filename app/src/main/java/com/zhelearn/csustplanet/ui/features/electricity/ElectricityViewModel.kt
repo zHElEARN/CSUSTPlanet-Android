@@ -24,12 +24,19 @@ internal class ElectricityViewModel(private val repo: ElectricityRepository) : V
     val state = mutable.asStateFlow()
     private var buildingJob: Job? = null
     private var roomJob: Job? = null
+    private var buildingsCacheJob: Job? = null
+    private var roomsCacheJob: Job? = null
+    private var buildingsGeneration = 0
+    private var roomsGeneration = 0
     init {
         val since = ZonedDateTime.now().minusMonths(3).toInstant().toEpochMilli()
         viewModelScope.launch {
             combine(repo.dao.observeDorms(), repo.dao.observeRecent(since)) { dorms, readings -> dorms to readings }
                 .catch { e -> mutable.update { it.copy(loading = false, error = e.message ?: "读取宿舍数据失败") } }
-                .collect { (dorms, records) -> mutable.update { it.copy(dorms = dorms, records = records, loading = false) } }
+                .collect { (dorms, records) ->
+                    val cutoff = ZonedDateTime.now().minusMonths(3).toInstant().toEpochMilli()
+                    mutable.update { it.copy(dorms = dorms, records = records.filter { record -> record.time >= cutoff }, loading = false) }
+                }
         }
     }
     private fun action(block: suspend () -> Unit) = viewModelScope.launch {
@@ -40,19 +47,63 @@ internal class ElectricityViewModel(private val repo: ElectricityRepository) : V
     fun clearError() { mutable.update { it.copy(error = null) } }
     fun openAdd() { selectCampus(Campus.JINPENLING) }
     fun selectCampus(campus: Campus) {
-        buildingJob?.cancel(); roomJob?.cancel()
+        val generation = ++buildingsGeneration
+        roomsGeneration++
+        buildingJob?.cancel(); roomJob?.cancel(); buildingsCacheJob?.cancel(); roomsCacheJob?.cancel()
         mutable.update { it.copy(campus = campus, buildings = emptyList(), building = null, rooms = emptyList(), room = null, loadingBuildings = true, loadingRooms = false) }
+        buildingsCacheJob = viewModelScope.launch {
+            repo.observeBuildings(campus).collect { cached ->
+                if (generation != buildingsGeneration) return@collect
+                val list = cached?.value.orEmpty().sortedBy { it.name }
+                val current = mutable.value
+                if (current.campus != campus) return@collect
+                val previousBuilding = current.building
+                val selectedBuilding = previousBuilding?.let { old -> list.firstOrNull { it.id == old.id } }
+                val buildingChanged = previousBuilding != selectedBuilding
+                if (buildingChanged) {
+                    roomsGeneration++
+                    roomJob?.cancel(); roomsCacheJob?.cancel()
+                }
+                mutable.update { state ->
+                    if (state.campus != campus || generation != buildingsGeneration) state
+                    else {
+                        state.copy(
+                            buildings = list,
+                            building = selectedBuilding,
+                            rooms = if (buildingChanged) emptyList() else state.rooms,
+                            room = if (buildingChanged) null else state.room,
+                            loadingRooms = if (buildingChanged) false else state.loadingRooms,
+                        )
+                    }
+                }
+                if (buildingChanged && selectedBuilding != null) selectBuilding(selectedBuilding)
+            }
+        }
         buildingJob = action {
-            try { val list = repo.buildings(campus, useCache = false).sortedBy { it.name }; mutable.update { it.copy(buildings = list) } }
-            finally { mutable.update { it.copy(loadingBuildings = false) } }
+            try { repo.buildings(campus, useCache = false) }
+            finally { if (generation == buildingsGeneration) mutable.update { if (it.campus == campus) it.copy(loadingBuildings = false) else it } }
         }
     }
     fun selectBuilding(building: Building) {
-        roomJob?.cancel()
+        val generation = ++roomsGeneration
+        roomJob?.cancel(); roomsCacheJob?.cancel()
         mutable.update { it.copy(building = building, rooms = emptyList(), room = null, loadingRooms = true) }
+        roomsCacheJob = viewModelScope.launch {
+            repo.observeRooms(building).collect { cached ->
+                if (generation != roomsGeneration) return@collect
+                val list = cached?.value.orEmpty().sortedBy { it.name }
+                val current = mutable.value
+                if (current.building?.id != building.id || current.campus != building.campus) return@collect
+                val selectedRoom = current.room?.let { old -> list.firstOrNull { it.id == old.id } }
+                mutable.update { state ->
+                    if (state.building?.id != building.id || state.campus != building.campus || generation != roomsGeneration) state
+                    else state.copy(rooms = list, room = selectedRoom)
+                }
+            }
+        }
         roomJob = action {
-            try { val list = repo.rooms(building, useCache = false).sortedBy { it.name }; mutable.update { it.copy(rooms = list) } }
-            finally { mutable.update { it.copy(loadingRooms = false) } }
+            try { repo.rooms(building, useCache = false) }
+            finally { if (generation == roomsGeneration) mutable.update { if (it.building?.id == building.id) it.copy(loadingRooms = false) else it } }
         }
     }
     fun selectRoom(room: com.zhelearn.csustkit.Room) { mutable.update { it.copy(room = room) } }

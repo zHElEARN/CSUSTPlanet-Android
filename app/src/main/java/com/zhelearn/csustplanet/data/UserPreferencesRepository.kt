@@ -8,7 +8,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 internal enum class ThemeMode(val preferenceValue: String) {
     System("system"),
@@ -24,26 +28,23 @@ internal class UserPreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.userPreferencesDataStore
 
-    suspend fun readWebVpnEnabled(): Boolean = try {
-        dataStore.data.first()[webVpnKey] ?: false
-    } catch (_: IOException) {
-        false
+    private val preferences = dataStore.data.catch { error ->
+        if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw error
     }
+
+    val webVpnEnabled: Flow<Boolean> = preferences.map { it[webVpnKey] ?: false }
+
+    val themeMode: Flow<ThemeMode> = preferences.map { values ->
+        ThemeMode.entries.firstOrNull { it.preferenceValue == values[themeModeKey] } ?: ThemeMode.System
+    }.onEach(::syncSystemNightMode)
+
+    suspend fun readWebVpnEnabled(): Boolean = webVpnEnabled.first()
 
     suspend fun setWebVpnEnabled(enabled: Boolean) {
         dataStore.edit { it[webVpnKey] = enabled }
     }
 
-    suspend fun readThemeMode(): ThemeMode {
-        val value = try {
-            dataStore.data.first()[themeModeKey]
-        } catch (_: IOException) {
-            null
-        }
-        val mode = ThemeMode.entries.firstOrNull { it.preferenceValue == value } ?: ThemeMode.System
-        syncSystemNightMode(mode)
-        return mode
-    }
+    suspend fun readThemeMode(): ThemeMode = themeMode.first()
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences ->
