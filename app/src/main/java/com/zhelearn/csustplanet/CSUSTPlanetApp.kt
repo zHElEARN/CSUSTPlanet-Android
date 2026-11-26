@@ -62,7 +62,7 @@ import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
-import com.zhelearn.csustplanet.ui.features.overview.OverviewScreen
+import com.zhelearn.csustplanet.ui.features.overview.OverviewRoute
 import com.zhelearn.csustplanet.ui.features.overview.OverviewViewModel
 import com.zhelearn.csustplanet.ui.features.overview.overviewSubtitle
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
@@ -186,6 +186,7 @@ internal fun CSUSTPlanetApp(
                 MainScreen(
                     authState = authState.value,
                     courseScheduleRepository = courseScheduleRepository,
+                    gradeRepository = gradeRepository,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
@@ -261,6 +262,7 @@ internal fun CSUSTPlanetApp(
 private fun MainScreen(
     authState: AuthState,
     courseScheduleRepository: CourseScheduleRepository,
+    gradeRepository: GradeRepository,
     onOpenLogin: () -> Unit,
     onOpenFeature: (NavKey) -> Unit,
     onSignOut: () -> Unit,
@@ -327,7 +329,14 @@ private fun MainScreen(
                 )
                 AppTab.Overview -> {
                     if (overviewState != null) {
-                        OverviewScreen(overviewState, { onOpenFeature(CourseScheduleRoute) }, pageModifier)
+                        OverviewRoute(
+                            state = overviewState,
+                            gradeRepository = gradeRepository,
+                            snackbarHostState = snackbarHostState,
+                            onOpenSchedule = { onOpenFeature(CourseScheduleRoute) },
+                            onOpenGrades = { onOpenFeature(GradeQueryRoute) },
+                            modifier = pageModifier,
+                        )
                     }
                 }
                 AppTab.Schedule -> Box(pageModifier, contentAlignment = Alignment.Center) {
