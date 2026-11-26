@@ -35,10 +35,10 @@ import java.time.format.DateTimeFormatter
     val points = remember(readings) { downsample(readings.map { ElectricityRecord(Instant.ofEpochMilli(it.time), it.electricity) }, 150) }
     val range = remember(points) { valueRange(points, defaultElectricityValueRangeOptions()) }
     val model = remember(points) { CartesianChartModel(LineCartesianLayerModel.build {
-        series(x = points.map { it.date.toEpochMilli().toDouble() / 86400000.0 }, y = points.map { it.electricity })
+        series(x = points.map { it.date.toEpochMilli() }, y = points.map { it.electricity })
     }) }
     val axis = remember { CartesianValueFormatter { _, value, _ ->
-        DateTimeFormatter.ofPattern("M/d").format(Instant.ofEpochMilli((value * 86400000.0).toLong()).atZone(ZoneId.systemDefault()))
+        DateTimeFormatter.ofPattern("M/d").format(Instant.ofEpochMilli(value.toLong()).atZone(ZoneId.systemDefault()))
     } }
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
         Text("近三个月电量趋势", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 16.dp))
