@@ -8,6 +8,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.data.mooc.MoocRepository
+import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 
 @Composable
@@ -15,18 +18,51 @@ internal fun OverviewRoute(
     state: OverviewState,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
+    moocRepository: MoocRepository,
+    chaoxingRepository: ChaoxingAssignmentsRepository,
+    examRepository: ExamScheduleRepository,
     snackbarHostState: SnackbarHostState,
     onOpenSchedule: () -> Unit,
     onOpenGrades: () -> Unit,
     onOpenDorm: (Long?) -> Unit,
+    onOpenAssignments: () -> Unit,
+    onOpenChaoxing: () -> Unit,
+    onOpenExams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val gradeModel = viewModel { GradeOverviewViewModel(gradeRepository) }
     val gradeState by gradeModel.state.collectAsStateWithLifecycle()
     val dormModel = viewModel { DormOverviewViewModel(electricityRepository) }
     val dormState by dormModel.state.collectAsStateWithLifecycle()
+    val assignmentsModel = viewModel { AssignmentsOverviewViewModel(moocRepository) }
+    val assignmentsState by assignmentsModel.state.collectAsStateWithLifecycle()
+    val chaoxingModel = viewModel { ChaoxingOverviewViewModel(chaoxingRepository) }
+    val chaoxingState by chaoxingModel.state.collectAsStateWithLifecycle()
+    val examModel = viewModel { ExamOverviewViewModel(examRepository) }
+    val examState by examModel.state.collectAsStateWithLifecycle()
     SnackbarMessage(snackbarHostState, gradeState.error, gradeModel::clearError)
     SnackbarMessage(snackbarHostState, dormState.error, dormModel::clearError)
-    OverviewScreen(state, gradeState, dormState, onOpenSchedule, onOpenGrades, onOpenDorm,
-        gradeModel::refresh, dormModel::refresh, modifier)
+    SnackbarMessage(snackbarHostState, assignmentsState.error, assignmentsModel::clearError)
+    SnackbarMessage(snackbarHostState, chaoxingState.error, chaoxingModel::clearError)
+    SnackbarMessage(snackbarHostState, examState.error, examModel::clearError)
+    OverviewScreen(
+        state = state,
+        gradeState = gradeState,
+        dormState = dormState,
+        assignmentsState = assignmentsState,
+        chaoxingState = chaoxingState,
+        examState = examState,
+        onOpenSchedule = onOpenSchedule,
+        onOpenGrades = onOpenGrades,
+        onOpenDorm = onOpenDorm,
+        onOpenAssignments = onOpenAssignments,
+        onOpenChaoxing = onOpenChaoxing,
+        onOpenExams = onOpenExams,
+        onRefreshGrades = gradeModel::refresh,
+        onRefreshDorm = dormModel::refresh,
+        onRefreshAssignments = assignmentsModel::refresh,
+        onRefreshChaoxing = chaoxingModel::refresh,
+        onRefreshExams = examModel::refresh,
+        modifier = modifier,
+    )
 }

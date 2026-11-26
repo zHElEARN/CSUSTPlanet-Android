@@ -25,11 +25,20 @@ internal fun OverviewScreen(
     state: OverviewState,
     gradeState: GradeOverviewState,
     dormState: DormOverviewState,
+    assignmentsState: AssignmentsOverviewState,
+    chaoxingState: ChaoxingOverviewState,
+    examState: ExamOverviewState,
     onOpenSchedule: () -> Unit,
     onOpenGrades: () -> Unit,
     onOpenDorm: (Long?) -> Unit,
+    onOpenAssignments: () -> Unit,
+    onOpenChaoxing: () -> Unit,
+    onOpenExams: () -> Unit,
     onRefreshGrades: () -> Unit,
     onRefreshDorm: () -> Unit,
+    onRefreshAssignments: () -> Unit,
+    onRefreshChaoxing: () -> Unit,
+    onRefreshExams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf<ScheduledOccurrence?>(null) }
@@ -38,6 +47,9 @@ internal fun OverviewScreen(
         CourseOverviewCard(state, onOpenSchedule, onSelectCourse = { selected = it })
         GradeOverviewCard(gradeState, onOpenGrades, onRefreshGrades)
         DormOverviewCard(dormState, { onOpenDorm(dormState.dorm?.id) }, onRefreshDorm)
+        AssignmentsOverviewCard(assignmentsState, onOpenAssignments, onRefreshAssignments)
+        ChaoxingOverviewCard(chaoxingState, onOpenChaoxing, onRefreshChaoxing)
+        ExamOverviewCard(examState, onOpenExams, onRefreshExams)
     }
     selected?.let { CourseScheduleDetailSheet(it) { selected = null } }
 }

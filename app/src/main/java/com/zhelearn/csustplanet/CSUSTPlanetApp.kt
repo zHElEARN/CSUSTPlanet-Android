@@ -59,6 +59,7 @@ import com.zhelearn.csustplanet.ui.features.classrooms.classroomEntry
 import com.zhelearn.csustplanet.ui.features.calendar.schoolCalendarEntries
 import com.zhelearn.csustplanet.ui.features.eval.evalEntry
 import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
+import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
@@ -81,7 +82,9 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.AppBarTitle
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
+import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
+import com.zhelearn.csustplanet.ui.features.exams.ExamScheduleRoute
 import com.zhelearn.csustplanet.ui.features.examquery.examQueryEntry
 import com.zhelearn.csustplanet.ui.features.webvpn.webVpnConverterEntry
 import com.zhelearn.csustplanet.ui.features.recharge.electricityRechargeEntry
@@ -190,6 +193,9 @@ internal fun CSUSTPlanetApp(
                     courseScheduleRepository = courseScheduleRepository,
                     gradeRepository = gradeRepository,
                     electricityRepository = electricityRepository,
+                    moocRepository = moocRepository,
+                    chaoxingAssignmentsRepository = chaoxingAssignmentsRepository,
+                    examScheduleRepository = examScheduleRepository,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
@@ -267,6 +273,9 @@ private fun MainScreen(
     courseScheduleRepository: CourseScheduleRepository,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
+    moocRepository: MoocRepository,
+    chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
+    examScheduleRepository: ExamScheduleRepository,
     onOpenLogin: () -> Unit,
     onOpenFeature: (NavKey) -> Unit,
     onSignOut: () -> Unit,
@@ -337,10 +346,16 @@ private fun MainScreen(
                             state = overviewState,
                             gradeRepository = gradeRepository,
                             electricityRepository = electricityRepository,
+                            moocRepository = moocRepository,
+                            chaoxingRepository = chaoxingAssignmentsRepository,
+                            examRepository = examScheduleRepository,
                             snackbarHostState = snackbarHostState,
                             onOpenSchedule = { onOpenFeature(CourseScheduleRoute) },
                             onOpenGrades = { onOpenFeature(GradeQueryRoute) },
                             onOpenDorm = { id -> onOpenFeature(if (id == null) ElectricityRoute else DormDetailRoute(id)) },
+                            onOpenAssignments = { onOpenFeature(AssignmentsRoute) },
+                            onOpenChaoxing = { onOpenFeature(ChaoxingAssignmentsRoute) },
+                            onOpenExams = { onOpenFeature(ExamScheduleRoute) },
                             modifier = pageModifier,
                         )
                     }

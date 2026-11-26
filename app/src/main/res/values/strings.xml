@@ -424,6 +424,11 @@
     <string name="overview_grade_average">平均分：%1$.1f</string>
     <string name="overview_grade_chart_item">%1$s，GPA %2$.2f</string>
     <string name="overview_grade_chart_description">学期GPA趋势：%1$s</string>
+    <string name="overview_assignments_refresh">刷新作业</string>
+    <string name="overview_mooc_query_error">无法获取作业，请刷新重试</string>
+    <string name="overview_mooc_sign_in_required">登录统一身份认证后可查询作业</string>
+    <string name="overview_exam_location_pending">地点待定</string>
+    <string name="overview_exam_time_range">%1$s-%2$s</string>
     <string name="overview_dorm_title">宿舍电量</string>
     <string name="overview_dorm_unbound">未绑定</string>
     <string name="overview_dorm_add">添加宿舍</string>
