@@ -3,6 +3,11 @@
 build/
 local.properties
 /user.properties
+/signing/
+/signing.properties
+*.keystore
+*.jks
+*.p12
 .idea/
 *.iml
 .DS_Store

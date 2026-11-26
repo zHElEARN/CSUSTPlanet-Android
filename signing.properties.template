@@ -1,0 +1,9 @@
+debug.storeFile=signing/debug.p12
+debug.storePassword=android
+debug.keyAlias=androiddebugkey
+debug.keyPassword=android
+
+release.storeFile=signing/release.p12
+release.storePassword=
+release.keyAlias=release
+release.keyPassword=

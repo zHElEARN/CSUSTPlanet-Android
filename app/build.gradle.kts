@@ -10,6 +10,9 @@ plugins {
 val userConfig = Properties().apply {
     rootProject.file("user.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+val signingProperties = Properties().apply {
+    rootProject.file("signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
 fun apiHost(name: String): String =
     userConfig.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
         ?: error("Missing $name in user.properties. Copy user.properties.template and configure both backend hosts.")
@@ -35,12 +38,31 @@ android {
         }
     }
 
+    signingConfigs {
+        getByName("debug") {
+            storeType = "PKCS12"
+            storeFile = rootProject.file(signingProperties.getProperty("debug.storeFile", "signing/debug.p12"))
+            storePassword = signingProperties.getProperty("debug.storePassword", "android")
+            keyAlias = signingProperties.getProperty("debug.keyAlias", "androiddebugkey")
+            keyPassword = signingProperties.getProperty("debug.keyPassword", "android")
+        }
+        create("release") {
+            storeType = "PKCS12"
+            storeFile = rootProject.file(signingProperties.getProperty("release.storeFile", "signing/release.p12"))
+            // Keep these non-null so release builds require signing instead of producing unsigned APKs.
+            storePassword = signingProperties.getProperty("release.storePassword", "")
+            keyAlias = signingProperties.getProperty("release.keyAlias", "release")
+            keyPassword = signingProperties.getProperty("release.keyPassword", "")
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostDev")))
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostProd")))
         }
     }
