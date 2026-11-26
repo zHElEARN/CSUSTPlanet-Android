@@ -418,4 +418,23 @@
     <string name="eval_ok">确定</string>
     <string name="eval_cancel">取消</string>
     <string name="eval_fill">填写</string>
+    <string name="overview_my_schedule">我的课表</string>
+    <string name="overview_default_semester">默认学期</string>
+    <string name="overview_date_week">%1$s 第%2$d周</string>
+    <string name="overview_semester_not_started">学期未开始</string>
+    <string name="overview_semester_countdown">距离开学还有 %1$d 天</string>
+    <string name="overview_semester_ended">本学期已结束</string>
+    <string name="overview_courses_finished">今天的课程已经上完啦</string>
+    <string name="overview_no_courses_today">今天没有课程，好好休息吧</string>
+    <string name="overview_no_courses_tomorrow">明天也没课哦</string>
+    <string name="overview_tomorrow_preview">%1$s 以下为明日课程，共 %2$d 节课程</string>
+    <string name="overview_course_current">正在上课</string>
+    <string-array name="overview_holiday_messages">
+        <item>好好享受假期吧！</item><item>假期余额充足。</item><item>今天只管玩！</item>
+        <item>享受当下的闲暇时光吧！</item><item>去看看外面的世界。</item><item>休息是为了走更远的路。</item>
+        <item>祝你今天玩得开心！</item><item>假期就该轻松点。</item><item>还没开学，再睡会？</item>
+        <item>不赶时间，慢慢来。</item><item>今天也是元气满满的一天！</item><item>放下压力，轻松一下。</item>
+        <item>生活不只有课表，还有远方。</item><item>记得给心情放个假。</item><item>难得清闲，读一本好书。</item>
+        <item>保持热爱，奔赴山海。</item><item>好心情是最好的良药。</item><item>偷得浮生半日闲。</item><item>愿你今天有个好梦。</item>
+    </string-array>
 </resources>

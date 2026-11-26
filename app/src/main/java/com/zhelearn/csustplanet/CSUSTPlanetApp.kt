@@ -61,6 +61,10 @@ import com.zhelearn.csustplanet.ui.features.eval.evalEntry
 import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
+import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
+import com.zhelearn.csustplanet.ui.features.overview.OverviewScreen
+import com.zhelearn.csustplanet.ui.features.overview.OverviewViewModel
+import com.zhelearn.csustplanet.ui.features.overview.overviewSubtitle
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.ui.features.electricity.electricityEntries
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
@@ -72,6 +76,7 @@ import com.zhelearn.csustplanet.ui.auth.LoginViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.AppBarTitle
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
@@ -180,6 +185,7 @@ internal fun CSUSTPlanetApp(
             entry<MainRoute> {
                 MainScreen(
                     authState = authState.value,
+                    courseScheduleRepository = courseScheduleRepository,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
@@ -254,6 +260,7 @@ internal fun CSUSTPlanetApp(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MainScreen(
     authState: AuthState,
+    courseScheduleRepository: CourseScheduleRepository,
     onOpenLogin: () -> Unit,
     onOpenFeature: (NavKey) -> Unit,
     onSignOut: () -> Unit,
@@ -263,6 +270,11 @@ private fun MainScreen(
     onThemeSaveErrorShown: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Overview) }
+    val overviewState = if (selectedTab == AppTab.Overview) {
+        val model = viewModel { OverviewViewModel(courseScheduleRepository) }
+        val state by model.state.collectAsStateWithLifecycle()
+        state
+    } else null
     val screenState = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
     SnackbarMessage(
@@ -274,8 +286,10 @@ private fun MainScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (selectedTab == AppTab.Features || selectedTab == AppTab.Profile) {
-                TopAppBar(title = { Text(stringResource(selectedTab.titleRes)) })
+            if (selectedTab == AppTab.Overview || selectedTab == AppTab.Features || selectedTab == AppTab.Profile) {
+                TopAppBar(title = {
+                    AppBarTitle(stringResource(selectedTab.titleRes), overviewState?.let { overviewSubtitle(it) })
+                })
             }
         },
         bottomBar = {
@@ -311,7 +325,12 @@ private fun MainScreen(
                     onThemeModeChange = onThemeModeChange,
                     modifier = pageModifier,
                 )
-                AppTab.Overview, AppTab.Schedule -> Box(pageModifier, contentAlignment = Alignment.Center) {
+                AppTab.Overview -> {
+                    if (overviewState != null) {
+                        OverviewScreen(overviewState, { onOpenFeature(CourseScheduleRoute) }, pageModifier)
+                    }
+                }
+                AppTab.Schedule -> Box(pageModifier, contentAlignment = Alignment.Center) {
                     Text(
                         text = stringResource(selectedTab.titleRes),
                         style = MaterialTheme.typography.headlineMedium,

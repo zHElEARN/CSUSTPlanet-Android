@@ -23,18 +23,7 @@ internal fun PageTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = {
-            Column {
-                Text(title)
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        },
+        title = { AppBarTitle(title, subtitle) },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(
@@ -45,4 +34,18 @@ internal fun PageTopAppBar(
         },
         actions = actions,
     )
+}
+
+@Composable
+internal fun AppBarTitle(title: String, subtitle: String? = null) {
+    Column {
+        Text(title)
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
 }

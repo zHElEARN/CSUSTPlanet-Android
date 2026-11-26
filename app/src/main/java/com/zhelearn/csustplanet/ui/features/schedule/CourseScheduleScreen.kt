@@ -34,14 +34,6 @@ import com.zhelearn.csustkit.SectionTime
 internal typealias Occurrence = ScheduledOccurrence
 private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
-// Matches the iOS palette order; system colors use fixed Android equivalents.
-private val colors = listOf(
-    0xff007aff, 0xff249b42, 0xffed7900, 0xffaf52de, 0xffff2d55,
-    0xffff3b30, 0xffb98100, 0xff009fb8, 0xff008e78, 0xff5856d6,
-    0xff008d9a, 0xffa2845e, 0xff6cbe45, 0xffff6f61, 0xff845ec2,
-    0xffd99618, 0xff008e9b, 0xffe66f4a, 0xff008da8, 0xffc34a36,
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRefresh: () -> Unit,
@@ -111,8 +103,7 @@ private fun ScheduleTable(schedule: SchoolSchedule, calculations: ScheduleCalcul
         it.session.start >= 1 && it.session.end >= it.session.start && it.session.end <= sectionTimes.size
     }
     val courseColors = remember(schedule.courses) {
-        schedule.courses.map { it.name }.distinct().sorted()
-            .mapIndexed { index, name -> name to Color(colors[index % colors.size]) }.toMap()
+        courseColors(schedule.courses)
     }
     val rowHeight = 60.dp
     Column(Modifier.fillMaxSize().padding(horizontal = 5.dp)) {

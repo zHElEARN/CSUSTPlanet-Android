@@ -28,7 +28,18 @@ internal fun CalendarDate.toLocalDate(): LocalDate = LocalDate.of(year, month.to
 internal fun calculateSchedule(schedule: SchoolSchedule, today: LocalDate, weekCount: Int): ScheduleCalculations {
     val start = LocalDate.parse(schedule.startDate).toCalendarDate()
     val status = semesterStatus(start, today.toCalendarDate(), weekCount.toLong())
-    val courses = schedule.courses.map { course ->
+    val courses = schedule.toRustCourses()
+    val weekly = weeklyCourses(courses).mapKeys { it.key.toInt() }.mapValues { (_, occurrences) ->
+        occurrences.map { occurrence -> schedule.occurrence(occurrence) }
+    }
+    return ScheduleCalculations(
+        currentWeek = (status as? SemesterStatus.InSemester)?.week?.toInt(),
+        datesByWeek = (1..weekCount).map { week -> datesOfWeek(week.toLong(), start).map { it.toLocalDate() } },
+        coursesByWeek = weekly,
+    )
+}
+
+internal fun SchoolSchedule.toRustCourses(): List<EduCourse> = courses.map { course ->
         EduCourse(course.name, course.group, course.teacher, course.sessions.map { session ->
             val day = when (session.day) {
                 1 -> DayOfWeek.MONDAY
@@ -43,17 +54,9 @@ internal fun calculateSchedule(schedule: SchoolSchedule, today: LocalDate, weekC
             RustSession(session.weeks.map(Int::toLong), session.start.toLong(), session.end.toLong(), day, session.classroom)
         })
     }
-    val weekly = weeklyCourses(courses).mapKeys { it.key.toInt() }.mapValues { (_, occurrences) ->
-        occurrences.map { occurrence ->
-            val course = schedule.courses[occurrence.courseIndex.toInt()]
-            ScheduledOccurrence(course, course.sessions[occurrence.sessionIndex.toInt()])
-        }
-    }
-    return ScheduleCalculations(
-        currentWeek = (status as? SemesterStatus.InSemester)?.week?.toInt(),
-        datesByWeek = (1..weekCount).map { week -> datesOfWeek(week.toLong(), start).map { it.toLocalDate() } },
-        coursesByWeek = weekly,
-    )
+internal fun SchoolSchedule.occurrence(index: com.zhelearn.csustkit.CourseOccurrence): ScheduledOccurrence {
+    val course = courses[index.courseIndex.toInt()]
+    return ScheduledOccurrence(course, course.sessions[index.sessionIndex.toInt()])
 }
 
 internal fun schoolWeekCount(): Int = defaultWeekCount().toInt()
