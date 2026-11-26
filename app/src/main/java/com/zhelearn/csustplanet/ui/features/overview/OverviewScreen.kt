@@ -24,9 +24,12 @@ import java.util.Locale
 internal fun OverviewScreen(
     state: OverviewState,
     gradeState: GradeOverviewState,
+    dormState: DormOverviewState,
     onOpenSchedule: () -> Unit,
     onOpenGrades: () -> Unit,
+    onOpenDorm: (Long?) -> Unit,
     onRefreshGrades: () -> Unit,
+    onRefreshDorm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf<ScheduledOccurrence?>(null) }
@@ -34,6 +37,7 @@ internal fun OverviewScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CourseOverviewCard(state, onOpenSchedule, onSelectCourse = { selected = it })
         GradeOverviewCard(gradeState, onOpenGrades, onRefreshGrades)
+        DormOverviewCard(dormState, { onOpenDorm(dormState.dorm?.id) }, onRefreshDorm)
     }
     selected?.let { CourseScheduleDetailSheet(it) { selected = null } }
 }

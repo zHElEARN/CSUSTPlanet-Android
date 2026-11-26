@@ -424,6 +424,17 @@
     <string name="overview_grade_average">平均分：%1$.1f</string>
     <string name="overview_grade_chart_item">%1$s，GPA %2$.2f</string>
     <string name="overview_grade_chart_description">学期GPA趋势：%1$s</string>
+    <string name="overview_dorm_title">宿舍电量</string>
+    <string name="overview_dorm_unbound">未绑定</string>
+    <string name="overview_dorm_add">添加宿舍</string>
+    <string name="overview_dorm_view">查看宿舍电量</string>
+    <string name="overview_dorm_unit">kWh</string>
+    <string name="overview_dorm_refresh">刷新宿舍电量</string>
+    <string name="overview_dorm_exhaustion">预计%1$s电量耗尽</string>
+    <string name="overview_dorm_chart_description">近三个月电量趋势，起始%1$.2f千瓦时，最近%2$.2f千瓦时</string>
+    <string name="overview_dorm_read_error">无法读取宿舍数据</string>
+    <string name="overview_dorm_query_error">无法获取宿舍电量，请刷新重试</string>
+    <string name="overview_dorm_sign_in_required">登录统一身份认证后可查询宿舍电量</string>
     <string name="overview_default_semester">默认学期</string>
     <string name="overview_date_week">%1$s 第%2$d周</string>
     <string name="overview_semester_not_started">学期未开始</string>

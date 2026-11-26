@@ -67,6 +67,8 @@ import com.zhelearn.csustplanet.ui.features.overview.OverviewViewModel
 import com.zhelearn.csustplanet.ui.features.overview.overviewSubtitle
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.ui.features.electricity.electricityEntries
+import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
+import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
@@ -187,6 +189,7 @@ internal fun CSUSTPlanetApp(
                     authState = authState.value,
                     courseScheduleRepository = courseScheduleRepository,
                     gradeRepository = gradeRepository,
+                    electricityRepository = electricityRepository,
                     onOpenLogin = {
                         if (backStack.lastOrNull() == MainRoute) backStack.add(LoginRoute)
                     },
@@ -263,6 +266,7 @@ private fun MainScreen(
     authState: AuthState,
     courseScheduleRepository: CourseScheduleRepository,
     gradeRepository: GradeRepository,
+    electricityRepository: ElectricityRepository,
     onOpenLogin: () -> Unit,
     onOpenFeature: (NavKey) -> Unit,
     onSignOut: () -> Unit,
@@ -332,9 +336,11 @@ private fun MainScreen(
                         OverviewRoute(
                             state = overviewState,
                             gradeRepository = gradeRepository,
+                            electricityRepository = electricityRepository,
                             snackbarHostState = snackbarHostState,
                             onOpenSchedule = { onOpenFeature(CourseScheduleRoute) },
                             onOpenGrades = { onOpenFeature(GradeQueryRoute) },
+                            onOpenDorm = { id -> onOpenFeature(if (id == null) ElectricityRoute else DormDetailRoute(id)) },
                             modifier = pageModifier,
                         )
                     }

@@ -36,7 +36,7 @@ import java.util.Locale
 
 private fun amount(value: Double) = String.format(Locale.getDefault(), "%.2f", value)
 private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
-@Composable private fun powerColor(value: Double): Color = when { value < 10 -> MaterialTheme.colorScheme.error; value < 30 -> Color(0xffbd6500); else -> Color(0xff238044) }
+@Composable internal fun powerColor(value: Double): Color = when { value < 10 -> MaterialTheme.colorScheme.error; value < 30 -> Color(0xffbd6500); else -> Color(0xff238044) }
 @Composable private fun ErrorHost(state: ElectricityState, model: ElectricityViewModel, host: SnackbarHostState) {
     SnackbarMessage(host, state.error, model::clearError)
 }
