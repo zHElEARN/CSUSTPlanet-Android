@@ -71,6 +71,9 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostProd", "")))
+            optimization {
+                enable = true
+            }
         }
     }
 
