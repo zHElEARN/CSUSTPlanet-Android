@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,7 @@ import com.zhelearn.csustplanet.ui.components.appMarkdownTypography
 import java.io.IOException
 
 @Composable
-internal fun AboutScreen(onBack: () -> Unit) {
+internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
     val hdrImage = remember(context) {
         context.assets.open("about_icon_hdr.jpg").use { BitmapFactory.decodeStream(it) }
@@ -96,7 +98,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.about_more), Modifier.padding(horizontal = 4.dp),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    ListItem(headlineContent = { Text(stringResource(R.string.about_open_source)) },
+                    ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLicenses),
+                        headlineContent = { Text(stringResource(R.string.about_open_source)) },
                         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }

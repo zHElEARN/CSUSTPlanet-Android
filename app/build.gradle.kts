@@ -1,7 +1,17 @@
 import java.util.Properties
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
 
 plugins {
     id("com.android.application")
+    id("com.mikepenz.aboutlibraries.plugin.android")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -104,4 +114,99 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.46.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+}
+
+val rustDir = rootProject.file(userConfig.getProperty("csustkitDir", "").takeIf { it.isNotBlank() }
+    ?: error("Set csustkitDir in user.properties to generate Rust licenses."))
+val rustLicenseConfig = rootProject.layout.projectDirectory.file("licenses/cargo-about.toml")
+val rustLicenseOutput = layout.buildDirectory.file("generated/openSourceLicenses/cargo.json")
+val generateRustLicenses = tasks.register<Exec>("generateRustLicenses") {
+    outputs.file(rustLicenseOutput)
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    doFirst {
+        rustLicenseOutput.get().asFile.parentFile.mkdirs()
+        commandLine("cargo", "about", "generate",
+            "--manifest-path", rustDir.resolve("Cargo.toml"), "--config", rustLicenseConfig.asFile,
+            "--locked", "--features", "uniffi", "--format", "json",
+            "--output-file", rustLicenseOutput.get().asFile)
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        tasks.named<AboutLibrariesTask>("prepareLibraryDefinitions$variantName") {
+            enabled = false
+            outputDirectory.set(layout.buildDirectory.dir("generated/disabledAboutLibraries/${variant.name}"))
+        }
+    }
+    onVariants(selector().withBuildType("release")) { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val generateAndroidLicenses = tasks.named<AboutLibrariesTask>("prepareLibraryDefinitions$variantName") {
+            outputs.upToDateWhen { false }
+            outputs.cacheIf { false }
+        }
+        val mergeLicenses = tasks.register<MergeOpenSourceLicenses>("merge${variantName}OpenSourceLicenses") {
+            dependsOn(generateRustLicenses)
+            outputs.upToDateWhen { false }
+            outputs.cacheIf { false }
+            androidLicenses.set(generateAndroidLicenses.flatMap { it.outputDirectory.file("raw/aboutlibraries.json") })
+            rustLicenses.set(rustLicenseOutput)
+            outputDirectory.set(layout.buildDirectory.dir("generated/openSourceLicenses/${variant.name}/assets"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(mergeLicenses, MergeOpenSourceLicenses::outputDirectory)
+    }
+}
+
+abstract class MergeOpenSourceLicenses : DefaultTask() {
+    @get:InputFile abstract val androidLicenses: RegularFileProperty
+    @get:InputFile abstract val rustLicenses: RegularFileProperty
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun merge() {
+        @Suppress("UNCHECKED_CAST")
+        fun obj(value: Any?): Map<String, Any?> = value as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        fun arr(value: Any?): List<Any?> = value as? List<Any?> ?: emptyList()
+        val parser = JsonSlurper()
+        val android = obj(parser.parse(androidLicenses.get().asFile))
+        val rust = obj(parser.parse(rustLicenses.get().asFile))
+        val androidTexts = obj(android["licenses"])
+        val records = mutableListOf<Map<String, Any?>>()
+        for (raw in arr(android["libraries"])) {
+            val library = obj(raw)
+            // The Cargo entry includes this same library and its actual license files.
+            if (library["uniqueId"] == "com.zhelearn:csustkit-android") continue
+            val texts = arr(library["licenses"]).map { id ->
+                val license = obj(androidTexts[id] ?: emptyMap<String, Any>())
+                mapOf("name" to (license["name"] ?: id), "text" to license["content"])
+            }
+            records += mapOf("id" to "gradle:${library["uniqueId"]}", "name" to library["name"], "licenses" to texts)
+        }
+        val rustTexts = mutableMapOf<String, MutableList<Map<String, Any?>>>()
+        for (raw in arr(rust["licenses"])) {
+            val license = obj(raw)
+            for (user in arr(license["used_by"])) {
+                val crate = obj(obj(user)["crate"])
+                val id = crate["id"] as String
+                val text = mapOf("name" to license["name"], "text" to license["text"])
+                rustTexts.getOrPut(id) { mutableListOf() }.let { if (text !in it) it.add(text) }
+            }
+        }
+        for (raw in arr(rust["crates"])) {
+            val crate = obj(obj(raw)["package"])
+            val name = crate["name"] as String
+            val version = crate["version"] as String
+            records += mapOf("id" to "cargo:$name@$version", "name" to name,
+                "licenses" to rustTexts[crate["id"]].orEmpty())
+        }
+        require(records.any { (it["id"] as String).startsWith("cargo:csustkit@") && (it["licenses"] as List<*>).isNotEmpty() }) {
+            "Missing CSUSTKit license information"
+        }
+        val destination = outputDirectory.file("open_source_licenses.json").get().asFile
+        destination.parentFile.mkdirs()
+        destination.writeText(JsonOutput.toJson(mapOf("libraries" to records)), Charsets.UTF_8)
+    }
 }

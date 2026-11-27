@@ -82,6 +82,7 @@ import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.LoginViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -101,7 +102,7 @@ import com.zhelearn.csustplanet.ui.features.recharge.electricityRechargeEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
-import com.zhelearn.csustplanet.ui.profile.AboutScreen
+import com.zhelearn.csustplanet.ui.profile.aboutEntries
 import com.zhelearn.csustplanet.ui.profile.UserAgreementScreen
 import com.zhelearn.csustplanet.ui.profile.FeedbackScreen
 import com.zhelearn.csustplanet.ui.profile.FeedbackSurveyScreen
@@ -159,6 +160,7 @@ internal fun CSUSTPlanetApp(
     preferences: UserPreferencesRepository,
     gradeRepository: GradeRepository,
     profileRepository: ProfileRepository,
+    licensesRepository: OpenSourceLicensesRepository,
     courseScheduleRepository: CourseScheduleRepository,
     scheduleEventRepository: ScheduleEventRepository,
     examScheduleRepository: ExamScheduleRepository,
@@ -247,7 +249,7 @@ internal fun CSUSTPlanetApp(
                 })
             }
             entry<FeedbackSurveyRoute> { FeedbackSurveyScreen(onBack = goBack) }
-            entry<AboutRoute> { AboutScreen(onBack = goBack) }
+            aboutEntries(licensesRepository, backStack, goBack)
             entry<UserAgreementRoute> { UserAgreementScreen(onBack = goBack) }
             entry<ProfileDetailRoute> {
                 val model = viewModel { ProfileDetailViewModel(profileRepository) }
