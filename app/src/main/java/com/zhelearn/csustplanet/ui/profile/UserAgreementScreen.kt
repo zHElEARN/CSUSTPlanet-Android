@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -25,16 +24,15 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.mikepenz.markdown.annotator.annotatorSettings
 import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.model.markdownAnnotator
 import org.intellij.markdown.MarkdownElementTypes
 import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.markdownTypography
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.appMarkdownTypography
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import java.io.IOException
 
@@ -63,10 +61,7 @@ internal fun UserAgreementScreen(onBack: () -> Unit) {
         val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
             .verticalScroll(rememberScrollState()).padding(16.dp)
         if (agreement != null) CompositionLocalProvider(LocalUriHandler provides safeUriHandler) {
-            val typography = markdownTypography(
-                h1 = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
-                h2 = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-            )
+            val typography = appMarkdownTypography()
             val defaultSettings = annotatorSettings(
                 linkTextSpanStyle = typography.textLink,
                 codeSpanStyle = SpanStyle(),

@@ -82,7 +82,7 @@ private fun AnnouncementCard(item: Announcement, unread: Boolean) {
             }
             if (item.content.isNotEmpty()) {
                 HorizontalDivider()
-                SelectionContainer { Markdown(item.content, modifier = Modifier.fillMaxWidth()) }
+                SelectionContainer { Markdown(item.content, modifier = Modifier.fillMaxWidth(), typography = appMarkdownTypography()) }
             }
             Text(stringResource(R.string.announcement_published, relativeDateText(Instant.ofEpochMilli(item.createdAtMillis), Instant.now(), locale)),
                 Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

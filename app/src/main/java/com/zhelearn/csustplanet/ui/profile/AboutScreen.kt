@@ -40,6 +40,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.mikepenz.markdown.m3.Markdown
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.appMarkdownTypography
 import java.io.IOException
 
 @Composable
@@ -89,7 +90,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            if (about != null) Markdown(about, modifier = Modifier.fillMaxWidth())
+            if (about != null) Markdown(about, modifier = Modifier.fillMaxWidth(), typography = appMarkdownTypography())
             else Text(stringResource(R.string.about_load_error))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.about_more), Modifier.padding(horizontal = 4.dp),
