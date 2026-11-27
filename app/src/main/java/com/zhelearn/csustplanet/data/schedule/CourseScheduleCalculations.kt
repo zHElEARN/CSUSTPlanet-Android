@@ -25,7 +25,8 @@ internal val schoolZone: ZoneId = ZoneId.of("Asia/Shanghai")
 internal fun LocalDate.toCalendarDate() = CalendarDate(year, monthValue.toUInt(), dayOfMonth.toUInt())
 internal fun CalendarDate.toLocalDate(): LocalDate = LocalDate.of(year, month.toInt(), day.toInt())
 
-internal fun calculateSchedule(schedule: SchoolSchedule, today: LocalDate, weekCount: Int): ScheduleCalculations {
+internal fun calculateSchedule(schedule: CourseScheduleData, today: LocalDate): ScheduleCalculations {
+    val weekCount = schedule.resolvedWeekCount
     val start = LocalDate.parse(schedule.startDate).toCalendarDate()
     val status = semesterStatus(start, today.toCalendarDate(), weekCount.toLong())
     val courses = schedule.toRustCourses()
@@ -39,7 +40,7 @@ internal fun calculateSchedule(schedule: SchoolSchedule, today: LocalDate, weekC
     )
 }
 
-internal fun SchoolSchedule.toRustCourses(): List<EduCourse> = courses.map { course ->
+internal fun CourseScheduleData.toRustCourses(): List<EduCourse> = courses.map { course ->
         EduCourse(course.name, course.group, course.teacher, course.sessions.map { session ->
             val day = when (session.day) {
                 1 -> DayOfWeek.MONDAY
@@ -54,7 +55,7 @@ internal fun SchoolSchedule.toRustCourses(): List<EduCourse> = courses.map { cou
             RustSession(session.weeks.map(Int::toLong), session.start.toLong(), session.end.toLong(), day, session.classroom)
         })
     }
-internal fun SchoolSchedule.occurrence(index: com.zhelearn.csustkit.CourseOccurrence): ScheduledOccurrence {
+internal fun CourseScheduleData.occurrence(index: com.zhelearn.csustkit.CourseOccurrence): ScheduledOccurrence {
     val course = courses[index.courseIndex.toInt()]
     return ScheduledOccurrence(course, course.sessions[index.sessionIndex.toInt()])
 }

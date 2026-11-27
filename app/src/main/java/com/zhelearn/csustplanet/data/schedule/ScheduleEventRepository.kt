@@ -22,7 +22,7 @@ internal class ScheduleEventRepository(
     electricity: ElectricityRepository,
 ) {
     private val cachedEvents = combine(
-        courses.cachedSchedule.map { courseEvents(it?.value) }.flowOn(Dispatchers.Default),
+        courses.activeCourseSchedule.map(::courseEvents).flowOn(Dispatchers.Default),
         physics.cachedSchedule.map { physicsEvents(it?.value.orEmpty()) }.flowOn(Dispatchers.Default),
         exams.cachedExams.map { examEvents(it?.value.orEmpty()) }.flowOn(Dispatchers.Default),
         mooc.cachedGroups.map { assignmentEvents(it?.value.orEmpty()) }.flowOn(Dispatchers.Default),

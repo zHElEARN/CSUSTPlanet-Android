@@ -6,13 +6,11 @@ import com.zhelearn.csustkit.SemesterStatus
 import com.zhelearn.csustkit.coursesOn
 import com.zhelearn.csustkit.semesterStatus
 import com.zhelearn.csustkit.unfinishedCourses
-import com.zhelearn.csustplanet.data.cache.Cached
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
-import com.zhelearn.csustplanet.data.schedule.SchoolSchedule
+import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
 import com.zhelearn.csustplanet.data.schedule.occurrence
 import com.zhelearn.csustplanet.data.schedule.schoolSectionTimes
-import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
 import com.zhelearn.csustplanet.data.schedule.schoolZone
 import com.zhelearn.csustplanet.data.schedule.toCalendarDate
 import com.zhelearn.csustplanet.data.schedule.toRustCourses
@@ -33,7 +31,7 @@ internal sealed interface CourseDisplay {
     data class Tomorrow(val hadCoursesToday: Boolean, val courses: List<OverviewCourse>) : CourseDisplay
 }
 internal data class OverviewState(
-    val cached: Cached<SchoolSchedule>? = null,
+    val activeSchedule: ActiveCourseSchedule? = null,
     val date: LocalDate = LocalDate.now(schoolZone),
     val week: Long? = null,
     val display: CourseDisplay = CourseDisplay.Empty,
@@ -46,13 +44,13 @@ internal class OverviewViewModel(repository: CourseScheduleRepository) : ViewMod
             delay(60_000)
         }
     }
-    val state = combine(repository.cachedSchedule, clock) { cached, now ->
+    val state = combine(repository.activeCourseSchedule, clock) { active, now ->
         val today = now.atZone(schoolZone).toLocalDate()
-        val schedule = cached?.value
-        if (schedule == null) OverviewState(date = today)
+        val schedule = active.data
+        if (schedule == null) OverviewState(activeSchedule = active, date = today)
         else {
             val start = LocalDate.parse(schedule.startDate).toCalendarDate()
-            val weekCount = schoolWeekCount().toLong()
+            val weekCount = schedule.resolvedWeekCount.toLong()
             val status = semesterStatus(start, today.toCalendarDate(), weekCount)
             val display = when (status) {
                 is SemesterStatus.BeforeSemester -> CourseDisplay.BeforeSemester(status.daysUntilStart)
@@ -73,7 +71,7 @@ internal class OverviewViewModel(repository: CourseScheduleRepository) : ViewMod
                     }
                 }
             }
-            OverviewState(cached, today, (status as? SemesterStatus.InSemester)?.week, display)
+            OverviewState(active, today, (status as? SemesterStatus.InSemester)?.week, display)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewState())
 }

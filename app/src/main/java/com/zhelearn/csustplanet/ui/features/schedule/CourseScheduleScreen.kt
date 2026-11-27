@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,20 +39,29 @@ private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
 @Composable
 internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRefresh: () -> Unit,
     onOpenSemesters: () -> Unit, onLoadSemesters: () -> Unit, onChooseSemester: (String?) -> Unit, onApplySemester: () -> Unit,
-    onWeek: (Int) -> Unit, onErrorShown: () -> Unit) {
-    var semesterSheet by remember { mutableStateOf(false) }
-    var weekMenu by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Occurrence?>(null) }
+    onWeek: (Int) -> Unit, onErrorShown: () -> Unit, onOpenSettings: () -> Unit) {
+    var semesterSheet by remember(state.customScheduleId) { mutableStateOf(false) }
+    var weekMenu by remember(state.customScheduleId) { mutableStateOf(false) }
+    var selected by remember(state.customScheduleId) { mutableStateOf<Occurrence?>(null) }
     val snack = remember { SnackbarHostState() }
     SnackbarMessage(snack, state.error, onErrorShown)
     Scaffold(topBar = {
-        PageTopAppBar(stringResource(R.string.feature_timetable), onBack,
-            state.selectedSemester?.let { "学期$it" } ?: "默认学期") {
-            IconButton(onClick = onRefresh, enabled = !state.loading) {
-                if (state.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Outlined.Refresh, "刷新")
+        val subtitle = if (state.isCustom) state.scheduleName else state.selectedSemester?.let {
+            stringResource(R.string.course_schedule_semester_title, it)
+        } ?: stringResource(R.string.overview_default_semester)
+        PageTopAppBar(stringResource(R.string.feature_timetable), onBack, subtitle) {
+            if (state.ready && !state.isCustom) {
+                IconButton(onClick = onRefresh, enabled = !state.loading) {
+                    if (state.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Outlined.Refresh, stringResource(R.string.course_schedule_refresh))
+                }
+                IconButton(onClick = { semesterSheet = true; onOpenSemesters() }, enabled = !state.loading) {
+                    Icon(Icons.Outlined.Tune, stringResource(R.string.course_schedule_choose_semester))
+                }
             }
-            IconButton(onClick = { semesterSheet = true; onOpenSemesters() }, enabled = !state.loading) { Icon(Icons.Outlined.Tune, "学期选择") }
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Outlined.Settings, stringResource(R.string.custom_schedule_settings))
+            }
         }
     }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -71,15 +81,21 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
                 CourseScheduleRemarks(state.schedule?.remarks.orEmpty())
             }
             when {
-                state.schedule == null && state.loading -> CenteredLoadingIndicator(Modifier.weight(1f).fillMaxWidth())
+                state.schedule == null && (!state.ready || state.loading) -> CenteredLoadingIndicator(Modifier.weight(1f).fillMaxWidth())
                 state.schedule == null -> EmptyState(R.string.course_schedule_empty, Modifier.fillMaxSize())
                 else -> {
                     val schedule = state.schedule
-                    val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { state.weekCount })
-                    LaunchedEffect(state.week) { if (pager.currentPage != state.week - 1) pager.animateScrollToPage(state.week - 1) }
-                    LaunchedEffect(pager.settledPage) { if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1) }
-                    HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                        ScheduleTable(schedule, state.calculations!!, state.sectionTimes, page + 1, onSelect = { selected = it })
+                    key(state.customScheduleId, schedule.startDate, state.weekCount) {
+                        val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { state.weekCount })
+                        LaunchedEffect(state.week) {
+                            if (pager.currentPage != state.week - 1) pager.animateScrollToPage(state.week - 1)
+                        }
+                        LaunchedEffect(pager.settledPage) {
+                            if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1)
+                        }
+                        HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                            ScheduleTable(schedule, state.calculations!!, state.sectionTimes, page + 1, onSelect = { selected = it })
+                        }
                     }
                 }
             }
@@ -97,7 +113,7 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
 }
 
 @Composable
-private fun ScheduleTable(schedule: SchoolSchedule, calculations: ScheduleCalculations, sectionTimes: List<SectionTime>, week: Int, onSelect: (Occurrence) -> Unit) {
+private fun ScheduleTable(schedule: CourseScheduleData, calculations: ScheduleCalculations, sectionTimes: List<SectionTime>, week: Int, onSelect: (Occurrence) -> Unit) {
     val dates = calculations.datesByWeek[week - 1]
     val occurrences = calculations.coursesByWeek[week].orEmpty().filter {
         it.session.start >= 1 && it.session.end >= it.session.start && it.session.end <= sectionTimes.size

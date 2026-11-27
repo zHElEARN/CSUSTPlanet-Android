@@ -69,7 +69,7 @@ import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
-import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
+import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntries
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.overview.OverviewRoute
 import com.zhelearn.csustplanet.ui.features.overview.OverviewViewModel
@@ -259,7 +259,7 @@ internal fun CSUSTPlanetApp(
                 backStack = backStack,
                 onBack = goBack,
             )
-            courseScheduleEntry(repository = courseScheduleRepository, onBack = goBack)
+            courseScheduleEntries(repository = courseScheduleRepository, onBack = goBack, onOpen = { backStack.add(it) })
             electricityEntries(electricityRepository, goBack) { route -> backStack.add(route) }
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
             examQueryEntry(onBack = goBack)

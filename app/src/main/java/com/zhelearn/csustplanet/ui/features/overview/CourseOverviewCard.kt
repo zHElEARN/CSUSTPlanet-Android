@@ -38,13 +38,13 @@ internal fun CourseOverviewCard(
     onOpenSchedule: () -> Unit,
     onSelectCourse: (ScheduledOccurrence) -> Unit,
 ) {
-    val scheduleCourses = state.cached?.value?.courses.orEmpty()
+    val scheduleCourses = state.activeSchedule?.data?.courses.orEmpty()
     val colors = remember(scheduleCourses) { courseColors(scheduleCourses) }
     Card(onClick = onOpenSchedule, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.overview_my_schedule), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(state.cached?.value?.semester ?: stringResource(R.string.overview_default_semester),
+                Text(state.activeSchedule?.name ?: stringResource(R.string.overview_default_semester),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when (val display = state.display) {

@@ -3,8 +3,9 @@ package com.zhelearn.csustplanet.ui.features.schedule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
-import com.zhelearn.csustplanet.data.schedule.SchoolSchedule
+import com.zhelearn.csustplanet.data.schedule.CourseScheduleData
 import com.zhelearn.csustplanet.data.schedule.ScheduleCalculations
 import com.zhelearn.csustplanet.data.schedule.calculateSchedule
 import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
@@ -22,10 +23,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 
 internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<SectionTime>,
-    val schedule: SchoolSchedule? = null, val calculations: ScheduleCalculations? = null, val week: Int = 1, val currentWeek: Int? = null,
+    val schedule: CourseScheduleData? = null, val calculations: ScheduleCalculations? = null, val week: Int = 1, val currentWeek: Int? = null,
     val cachedAt: Long? = null,
+    val ready: Boolean = false, val customScheduleId: String? = null, val scheduleName: String? = null,
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
-    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null)
+    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null) {
+    val isCustom: Boolean get() = customScheduleId != null
+}
 internal class CourseScheduleViewModel(private val repository: CourseScheduleRepository) : ViewModel() {
     private val mutable = MutableStateFlow(ScheduleState(weekCount = schoolWeekCount(), sectionTimes = schoolSectionTimes()))
     val state = mutable.asStateFlow()
@@ -33,22 +37,37 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
     private var semestersGeneration = 0
     init {
         viewModelScope.launch {
-            repository.cachedSchedule.collect { cached ->
-                val schedule = cached?.value
-                if (schedule == null) mutable.update { it.copy(schedule = null, calculations = null, currentWeek = null, cachedAt = null) }
-                else applySchedule(schedule, cached.cachedAt)
+            repository.activeCourseSchedule.collect { active ->
+                val first = !mutable.value.ready
+                applySchedule(active)
+                if (first && !active.isCustom) refresh(null)
             }
         }
-        refresh(null)
     }
-    private fun applySchedule(schedule: SchoolSchedule, cachedAt: Long) {
-        val calculations = calculateSchedule(schedule, LocalDate.now(schoolZone), mutable.value.weekCount)
-        val week = calculations.currentWeek
-        mutable.update { it.copy(schedule = schedule, calculations = calculations, currentWeek = week, week = week ?: it.week,
-            selectedSemester = schedule.semester, cachedAt = cachedAt) }
+
+    private fun applySchedule(active: ActiveCourseSchedule) {
+        val schedule = active.data
+        val weekCount = schedule?.resolvedWeekCount ?: schoolWeekCount()
+        val calculations = schedule?.let { calculateSchedule(it, LocalDate.now(schoolZone)) }
+        val currentWeek = calculations?.currentWeek
+        mutable.update {
+            it.copy(
+                ready = true,
+                customScheduleId = active.customId,
+                scheduleName = active.name,
+                schedule = schedule,
+                calculations = calculations,
+                weekCount = weekCount,
+                currentWeek = currentWeek,
+                week = currentWeek ?: it.week.coerceAtMost(weekCount),
+                selectedSemester = schedule?.semester,
+                cachedAt = active.cachedAt,
+            )
+        }
     }
+
     fun refresh(semester: String? = mutable.value.selectedSemester) {
-        if (mutable.value.loading) return
+        if (!mutable.value.ready || mutable.value.isCustom || mutable.value.loading) return
         mutable.update { it.copy(loading = true) }
         viewModelScope.launch {
             try { repository.refresh(semester) }
@@ -65,7 +84,7 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
         loadSemesters()
     }
     fun loadSemesters() {
-        if (mutable.value.semestersLoading) return
+        if (mutable.value.isCustom || mutable.value.semestersLoading) return
         mutable.update { it.copy(semestersLoading = true) }
         val generation = semestersGeneration
         semestersJob = viewModelScope.launch {

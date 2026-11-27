@@ -21,12 +21,12 @@ private val weekdays = listOf(
     R.string.schedule_weekday_friday, R.string.schedule_weekday_saturday,
 )
 
-internal fun courseEvents(schedule: SchoolSchedule?): List<ScheduleEvent> {
-    schedule ?: return emptyList()
+internal fun courseEvents(active: ActiveCourseSchedule): List<ScheduleEvent> {
+    val schedule = active.data ?: return emptyList()
     val start = LocalDate.parse(schedule.startDate).toCalendarDate()
     val rustCourses = schedule.toRustCourses()
-    val weekCount = schoolWeekCount()
-    val scheduleKey = "default:${schedule.semester ?: "unknown"}"
+    val weekCount = schedule.resolvedWeekCount
+    val scheduleKey = active.customId?.let { "custom:$it" } ?: "default:${schedule.semester ?: "unknown"}"
     return buildList {
         schedule.courses.forEachIndexed { courseIndex, course ->
             val courseKey = listOf(courseIndex, course.name, course.group.orEmpty(), course.teacher.orEmpty()).joinToString(":")
@@ -46,7 +46,7 @@ internal fun courseEvents(schedule: SchoolSchedule?): List<ScheduleEvent> {
                         subtitle = course.teacher,
                         location = session.classroom,
                         details = listOfNotNull(
-                            detail(R.string.schedule_field_timetable, schedule.semester),
+                            detail(R.string.schedule_field_timetable, active.name),
                             detail(R.string.schedule_field_week, R.string.schedule_course_week, week),
                             detail(R.string.schedule_field_weekday, weekdays[day]),
                             detail(R.string.schedule_field_sections, R.string.schedule_sections, session.start, session.end),
