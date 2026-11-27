@@ -6,7 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zhelearn.csustplanet.data.overview.OverviewSettingsRepository
 import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
+import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
+import com.zhelearn.csustplanet.ui.components.EmptyState
+import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
@@ -18,6 +22,7 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 internal fun OverviewRoute(
     state: OverviewState,
     announcementRepository: AnnouncementRepository,
+    overviewSettingsRepository: OverviewSettingsRepository,
     onOpenAnnouncements: () -> Unit,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
@@ -33,6 +38,8 @@ internal fun OverviewRoute(
     onOpenExams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val settingsModel = viewModel { OverviewSettingsViewModel(overviewSettingsRepository) }
+    val settingsState by settingsModel.state.collectAsStateWithLifecycle()
     val announcementModel = viewModel { AnnouncementOverviewViewModel(announcementRepository) }
     val announcementState by announcementModel.state.collectAsStateWithLifecycle()
     val gradeModel = viewModel { GradeOverviewViewModel(gradeRepository) }
@@ -45,13 +52,24 @@ internal fun OverviewRoute(
     val chaoxingState by chaoxingModel.state.collectAsStateWithLifecycle()
     val examModel = viewModel { ExamOverviewViewModel(examRepository) }
     val examState by examModel.state.collectAsStateWithLifecycle()
+    SnackbarMessage(snackbarHostState, R.string.overview_settings_save_error.takeIf { settingsState.saveFailed }, settingsModel::clearError)
     SnackbarMessage(snackbarHostState, announcementState.error, announcementModel::clearError)
     SnackbarMessage(snackbarHostState, gradeState.error, gradeModel::clearError)
     SnackbarMessage(snackbarHostState, dormState.error, dormModel::clearError)
     SnackbarMessage(snackbarHostState, assignmentsState.error, assignmentsModel::clearError)
     SnackbarMessage(snackbarHostState, chaoxingState.error, chaoxingModel::clearError)
     SnackbarMessage(snackbarHostState, examState.error, examModel::clearError)
+    val settings = settingsState.settings
+    if (settings == null) {
+        if (settingsState.readFailed) EmptyState(R.string.overview_settings_read_error, modifier)
+        else CenteredLoadingIndicator(modifier)
+        return
+    }
     OverviewScreen(
+        settings = settings,
+        settingsSaving = settingsState.saving,
+        onGradeHidden = settingsModel::setGradeHidden,
+        onDormHidden = settingsModel::setDormHidden,
         state = state,
         announcementState = announcementState,
         onOpenAnnouncements = onOpenAnnouncements,

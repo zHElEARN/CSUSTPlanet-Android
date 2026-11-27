@@ -15,10 +15,12 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -47,6 +49,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustkit.ConnectionMode
+import com.zhelearn.csustplanet.data.overview.OverviewSettingsRepository
+import com.zhelearn.csustplanet.ui.features.overview.OverviewSettingsRoute
+import com.zhelearn.csustplanet.ui.features.overview.overviewSettingsEntry
 import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
 import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementRoute
 import com.zhelearn.csustplanet.ui.features.announcement.announcementEntry
@@ -161,6 +166,7 @@ internal fun CSUSTPlanetApp(
     moocRepository: MoocRepository,
     schoolCalendarRepository: SchoolCalendarRepository,
     announcementRepository: AnnouncementRepository,
+    overviewSettingsRepository: OverviewSettingsRepository,
     classroomRepository: ClassroomRepository,
     physicsRepository: PhysicsRepository,
     themeMode: ThemeMode,
@@ -198,6 +204,7 @@ internal fun CSUSTPlanetApp(
                 MainScreen(
                     authState = authState.value,
                     announcementRepository = announcementRepository,
+                    overviewSettingsRepository = overviewSettingsRepository,
                     courseScheduleRepository = courseScheduleRepository,
                     gradeRepository = gradeRepository,
                     electricityRepository = electricityRepository,
@@ -218,6 +225,7 @@ internal fun CSUSTPlanetApp(
                 )
             }
             announcementEntry(announcementRepository, goBack)
+            overviewSettingsEntry(overviewSettingsRepository, goBack)
             entry<LoginRoute> {
                 LoginScreen(
                     state = authState.value,
@@ -280,6 +288,7 @@ internal fun CSUSTPlanetApp(
 private fun MainScreen(
     authState: AuthState,
     announcementRepository: AnnouncementRepository,
+    overviewSettingsRepository: OverviewSettingsRepository,
     courseScheduleRepository: CourseScheduleRepository,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
@@ -319,6 +328,12 @@ private fun MainScreen(
             if (selectedTab == AppTab.Overview || selectedTab == AppTab.Features || selectedTab == AppTab.Profile) {
                 TopAppBar(title = {
                     AppBarTitle(stringResource(selectedTab.titleRes), overviewState?.let { overviewSubtitle(it) })
+                }, actions = {
+                    if (selectedTab == AppTab.Overview) {
+                        IconButton(onClick = { onOpenFeature(OverviewSettingsRoute) }) {
+                            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.overview_settings_title))
+                        }
+                    }
                 })
             }
         },
@@ -366,6 +381,7 @@ private fun MainScreen(
                         OverviewRoute(
                             state = overviewState,
                             announcementRepository = announcementRepository,
+                            overviewSettingsRepository = overviewSettingsRepository,
                             onOpenAnnouncements = { onOpenFeature(AnnouncementRoute) },
                             gradeRepository = gradeRepository,
                             electricityRepository = electricityRepository,

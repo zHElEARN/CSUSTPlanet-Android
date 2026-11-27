@@ -471,4 +471,24 @@
     <string name="announcement_pinned">置顶</string>
     <string name="announcement_unread">未读</string>
     <string name="announcement_published">发布于：%1$s</string>
+    <string name="overview_settings_title">概览设置</string>
+    <string name="overview_settings_order">卡片顺序</string>
+    <string name="overview_settings_order_hint">拖动右侧手柄调整卡片顺序</string>
+    <string name="overview_settings_move_up">上移%1$s</string>
+    <string name="overview_settings_move_down">下移%1$s</string>
+    <string name="overview_settings_drag">拖动%1$s</string>
+    <string name="overview_settings_privacy">隐私</string>
+    <string name="overview_settings_hide_grades">隐藏成绩</string>
+    <string name="overview_settings_hide_dorm">隐藏宿舍电量</string>
+    <string name="overview_settings_privacy_hint">开启后，成绩查询卡片隐藏GPA、平均分和成绩趋势；宿舍电量卡片隐藏房间号、电量和电量趋势。</string>
+    <string name="overview_settings_reset">恢复默认设置</string>
+    <string name="overview_settings_reset_message">将卡片顺序、隐藏成绩与隐藏宿舍电量恢复为默认设置。</string>
+    <string name="overview_settings_restore">恢复</string>
+    <string name="overview_settings_read_error">无法读取概览设置，正在重试</string>
+    <string name="overview_settings_save_error">无法保存概览设置，请重试</string>
+    <string name="overview_hide_sensitive">隐藏数据</string>
+    <string name="overview_show_sensitive">显示数据</string>
+    <string name="overview_grade_hidden">成绩已隐藏</string>
+    <string name="overview_dorm_hidden">已隐藏</string>
+    <string name="overview_electricity_hidden">电量已隐藏</string>
 </resources>

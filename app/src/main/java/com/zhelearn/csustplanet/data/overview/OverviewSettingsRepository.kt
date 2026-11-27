@@ -1,0 +1,59 @@
+package com.zhelearn.csustplanet.data.overview
+
+import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
+import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.map
+
+internal enum class OverviewCard(val id: String) {
+    Course("course"), Grade("grade"), Dorm("dorm"), Assignments("assignment"),
+    ChaoxingAssignments("chaoxingAssignment"), Exam("exam"), Announcement("announcement"),
+}
+
+internal data class OverviewSettings(
+    val order: List<OverviewCard> = OverviewCard.entries,
+    val gradeHidden: Boolean = false,
+    val dormHidden: Boolean = false,
+)
+
+internal class OverviewSettingsRepository(context: Context) {
+    private val store = PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceFile = { context.preferencesDataStoreFile("overview_settings") },
+    )
+    private val orderKey = stringPreferencesKey("card_order")
+    private val gradeKey = booleanPreferencesKey("grade_hidden")
+    private val dormKey = booleanPreferencesKey("dorm_hidden")
+
+    val settings = store.data.map { values ->
+        val ids = values[orderKey]?.split(',')
+        val order = ids?.takeIf { it.size == OverviewCard.entries.size }
+            ?.mapNotNull { id -> OverviewCard.entries.find { it.id == id } }
+            ?.takeIf { it.size == OverviewCard.entries.size && it.distinct().size == OverviewCard.entries.size }
+            ?: OverviewCard.entries
+        OverviewSettings(order, values[gradeKey] ?: false, values[dormKey] ?: false) as OverviewSettings?
+    }.retryWhen { error, _ ->
+        if (error is IOException) {
+            emit(null)
+            delay(2_000)
+            true
+        } else false
+    }
+
+    suspend fun setOrder(order: List<OverviewCard>) {
+        require(order.size == OverviewCard.entries.size && order.toSet().size == OverviewCard.entries.size)
+        store.edit { it[orderKey] = order.joinToString(",") { card -> card.id } }
+    }
+
+    suspend fun setGradeHidden(hidden: Boolean) { store.edit { it[gradeKey] = hidden } }
+    suspend fun setDormHidden(hidden: Boolean) { store.edit { it[dormKey] = hidden } }
+    suspend fun reset() { store.edit { it.remove(orderKey); it.remove(gradeKey); it.remove(dormKey) } }
+}

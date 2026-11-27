@@ -3,12 +3,11 @@ package com.zhelearn.csustplanet.ui.features.overview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,13 +58,16 @@ import java.time.Instant
 import java.util.Locale
 
 @Composable
-internal fun DormOverviewCard(state: DormOverviewState, onOpen: () -> Unit, onRefresh: () -> Unit) {
+internal fun DormOverviewCard(state: DormOverviewState, isHidden: Boolean, toggleEnabled: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onRefresh: () -> Unit) {
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.overview_dorm_title), modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.overview_dorm_title), modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (state.dorm != null) OverviewHiddenToggle(isHidden, toggleEnabled, onToggle)
+                }
                 if (state.dorm != null) {
                     state.dorm.updatedAt?.let { LastUpdatedText(it, modifier = Modifier.padding(start = 8.dp)) }
                     IconButton(onClick = onRefresh, enabled = !state.querying) {
@@ -79,15 +81,26 @@ internal fun DormOverviewCard(state: DormOverviewState, onOpen: () -> Unit, onRe
                     CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 }
             } else {
-                Row(Modifier.fillMaxWidth().padding(end = 8.dp).height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(state.dorm?.room ?: stringResource(R.string.overview_dorm_unbound),
+                Row(Modifier.fillMaxWidth().padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f).heightIn(min = 88.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (state.dorm != null && isHidden) stringResource(R.string.overview_dorm_hidden)
+                            else state.dorm?.room ?: stringResource(R.string.overview_dorm_unbound),
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.weight(1f))
                         val electricity = state.dorm?.electricity
-                        if (electricity == null) {
+                        if (state.dorm != null && isHidden) {
+                            Row {
+                                Text(stringResource(R.string.overview_grade_placeholder),
+                                    modifier = Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium,
+                                    fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.overview_dorm_unit), modifier = Modifier.padding(start = 4.dp).alignByBaseline(),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(stringResource(R.string.overview_electricity_hidden), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (electricity == null) {
                             Text(stringResource(R.string.overview_dorm_add), style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(stringResource(R.string.overview_dorm_view), style = MaterialTheme.typography.bodySmall,
@@ -110,7 +123,7 @@ internal fun DormOverviewCard(state: DormOverviewState, onOpen: () -> Unit, onRe
                             }
                         }
                     }
-                    if (state.chartRecords.isNotEmpty()) {
+                    if (!isHidden && state.chartRecords.isNotEmpty()) {
                         DormOverviewChart(state.chartRecords, state.chartMinimum, state.chartMaximum,
                             Modifier.weight(1f).height(88.dp).padding(vertical = 4.dp))
                     } else {

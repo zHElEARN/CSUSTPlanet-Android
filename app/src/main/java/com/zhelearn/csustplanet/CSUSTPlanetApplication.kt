@@ -9,6 +9,7 @@ import com.zhelearn.csustkit.CsustSession
 import com.zhelearn.csustkit.EduHelper
 import com.zhelearn.csustkit.MoocHelper
 import com.zhelearn.csustkit.SsoHelper
+import com.zhelearn.csustplanet.data.overview.OverviewSettingsRepository
 import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
 import com.zhelearn.csustplanet.data.calendar.SchoolCalendarRepository
@@ -59,6 +60,7 @@ class CSUSTPlanetApplication : Application() {
     }
     internal val physicsRepository by lazy { PhysicsRepository(this, connectionMode, authRepository, lazy { networkSession }) }
     internal val classroomRepository by lazy { ClassroomRepository(this, authRepository, educationHelper) }
+    internal val overviewSettingsRepository by lazy { OverviewSettingsRepository(this) }
     internal val announcementRepository by lazy { AnnouncementRepository(this) }
     internal val schoolCalendarRepository by lazy { SchoolCalendarRepository() }
     internal val moocRepository by lazy { MoocRepository(this, authRepository, moocHelper) }

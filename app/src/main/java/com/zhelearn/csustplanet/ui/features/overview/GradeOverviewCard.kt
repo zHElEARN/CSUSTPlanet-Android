@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,13 +60,16 @@ import com.zhelearn.csustplanet.ui.components.LastUpdatedText
 import com.zhelearn.csustplanet.ui.features.grades.gradeColors
 
 @Composable
-internal fun GradeOverviewCard(state: GradeOverviewState, onOpen: () -> Unit, onRefresh: () -> Unit) {
+internal fun GradeOverviewCard(state: GradeOverviewState, isHidden: Boolean, toggleEnabled: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onRefresh: () -> Unit) {
     val colors = gradeColors()
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.feature_grades), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.feature_grades), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    OverviewHiddenToggle(isHidden, toggleEnabled, onToggle)
+                }
                 state.cachedAt?.let { LastUpdatedText(it, modifier = Modifier.padding(start = 8.dp)) }
                 IconButton(onClick = onRefresh, enabled = !state.isLoading) {
                     if (state.isLoading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
@@ -73,18 +77,19 @@ internal fun GradeOverviewCard(state: GradeOverviewState, onOpen: () -> Unit, on
                 }
             }
             Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f).heightIn(min = 80.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
                     val statistics = state.statistics
-                    Text(if (statistics == null) stringResource(R.string.overview_grade_placeholder) else stringResource(R.string.grades_statistics_decimal_value, statistics.gpa),
+                    Text(if (isHidden || statistics == null) stringResource(R.string.overview_grade_placeholder) else stringResource(R.string.grades_statistics_decimal_value, statistics.gpa),
                         fontSize = 32.sp, fontWeight = FontWeight.Bold,
-                        color = if (statistics == null) MaterialTheme.colorScheme.onSurfaceVariant else colors.point(statistics.gpa))
-                    Text(if (statistics == null) stringResource(R.string.overview_grade_empty) else stringResource(R.string.overview_grade_average, statistics.averageGrade),
+                        color = if (isHidden || statistics == null) MaterialTheme.colorScheme.onSurfaceVariant else colors.point(statistics.gpa))
+                    Text(if (isHidden) stringResource(R.string.overview_grade_hidden) else if (statistics == null) stringResource(R.string.overview_grade_empty) else stringResource(R.string.overview_grade_average, statistics.averageGrade),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                state.statistics?.semesters?.takeIf { it.isNotEmpty() }?.let { semesters ->
+                val semesters = if (isHidden) null else state.statistics?.semesters?.takeIf { it.isNotEmpty() }
+                if (semesters != null) {
                     GradeOverviewChart(semesters, semesters.map { colors.point(it.gpa) }, Modifier.weight(1f).height(80.dp))
-                } ?: Box(Modifier.weight(1f).height(80.dp))
+                } else Box(Modifier.weight(1f).height(80.dp))
             }
         }
     }
