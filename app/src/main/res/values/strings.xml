@@ -458,4 +458,17 @@
         <item>生活不只有课表，还有远方。</item><item>记得给心情放个假。</item><item>难得清闲，读一本好书。</item>
         <item>保持热爱，奔赴山海。</item><item>好心情是最好的良药。</item><item>偷得浮生半日闲。</item><item>愿你今天有个好梦。</item>
     </string-array>
+    <string name="announcement_query_error">无法获取公告，请刷新重试</string>
+    <string name="announcement_read_error">无法保存公告已读状态</string>
+    <string name="announcement_title">App公告</string>
+    <string name="announcement_mark_read">全部已读</string>
+    <string name="announcement_unread_count">%1$d 条未读公告</string>
+    <string name="announcement_no_unread">无未读公告</string>
+    <string name="announcement_unavailable">公告暂不可用</string>
+    <string name="announcement_total">共%1$d条公告</string>
+    <string name="announcement_empty">暂无公告</string>
+    <string name="announcement_empty_description">当前没有可展示的公告内容</string>
+    <string name="announcement_pinned">置顶</string>
+    <string name="announcement_unread">未读</string>
+    <string name="announcement_published">发布于：%1$s</string>
 </resources>

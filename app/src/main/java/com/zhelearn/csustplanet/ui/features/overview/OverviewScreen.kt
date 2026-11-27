@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementOverviewCard
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleDetailSheet
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,9 @@ import java.util.Locale
 @Composable
 internal fun OverviewScreen(
     state: OverviewState,
+    announcementState: AnnouncementOverviewState,
+    onOpenAnnouncements: () -> Unit,
+    onMarkAnnouncementsRead: () -> Unit,
     gradeState: GradeOverviewState,
     dormState: DormOverviewState,
     assignmentsState: AssignmentsOverviewState,
@@ -50,6 +54,7 @@ internal fun OverviewScreen(
         AssignmentsOverviewCard(assignmentsState, onOpenAssignments, onRefreshAssignments)
         ChaoxingOverviewCard(chaoxingState, onOpenChaoxing, onRefreshChaoxing)
         ExamOverviewCard(examState, onOpenExams, onRefreshExams)
+        AnnouncementOverviewCard(announcementState, onOpenAnnouncements, onMarkAnnouncementsRead)
     }
     selected?.let { CourseScheduleDetailSheet(it) { selected = null } }
 }

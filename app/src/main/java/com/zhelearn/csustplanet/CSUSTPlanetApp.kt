@@ -15,6 +15,8 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zhelearn.csustkit.ConnectionMode
+import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
+import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementRoute
+import com.zhelearn.csustplanet.ui.features.announcement.announcementEntry
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthRepository
@@ -99,6 +104,7 @@ import com.zhelearn.csustplanet.ui.profile.ProfileScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailScreen
 import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.flow.combine
 
 private fun navigationFadeTransition(): ContentTransform =
     fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
@@ -154,6 +160,7 @@ internal fun CSUSTPlanetApp(
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
     moocRepository: MoocRepository,
     schoolCalendarRepository: SchoolCalendarRepository,
+    announcementRepository: AnnouncementRepository,
     classroomRepository: ClassroomRepository,
     physicsRepository: PhysicsRepository,
     themeMode: ThemeMode,
@@ -190,6 +197,7 @@ internal fun CSUSTPlanetApp(
             entry<MainRoute> {
                 MainScreen(
                     authState = authState.value,
+                    announcementRepository = announcementRepository,
                     courseScheduleRepository = courseScheduleRepository,
                     gradeRepository = gradeRepository,
                     electricityRepository = electricityRepository,
@@ -209,6 +217,7 @@ internal fun CSUSTPlanetApp(
                     onThemeSaveErrorShown = onThemeSaveErrorShown,
                 )
             }
+            announcementEntry(announcementRepository, goBack)
             entry<LoginRoute> {
                 LoginScreen(
                     state = authState.value,
@@ -270,6 +279,7 @@ internal fun CSUSTPlanetApp(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MainScreen(
     authState: AuthState,
+    announcementRepository: AnnouncementRepository,
     courseScheduleRepository: CourseScheduleRepository,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
@@ -290,6 +300,11 @@ private fun MainScreen(
         val state by model.state.collectAsStateWithLifecycle()
         state
     } else null
+    val unreadAnnouncements by remember(announcementRepository) {
+        combine(announcementRepository.announcements, announcementRepository.readIds) { announcements, ids ->
+            announcements.orEmpty().count { it.id !in ids }
+        }
+    }.collectAsStateWithLifecycle(initialValue = 0)
     val screenState = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
     SnackbarMessage(
@@ -313,7 +328,13 @@ private fun MainScreen(
                     NavigationBarItem(
                         selected = tab == selectedTab,
                         onClick = { selectedTab = tab },
-                        icon = { Icon(tab.icon, contentDescription = null) },
+                        icon = {
+                            BadgedBox(badge = {
+                                if (tab == AppTab.Overview && unreadAnnouncements > 0) {
+                                    Badge { Text(unreadAnnouncements.toString()) }
+                                }
+                            }) { Icon(tab.icon, contentDescription = null) }
+                        },
                         label = { Text(stringResource(tab.titleRes)) },
                     )
                 }
@@ -344,6 +365,8 @@ private fun MainScreen(
                     if (overviewState != null) {
                         OverviewRoute(
                             state = overviewState,
+                            announcementRepository = announcementRepository,
+                            onOpenAnnouncements = { onOpenFeature(AnnouncementRoute) },
                             gradeRepository = gradeRepository,
                             electricityRepository = electricityRepository,
                             moocRepository = moocRepository,

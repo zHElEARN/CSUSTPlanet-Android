@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
@@ -16,6 +17,8 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 @Composable
 internal fun OverviewRoute(
     state: OverviewState,
+    announcementRepository: AnnouncementRepository,
+    onOpenAnnouncements: () -> Unit,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
     moocRepository: MoocRepository,
@@ -30,6 +33,8 @@ internal fun OverviewRoute(
     onOpenExams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val announcementModel = viewModel { AnnouncementOverviewViewModel(announcementRepository) }
+    val announcementState by announcementModel.state.collectAsStateWithLifecycle()
     val gradeModel = viewModel { GradeOverviewViewModel(gradeRepository) }
     val gradeState by gradeModel.state.collectAsStateWithLifecycle()
     val dormModel = viewModel { DormOverviewViewModel(electricityRepository) }
@@ -40,6 +45,7 @@ internal fun OverviewRoute(
     val chaoxingState by chaoxingModel.state.collectAsStateWithLifecycle()
     val examModel = viewModel { ExamOverviewViewModel(examRepository) }
     val examState by examModel.state.collectAsStateWithLifecycle()
+    SnackbarMessage(snackbarHostState, announcementState.error, announcementModel::clearError)
     SnackbarMessage(snackbarHostState, gradeState.error, gradeModel::clearError)
     SnackbarMessage(snackbarHostState, dormState.error, dormModel::clearError)
     SnackbarMessage(snackbarHostState, assignmentsState.error, assignmentsModel::clearError)
@@ -47,6 +53,9 @@ internal fun OverviewRoute(
     SnackbarMessage(snackbarHostState, examState.error, examModel::clearError)
     OverviewScreen(
         state = state,
+        announcementState = announcementState,
+        onOpenAnnouncements = onOpenAnnouncements,
+        onMarkAnnouncementsRead = announcementModel::markAllRead,
         gradeState = gradeState,
         dormState = dormState,
         assignmentsState = assignmentsState,
