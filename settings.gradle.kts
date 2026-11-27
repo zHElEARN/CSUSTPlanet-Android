@@ -9,18 +9,11 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    val csustkitDir = providers.fileContents(layout.settingsDirectory.file("user.properties"))
-        .asText.map { contents ->
-            Properties().apply { load(contents.reader()) }.getProperty("csustkitDir", "").trim()
-        }
-    val csustkitMavenRepo = providers.gradleProperty("csustkitMavenRepo")
-        .map { settingsDir.resolve(it) }
-        .orElse(csustkitDir.orElse("").map { directory ->
-            require(directory.isNotEmpty()) {
-                "Copy user.properties.template to user.properties and set csustkitDir to the csustkit-rs checkout."
-            }
+    val csustkitMavenDirectory = providers.fileContents(layout.settingsDirectory.file("user.properties"))
+        .asText.orElse("").map { contents ->
+            val directory = Properties().apply { load(contents.reader()) }.getProperty("csustkitDir", "")
             settingsDir.resolve(directory).resolve("android/build/maven")
-        })
+        }
 
     repositories {
         google()
@@ -29,7 +22,7 @@ dependencyResolutionManagement {
             forRepository {
                 maven {
                     name = "CSUSTKit"
-                    setUrl(csustkitMavenRepo.map { it.toURI() })
+                    setUrl(csustkitMavenDirectory.map { it.toURI() })
                 }
             }
             filter {

@@ -23,9 +23,6 @@ val userConfig = Properties().apply {
 val signingProperties = Properties().apply {
     rootProject.file("signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-fun apiHost(name: String): String =
-    userConfig.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: error("Missing $name in user.properties. Copy user.properties.template and configure both backend hosts.")
 fun buildConfigString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
@@ -69,11 +66,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostDev")))
+            buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostDev", "")))
         }
         release {
             signingConfig = signingConfigs.getByName("release")
-            buildConfigField("String", "PLANET_API_HOST", buildConfigString(apiHost("planetApiHostProd")))
+            buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostProd", "")))
         }
     }
 
@@ -116,8 +113,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }
 
-val rustDir = rootProject.file(userConfig.getProperty("csustkitDir", "").takeIf { it.isNotBlank() }
-    ?: error("Set csustkitDir in user.properties to generate Rust licenses."))
+val rustDir = rootProject.projectDir.resolve(userConfig.getProperty("csustkitDir", ""))
 val rustLicenseConfig = rootProject.layout.projectDirectory.file("licenses/cargo-about.toml")
 val rustLicenseOutput = layout.buildDirectory.file("generated/openSourceLicenses/cargo.json")
 val generateRustLicenses = tasks.register<Exec>("generateRustLicenses") {
