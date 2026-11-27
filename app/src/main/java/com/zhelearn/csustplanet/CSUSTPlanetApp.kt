@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -37,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -71,6 +68,7 @@ import com.zhelearn.csustplanet.ui.features.eval.evalEntry
 import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
+import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntry
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.overview.OverviewRoute
@@ -91,6 +89,7 @@ import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.AppBarTitle
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
+import com.zhelearn.csustplanet.ui.features.schedule.ScheduleRoute
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.exams.examScheduleEntry
@@ -160,6 +159,7 @@ internal fun CSUSTPlanetApp(
     gradeRepository: GradeRepository,
     profileRepository: ProfileRepository,
     courseScheduleRepository: CourseScheduleRepository,
+    scheduleEventRepository: ScheduleEventRepository,
     examScheduleRepository: ExamScheduleRepository,
     electricityRepository: ElectricityRepository,
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
@@ -206,6 +206,7 @@ internal fun CSUSTPlanetApp(
                     announcementRepository = announcementRepository,
                     overviewSettingsRepository = overviewSettingsRepository,
                     courseScheduleRepository = courseScheduleRepository,
+                    scheduleEventRepository = scheduleEventRepository,
                     gradeRepository = gradeRepository,
                     electricityRepository = electricityRepository,
                     moocRepository = moocRepository,
@@ -290,6 +291,7 @@ private fun MainScreen(
     announcementRepository: AnnouncementRepository,
     overviewSettingsRepository: OverviewSettingsRepository,
     courseScheduleRepository: CourseScheduleRepository,
+    scheduleEventRepository: ScheduleEventRepository,
     gradeRepository: GradeRepository,
     electricityRepository: ElectricityRepository,
     moocRepository: MoocRepository,
@@ -399,12 +401,10 @@ private fun MainScreen(
                         )
                     }
                 }
-                AppTab.Schedule -> Box(pageModifier, contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(selectedTab.titleRes),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                }
+                AppTab.Schedule -> ScheduleRoute(
+                    repository = scheduleEventRepository,
+                    modifier = pageModifier,
+                )
             }
         }
     }

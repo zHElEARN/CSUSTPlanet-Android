@@ -20,6 +20,7 @@ import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
+import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
@@ -75,6 +76,10 @@ class CSUSTPlanetApplication : Application() {
     }
     internal val chaoxingAssignmentsRepository by lazy {
         ChaoxingAssignmentsRepository(this, authRepository, chaoxingHelper)
+    }
+    internal val scheduleEventRepository by lazy {
+        ScheduleEventRepository(courseScheduleRepository, physicsRepository, examScheduleRepository,
+            moocRepository, chaoxingAssignmentsRepository, electricityRepository)
     }
 
     override fun onCreate() {

@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                         gradeRepository = planetApplication.gradeRepository,
                         profileRepository = planetApplication.profileRepository,
                         courseScheduleRepository = planetApplication.courseScheduleRepository,
+                        scheduleEventRepository = planetApplication.scheduleEventRepository,
                         electricityRepository = planetApplication.electricityRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,
                         physicsRepository = planetApplication.physicsRepository,
