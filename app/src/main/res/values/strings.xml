@@ -84,6 +84,7 @@
     <string name="feature_electricity">电量查询</string>
     <string name="feature_available_classrooms">空教室查询</string>
     <string name="feature_campus_map">校园地图</string>
+    <string name="feature_campus_map_unavailable">校园地图暂不支持</string>
     <string name="feature_school_calendar">校历</string>
     <string name="feature_electricity_recharge">电费充值</string>
     <string name="electricity_dorm_empty_title">暂无宿舍</string>

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.features.campusmap.CampusMapRoute
 import com.zhelearn.csustplanet.ui.features.calendar.SchoolCalendarRoute
 import com.zhelearn.csustplanet.ui.features.eval.EvalRoute
 import com.zhelearn.csustplanet.ui.features.physics.PhysicsScheduleRoute
@@ -115,7 +116,7 @@ private val featureGroups = listOf(
     FeatureGroup(R.string.features_campus_tools, listOf(
         FeatureEntry(R.string.feature_electricity, Icons.Outlined.Bolt, Color(0xFFA66A00), ElectricityRoute),
         FeatureEntry(R.string.feature_available_classrooms, Icons.Outlined.MeetingRoom, Blue, ClassroomRoute),
-        FeatureEntry(R.string.feature_campus_map, Icons.Outlined.Map, Color(0xFF168672)),
+        FeatureEntry(R.string.feature_campus_map, Icons.Outlined.Map, Color(0xFF168672), CampusMapRoute),
         FeatureEntry(R.string.feature_school_calendar, Icons.Outlined.Event, Color(0xFFC74879), SchoolCalendarRoute),
         FeatureEntry(R.string.feature_electricity_recharge, Icons.Outlined.Payments, Color(0xFF087E97), ElectricityRechargeRoute),
         FeatureEntry(R.string.feature_webvpn, Icons.Outlined.VpnLock, Color(0xFF626A79), WebVpnConverterRoute),

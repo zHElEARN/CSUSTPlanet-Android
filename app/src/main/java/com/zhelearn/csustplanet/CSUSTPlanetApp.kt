@@ -89,6 +89,7 @@ import com.zhelearn.csustplanet.ui.auth.ReloginCaptchaDialog
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.AppBarTitle
 import com.zhelearn.csustplanet.ui.features.FeaturesScreen
+import com.zhelearn.csustplanet.ui.features.campusmap.campusMapEntry
 import com.zhelearn.csustplanet.ui.features.schedule.ScheduleRoute
 import com.zhelearn.csustplanet.ui.features.chaoxing.chaoxingAssignmentsEntries
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
@@ -263,6 +264,7 @@ internal fun CSUSTPlanetApp(
             electricityEntries(electricityRepository, goBack) { route -> backStack.add(route) }
             examScheduleEntry(repository = examScheduleRepository, onBack = goBack)
             examQueryEntry(onBack = goBack)
+            campusMapEntry(onBack = goBack)
             webVpnConverterEntry(onBack = goBack)
             electricityRechargeEntry(auth, authState.value.account != null, connectionMode, goBack)
             evalEntry(auth, connectionMode, goBack)
