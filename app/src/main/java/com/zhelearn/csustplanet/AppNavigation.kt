@@ -74,17 +74,18 @@ internal class AppNavigationState(
     fun openFromMain(origin: MainTabRoute, route: NavKey, useDrawer: Boolean) {
         val originStack = backStacks.getValue(origin)
         if (activeRoot(useDrawer) != origin || originStack.lastOrNull() != origin) return
+        if (!openFeature(route)) originStack.add(route)
+    }
 
+    fun openFeature(route: NavKey): Boolean {
         val featureRoot = (route as? FeatureChildRoute)?.featureRoot ?: route
-        if (featureRoot !in featureRoots) {
-            originStack.add(route)
-            return
-        }
+        if (featureRoot !in featureRoots) return false
 
         val stack = backStacks.getValue(featureRoot)
         stack.clear()
         stack.add(route)
         selectRoot(featureRoot)
+        return true
     }
 
     fun parentRoot(root: NavKey, useDrawer: Boolean): NavKey? = when {

@@ -87,6 +87,5 @@ class CSUSTPlanetApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CsustKitAndroid.initialize(this)
-        networkReady.start()
     }
 }

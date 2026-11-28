@@ -1,5 +1,6 @@
 package com.zhelearn.csustplanet
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import com.zhelearn.csustkit.ConnectionMode
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,10 +22,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
+import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
 import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
+import com.zhelearn.csustplanet.widget.electricity.dormWidgetRequest
+
+private const val PENDING_DORM_WIDGET = "pending_dorm_widget"
 
 class MainActivity : ComponentActivity() {
+    private var pendingDormWidget by mutableStateOf<Long?>(null)
     private val appearanceViewModel by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer { AppearanceViewModel((application as CSUSTPlanetApplication).userPreferences) }
@@ -31,6 +40,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingDormWidget = if (savedInstanceState == null) {
+            dormWidgetRequest(intent)
+        } else {
+            savedInstanceState.getLong(PENDING_DORM_WIDGET, -1).takeIf { it >= 0 }
+        }
         enableEdgeToEdge()
         val planetApplication = application as CSUSTPlanetApplication
 
@@ -77,9 +91,21 @@ class MainActivity : ComponentActivity() {
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,
                         onThemeSaveErrorShown = appearanceViewModel::onSaveErrorShown,
+                        widgetDestination = pendingDormWidget?.let { if (it == 0L) ElectricityRoute else DormDetailRoute(it) },
+                        onWidgetDestinationOpened = { pendingDormWidget = null },
                     )
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        dormWidgetRequest(intent)?.let { pendingDormWidget = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingDormWidget?.let { outState.putLong(PENDING_DORM_WIDGET, it) }
     }
 }

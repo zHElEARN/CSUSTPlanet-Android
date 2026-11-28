@@ -166,6 +166,8 @@ internal fun CSUSTPlanetApp(
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
     onThemeSaveErrorShown: () -> Unit,
+    widgetDestination: NavKey?,
+    onWidgetDestinationOpened: () -> Unit,
 ) {
     val authState by auth.state.collectAsStateWithLifecycle()
     val useDrawer = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -187,6 +189,9 @@ internal fun CSUSTPlanetApp(
     )
 
     LaunchedEffect(useDrawer) { navigation.onLayoutChanged(useDrawer) }
+    LaunchedEffect(widgetDestination) {
+        if (widgetDestination != null && navigation.openFeature(widgetDestination)) onWidgetDestinationOpened()
+    }
     val profileStack = navigation.backStacks.getValue(MainTabRoute(AppTab.Profile))
     LaunchedEffect(authState.account, profileStack.lastOrNull()) {
         if (authState.account != null && profileStack.lastOrNull() == LoginRoute) {
