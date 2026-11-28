@@ -29,6 +29,7 @@ import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
 import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -37,6 +38,7 @@ internal fun OverviewSettingsScreen(
     state: OverviewSettingsState,
     onBack: () -> Unit,
     onOrder: (List<OverviewCard>) -> Unit,
+    onAutoSortEnabled: (Boolean) -> Unit,
     onGradeHidden: (Boolean) -> Unit,
     onDormHidden: (Boolean) -> Unit,
     onReset: () -> Unit,
@@ -56,7 +58,10 @@ internal fun OverviewSettingsScreen(
     }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.overview_settings_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         val settings = state.settings
         if (settings == null) {
             if (state.readFailed) EmptyState(R.string.overview_settings_read_error, modifier)
@@ -131,6 +136,28 @@ internal fun OverviewSettingsScreen(
                     Text(stringResource(R.string.overview_settings_order_hint), Modifier.padding(top = 12.dp),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                item(key = "layout") {
+                    Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.overview_settings_layout),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            SettingsSwitch(
+                                label = stringResource(R.string.overview_settings_auto_sort),
+                                checked = settings.autoSortEnabled,
+                                enabled = !state.saving && !dragging,
+                                onChange = onAutoSortEnabled,
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.overview_settings_auto_sort_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 item(key = "privacy-header") {
                     Text(stringResource(R.string.overview_settings_privacy), Modifier.padding(top = 20.dp, bottom = 12.dp),
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
@@ -138,8 +165,8 @@ internal fun OverviewSettingsScreen(
                 item(key = "privacy-switches") {
                     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column {
-                            PrivacySwitch(stringResource(R.string.overview_settings_hide_grades), settings.gradeHidden, !state.saving && !dragging, onGradeHidden)
-                            PrivacySwitch(stringResource(R.string.overview_settings_hide_dorm), settings.dormHidden, !state.saving && !dragging, onDormHidden)
+                            SettingsSwitch(stringResource(R.string.overview_settings_hide_grades), settings.gradeHidden, !state.saving && !dragging, onGradeHidden)
+                            SettingsSwitch(stringResource(R.string.overview_settings_hide_dorm), settings.dormHidden, !state.saving && !dragging, onDormHidden)
                         }
                     }
                 }
@@ -158,7 +185,7 @@ internal fun OverviewSettingsScreen(
 }
 
 @Composable
-private fun PrivacySwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingsSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
         .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))

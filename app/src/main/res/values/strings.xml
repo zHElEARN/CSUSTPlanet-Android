@@ -633,12 +633,15 @@
     <string name="overview_settings_move_up">上移%1$s</string>
     <string name="overview_settings_move_down">下移%1$s</string>
     <string name="overview_settings_drag">拖动%1$s</string>
+    <string name="overview_settings_layout">布局</string>
+    <string name="overview_settings_auto_sort">自动排序（仅宽屏）</string>
+    <string name="overview_settings_auto_sort_hint">开启后，宽屏下依次将卡片放入较短的一列。关闭后，按上方顺序左右交替排列。窄屏始终按卡片顺序显示一列。</string>
     <string name="overview_settings_privacy">隐私</string>
     <string name="overview_settings_hide_grades">隐藏成绩</string>
     <string name="overview_settings_hide_dorm">隐藏宿舍电量</string>
     <string name="overview_settings_privacy_hint">开启后，成绩查询卡片隐藏GPA、平均分和成绩趋势；宿舍电量卡片隐藏房间号、电量和电量趋势。</string>
     <string name="overview_settings_reset">恢复默认设置</string>
-    <string name="overview_settings_reset_message">将卡片顺序、隐藏成绩与隐藏宿舍电量恢复为默认设置。</string>
+    <string name="overview_settings_reset_message">将卡片顺序、自动排序、隐藏成绩与隐藏宿舍电量恢复为默认设置。</string>
     <string name="overview_settings_restore">恢复</string>
     <string name="overview_settings_read_error">无法读取概览设置，正在重试</string>
     <string name="overview_settings_save_error">无法保存概览设置，请重试</string>

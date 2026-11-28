@@ -14,6 +14,15 @@ internal fun EntryProviderScope<NavKey>.overviewSettingsEntry(repository: Overvi
     entry<OverviewSettingsRoute> {
         val model = viewModel { OverviewSettingsViewModel(repository) }
         val state by model.state.collectAsStateWithLifecycle()
-        OverviewSettingsScreen(state, onBack, model::setOrder, model::setGradeHidden, model::setDormHidden, model::reset, model::clearError)
+        OverviewSettingsScreen(
+            state = state,
+            onBack = onBack,
+            onOrder = model::setOrder,
+            onAutoSortEnabled = model::setAutoSortEnabled,
+            onGradeHidden = model::setGradeHidden,
+            onDormHidden = model::setDormHidden,
+            onReset = model::reset,
+            onClearError = model::clearError,
+        )
     }
 }

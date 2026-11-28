@@ -1,7 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.overview
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,12 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.overview.OverviewCard
 import com.zhelearn.csustplanet.data.overview.OverviewSettings
-import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementOverviewCard
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleDetailSheet
@@ -54,12 +56,11 @@ internal fun OverviewScreen(
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf<ScheduledOccurrence?>(null) }
-    Column(
+    OverviewCardsLayout(
+        autoSortEnabled = settings.autoSortEnabled,
         modifier = modifier.fillMaxSize()
-            .centeredContentWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         settings.order.forEach { card ->
             key(card) {
@@ -76,6 +77,35 @@ internal fun OverviewScreen(
         }
     }
     selected?.let { CourseScheduleDetailSheet(it) { selected = null } }
+}
+
+@Composable
+private fun OverviewCardsLayout(
+    autoSortEnabled: Boolean,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val twoColumns = LocalWindowInfo.current.containerDpSize.width >= 940.dp
+    val columnCount = if (twoColumns) 2 else 1
+    val spacing = if (twoColumns) 24.dp else 16.dp
+
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val gap = spacing.roundToPx()
+        val columnWidth = ((constraints.maxWidth - gap * (columnCount - 1)) / columnCount).coerceAtLeast(0)
+        val cardConstraints = Constraints.fixedWidth(columnWidth)
+        val columnHeights = IntArray(columnCount)
+        val placements = measurables.mapIndexed { index, measurable ->
+            val column = if (autoSortEnabled) columnHeights.indices.minBy { columnHeights[it] } else index % columnCount
+            val card = measurable.measure(cardConstraints)
+            val position = IntOffset(column * (columnWidth + gap), columnHeights[column])
+            columnHeights[column] += card.height + gap
+            card to position
+        }
+        val height = (columnHeights.max() - gap).coerceAtLeast(0)
+        layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+            placements.forEach { (card, position) -> card.placeRelative(position.x, position.y) }
+        }
+    }
 }
 
 @Composable

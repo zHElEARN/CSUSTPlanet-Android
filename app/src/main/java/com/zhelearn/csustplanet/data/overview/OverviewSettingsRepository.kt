@@ -22,6 +22,7 @@ internal data class OverviewSettings(
     val order: List<OverviewCard> = OverviewCard.entries,
     val gradeHidden: Boolean = false,
     val dormHidden: Boolean = false,
+    val autoSortEnabled: Boolean = true,
 )
 
 internal class OverviewSettingsRepository(context: Context) {
@@ -32,6 +33,7 @@ internal class OverviewSettingsRepository(context: Context) {
     private val orderKey = stringPreferencesKey("card_order")
     private val gradeKey = booleanPreferencesKey("grade_hidden")
     private val dormKey = booleanPreferencesKey("dorm_hidden")
+    private val autoSortKey = booleanPreferencesKey("auto_sort_enabled")
 
     val settings = store.data.map { values ->
         val ids = values[orderKey]?.split(',')
@@ -39,7 +41,12 @@ internal class OverviewSettingsRepository(context: Context) {
             ?.mapNotNull { id -> OverviewCard.entries.find { it.id == id } }
             ?.takeIf { it.size == OverviewCard.entries.size && it.distinct().size == OverviewCard.entries.size }
             ?: OverviewCard.entries
-        OverviewSettings(order, values[gradeKey] ?: false, values[dormKey] ?: false) as OverviewSettings?
+        OverviewSettings(
+            order = order,
+            gradeHidden = values[gradeKey] ?: false,
+            dormHidden = values[dormKey] ?: false,
+            autoSortEnabled = values[autoSortKey] ?: true,
+        ) as OverviewSettings?
     }.retryWhen { error, _ ->
         if (error is IOException) {
             emit(null)
@@ -55,5 +62,14 @@ internal class OverviewSettingsRepository(context: Context) {
 
     suspend fun setGradeHidden(hidden: Boolean) { store.edit { it[gradeKey] = hidden } }
     suspend fun setDormHidden(hidden: Boolean) { store.edit { it[dormKey] = hidden } }
-    suspend fun reset() { store.edit { it.remove(orderKey); it.remove(gradeKey); it.remove(dormKey) } }
+    suspend fun setAutoSortEnabled(enabled: Boolean) { store.edit { it[autoSortKey] = enabled } }
+
+    suspend fun reset() {
+        store.edit { values ->
+            values.remove(orderKey)
+            values.remove(gradeKey)
+            values.remove(dormKey)
+            values.remove(autoSortKey)
+        }
+    }
 }

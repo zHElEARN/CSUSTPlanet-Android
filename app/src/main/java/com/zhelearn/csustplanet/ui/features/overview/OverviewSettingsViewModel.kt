@@ -27,6 +27,7 @@ internal class OverviewSettingsViewModel(private val repository: OverviewSetting
     }
 
     fun setOrder(order: List<OverviewCard>) = save { repository.setOrder(order) }
+    fun setAutoSortEnabled(enabled: Boolean) = save { repository.setAutoSortEnabled(enabled) }
     fun setGradeHidden(hidden: Boolean) = save { repository.setGradeHidden(hidden) }
     fun setDormHidden(hidden: Boolean) = save { repository.setDormHidden(hidden) }
     fun reset() = save { repository.reset() }
