@@ -23,9 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
@@ -57,10 +61,14 @@ internal fun CourseOverviewCard(
                 is CourseDisplay.Today -> CourseRows(display.courses, colors, onSelectCourse)
                 is CourseDisplay.Tomorrow -> {
                     val reason = stringResource(if (display.hadCoursesToday) R.string.overview_courses_finished else R.string.overview_no_courses_today)
-                    if (display.courses.isEmpty()) EmptyCourse(reason, stringResource(R.string.overview_no_courses_tomorrow))
-                    else {
-                        Text(stringResource(R.string.overview_tomorrow_preview, reason, display.courses.size),
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (display.courses.isEmpty()) {
+                        EmptyCourse(
+                            reason,
+                            stringResource(R.string.overview_no_courses_tomorrow),
+                            textStyle = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        TomorrowPreviewStatus(reason, display.courses.size)
                         CourseRows(display.courses, colors, onSelectCourse)
                     }
                 }
@@ -70,10 +78,36 @@ internal fun CourseOverviewCard(
 }
 
 @Composable
-private fun EmptyCourse(text: String, subtitle: String? = null) {
+private fun TomorrowPreviewStatus(reason: String, courseCount: Int) {
+    val colors = MaterialTheme.colorScheme
+    val title = stringResource(R.string.overview_tomorrow_preview_title)
+    val countPrefix = stringResource(R.string.overview_tomorrow_course_count_prefix)
+    val countSuffix = stringResource(R.string.overview_tomorrow_course_count_suffix)
+    Text(
+        text = buildAnnotatedString {
+            append(reason)
+            append(' ')
+            withStyle(SpanStyle(color = colors.error)) { append(title) }
+            append(countPrefix)
+            append(' ')
+            withStyle(SpanStyle(color = colors.primary)) { append(courseCount.toString()) }
+            append(' ')
+            append(countSuffix)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurface,
+    )
+}
+
+@Composable
+private fun EmptyCourse(
+    text: String,
+    subtitle: String? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        Text(text, style = textStyle, textAlign = TextAlign.Center)
         subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
     }
 }

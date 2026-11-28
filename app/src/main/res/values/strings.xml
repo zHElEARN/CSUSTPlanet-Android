@@ -621,7 +621,9 @@
     <string name="overview_courses_finished">今天的课程已经上完啦</string>
     <string name="overview_no_courses_today">今天没有课程，好好休息吧</string>
     <string name="overview_no_courses_tomorrow">明天也没课哦</string>
-    <string name="overview_tomorrow_preview">%1$s 以下为明日课程，共 %2$d 节课程</string>
+    <string name="overview_tomorrow_preview_title">以下为明日课程</string>
+    <string name="overview_tomorrow_course_count_prefix">，共</string>
+    <string name="overview_tomorrow_course_count_suffix">节课程</string>
     <string name="overview_course_current">正在上课</string>
     <string-array name="overview_holiday_messages">
         <item>好好享受假期吧！</item><item>假期余额充足。</item><item>今天只管玩！</item>
