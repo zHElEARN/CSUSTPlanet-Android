@@ -11,8 +11,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
 import com.zhelearn.csustplanet.R
+
+internal val LocalPageBackButtonVisible = staticCompositionLocalOf { true }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,11 +28,13 @@ internal fun PageTopAppBar(
     TopAppBar(
         title = { AppBarTitle(title, subtitle) },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.auth_navigate_back),
-                )
+            if (LocalPageBackButtonVisible.current) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.auth_navigate_back),
+                    )
+                }
             }
         },
         actions = actions,

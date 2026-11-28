@@ -80,14 +80,14 @@ import com.zhelearn.csustplanet.ui.features.recharge.ElectricityRechargeRoute
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.webvpn.WebVpnConverterRoute
 
-private data class FeatureEntry(
+internal data class FeatureEntry(
     @get:StringRes val titleRes: Int,
     val icon: ImageVector,
     val color: Color,
     val route: NavKey? = null,
 )
 
-private data class FeatureGroup(
+internal data class FeatureGroup(
     @get:StringRes val titleRes: Int,
     val entries: List<FeatureEntry>,
     val featured: Boolean = false,
@@ -101,7 +101,7 @@ private val Blue = Color(0xFF2969C9)
 private val Green = Color(0xFF278447)
 private val Orange = Color(0xFFB9610C)
 
-private val featureGroups = listOf(
+internal val featureGroups = listOf(
     FeatureGroup(R.string.features_learning, listOf(
         FeatureEntry(R.string.feature_timetable, Icons.Outlined.DateRange, Purple, CourseScheduleRoute),
         FeatureEntry(R.string.feature_courses, Icons.AutoMirrored.Outlined.MenuBook, Indigo, CoursesRoute),

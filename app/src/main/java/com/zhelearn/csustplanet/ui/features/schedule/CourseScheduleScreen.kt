@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -83,8 +84,8 @@ internal fun CourseScheduleScreen(
         }
     }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
         val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+        val showInspector = LocalWindowInfo.current.containerDpSize.width >= 1000.dp
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            val showInspector = maxWidth >= 840.dp
             val inspectorWidth = (maxWidth / 3).coerceIn(300.dp, 400.dp)
             val panePadding = if (showInspector) PaddingValues(horizontal = 12.dp, vertical = 8.dp) else PaddingValues()
             SupportingPaneScaffold(

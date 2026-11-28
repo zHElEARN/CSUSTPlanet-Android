@@ -11,11 +11,11 @@ internal data object ElectricityRechargeRoute : NavKey
 
 internal fun EntryProviderScope<NavKey>.electricityRechargeEntry(
     auth: AuthRepository,
-    isSignedIn: Boolean,
+    isSignedIn: () -> Boolean,
     connectionMode: ConnectionMode,
     onBack: () -> Unit,
 ) {
     entry<ElectricityRechargeRoute> {
-        ElectricityRechargeScreen(isSignedIn, connectionMode, auth::exportCookies, onBack)
+        ElectricityRechargeScreen(isSignedIn(), connectionMode, auth::exportCookies, onBack)
     }
 }
