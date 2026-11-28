@@ -287,7 +287,7 @@ internal fun CSUSTPlanetApp(
                 appEntryProvider
             }
             rememberDecoratedNavEntries(
-                backStack = stack,
+                backStack = navigation.backStackForDisplay(root, useDrawer),
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
@@ -298,7 +298,6 @@ internal fun CSUSTPlanetApp(
     }
     val parentRoot = navigation.parentRoot(activeRoot, useDrawer)
     val entries = decoratedEntries[parentRoot].orEmpty() + decoratedEntries.getValue(activeRoot)
-        .drop(navigation.firstVisibleIndex(activeRoot, useDrawer))
 
     PermanentNavigationDrawer(
         drawerContent = {
