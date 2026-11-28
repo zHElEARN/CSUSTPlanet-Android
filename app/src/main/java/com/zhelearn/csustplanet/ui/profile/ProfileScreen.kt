@@ -53,6 +53,7 @@ import coil3.compose.SubcomposeAsyncImage
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthState
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 private data class ProfileOption(
     @get:StringRes val titleRes: Int,
@@ -98,7 +99,7 @@ internal fun ProfileScreen(
     }
 
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.centeredContentWidth(),
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {

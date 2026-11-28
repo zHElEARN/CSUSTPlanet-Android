@@ -40,6 +40,7 @@ import androidx.core.net.toUri
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import com.zhelearn.csustplanet.ui.components.webview.WebView
 import com.zhelearn.csustplanet.ui.components.webview.WebViewController
 import com.zhelearn.csustplanet.ui.components.webview.WebViewControlsToolbar
@@ -60,8 +61,15 @@ internal fun FeedbackScreen(onBack: () -> Unit, onOpenSurvey: () -> Unit) {
     }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.profile_feedback), onBack) },
         snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(stringResource(R.string.feedback_recommended), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMedium)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {

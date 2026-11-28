@@ -51,6 +51,7 @@ import androidx.core.net.toUri
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,8 +65,15 @@ internal fun WebVpnConverterScreen(state: WebVpnConverterState, onBack: () -> Un
     val convert = state.mode == WebVpnMode.Convert
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.webvpn_converter_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-            .verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 WebVpnMode.entries.forEachIndexed { index, mode ->
                     SegmentedButton(selected = state.mode == mode, onClick = { onSelectMode(mode) },

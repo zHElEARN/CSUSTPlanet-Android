@@ -53,6 +53,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.LocalDate
 
 @Composable
@@ -80,6 +81,7 @@ internal fun CourseScheduleSettingsScreen(
         onBack = onBack,
         loading = settings == null,
         snackbar = snackbar.takeIf { importing == null },
+        contentModifier = Modifier.centeredContentWidth(),
         actions = {
             Box {
                 IconButton(onClick = { addMenu = true }, enabled = settings != null && !state.saving) {
@@ -455,6 +457,7 @@ private fun CustomSchedulePage(
     onBack: () -> Unit,
     loading: Boolean,
     snackbar: SnackbarHostState?,
+    contentModifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
@@ -462,7 +465,7 @@ private fun CustomSchedulePage(
         topBar = { PageTopAppBar(title, onBack, actions = actions) },
         snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
     ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
+        val modifier = Modifier.fillMaxSize().padding(padding).then(contentModifier)
         if (loading) CenteredLoadingIndicator(modifier)
         else LazyColumn(
             modifier,

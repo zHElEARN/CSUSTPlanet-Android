@@ -57,7 +57,10 @@ internal fun AnnouncementListScreen(state: AnnouncementListState, onBack: () -> 
     Scaffold(topBar = {
         PageTopAppBar(stringResource(R.string.announcement_title), onBack, stringResource(R.string.announcement_total, state.announcements?.size ?: 0))
     }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (state.announcements == null && state.loading) CenteredLoadingIndicator(modifier)
         else RefreshableContent(state.loading, onRefresh, modifier) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

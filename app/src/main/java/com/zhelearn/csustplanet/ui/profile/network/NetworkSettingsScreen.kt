@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +73,14 @@ internal fun NetworkSettingsScreen(state: NetworkSettingsState, onBack: () -> Un
             dismissButton = { TextButton(onClick = { confirmDisable = false }) { Text(stringResource(R.string.auth_cancel)) } })
     }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.profile_network), onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(stringResource(R.string.network_section), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMedium)
             val canChange = !state.loading && !state.saving

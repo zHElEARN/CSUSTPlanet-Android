@@ -34,6 +34,7 @@ import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.appMarkdownTypography
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.io.IOException
 
 @Composable
@@ -58,8 +59,12 @@ internal fun UserAgreementScreen(onBack: () -> Unit) {
     SnackbarMessage(snackbar, error) { error = null }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.profile_agreement), onBack) },
         snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
         if (agreement != null) CompositionLocalProvider(LocalUriHandler provides safeUriHandler) {
             val typography = appMarkdownTypography()
             val defaultSettings = annotatorSettings(

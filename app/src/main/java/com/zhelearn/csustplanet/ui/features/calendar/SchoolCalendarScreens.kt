@@ -27,7 +27,10 @@ internal fun SchoolCalendarListScreen(state: CalendarListState, onBack: () -> Un
             }
         }
     }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (state.calendars.isEmpty() && state.loading) CenteredLoadingIndicator(modifier)
         else RefreshableContent(state.loading, refresh, modifier) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -57,7 +60,10 @@ internal fun SchoolCalendarDetailScreen(semester: String, state: CalendarDetailS
     Scaffold(topBar = {
         PageTopAppBar(stringResource(R.string.school_calendar_detail_title, semester), onBack, state.config?.subtitle)
     }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         val config = state.config
         if (config == null) {
             if (state.loading) CenteredLoadingIndicator(modifier)

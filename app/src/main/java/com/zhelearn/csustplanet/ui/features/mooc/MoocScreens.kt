@@ -45,7 +45,10 @@ private fun <T> ListFrame(title: String, subtitle: String, state: MoocState<T>, 
         if (state.loading) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
         else IconButton(onClick = refresh) { Icon(Icons.Outlined.Refresh, stringResource(R.string.mooc_query)) }
     } }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (state.data == null && state.loading) CenteredLoadingIndicator(modifier)
         else RefreshableContent(state.loading, refresh, modifier) { content() }
     }
@@ -111,7 +114,14 @@ internal fun CourseDetailScreen(course: CourseRecord, state: MoocState<List<Mooc
     val host = remember { SnackbarHostState() }
     SnackbarMessage(host, state.error, clear)
     Scaffold(topBar = { PageTopAppBar(course.name, onBack, course.teacher?.let { stringResource(R.string.mooc_teacher_subtitle, it) }) }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             item { CourseInfoSection(course, open) }
             item {
                 val now = System.currentTimeMillis()

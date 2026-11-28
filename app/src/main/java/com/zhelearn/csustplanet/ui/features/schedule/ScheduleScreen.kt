@@ -62,6 +62,7 @@ import com.zhelearn.csustplanet.data.schedule.ScheduleEvent
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventKind
 import com.zhelearn.csustplanet.data.schedule.schoolZone
 import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -145,7 +146,7 @@ internal fun ScheduleScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).centeredContentWidth()) {
             ScheduleDateHeader(activeDay, today, timeline?.eventDates.orEmpty(), onSelect = ::scrollToDate)
             if (timeline == null) {
                 CenteredLoadingIndicator(Modifier.fillMaxWidth().weight(1f))

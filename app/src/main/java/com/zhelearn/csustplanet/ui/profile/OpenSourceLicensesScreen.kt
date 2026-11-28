@@ -31,15 +31,20 @@ import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
 import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 @Composable
 internal fun OpenSourceLicensesScreen(state: LicensesState, onBack: () -> Unit, onOpen: (String) -> Unit) {
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.about_open_source), onBack) }) { padding ->
+        val contentModifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         when (state) {
-            LicensesState.Loading -> CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
-            LicensesState.Error -> EmptyState(R.string.licenses_load_error, Modifier.fillMaxSize().padding(padding))
+            LicensesState.Loading -> CenteredLoadingIndicator(contentModifier)
+            LicensesState.Error -> EmptyState(R.string.licenses_load_error, contentModifier)
             is LicensesState.Loaded -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+                modifier = contentModifier,
             ) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

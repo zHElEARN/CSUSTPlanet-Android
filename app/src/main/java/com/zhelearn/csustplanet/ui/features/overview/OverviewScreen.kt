@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.overview.OverviewCard
 import com.zhelearn.csustplanet.data.overview.OverviewSettings
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementOverviewCard
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleDetailSheet
@@ -53,8 +54,13 @@ internal fun OverviewScreen(
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf<ScheduledOccurrence?>(null) }
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = modifier.fillMaxSize()
+            .centeredContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         settings.order.forEach { card ->
             key(card) {
                 when (card) {

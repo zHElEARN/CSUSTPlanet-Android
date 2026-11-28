@@ -32,6 +32,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.Instant
 
 @Composable
@@ -66,7 +67,10 @@ internal fun ChaoxingAssignmentsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
-        val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val contentModifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (state.assignments == null && state.isLoading) {
             CenteredLoadingIndicator(contentModifier)
         } else {

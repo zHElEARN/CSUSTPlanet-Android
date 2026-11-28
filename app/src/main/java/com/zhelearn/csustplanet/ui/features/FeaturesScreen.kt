@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.GradeQueryRoute
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import com.zhelearn.csustplanet.ui.features.campusmap.CampusMapRoute
 import com.zhelearn.csustplanet.ui.features.calendar.SchoolCalendarRoute
 import com.zhelearn.csustplanet.ui.features.eval.EvalRoute
@@ -135,17 +135,15 @@ private val featureGroups = listOf(
 
 @Composable
 internal fun FeaturesScreen(onOpenFeature: (NavKey) -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            featureGroups.forEach { group ->
-                item(key = group.titleRes) {
-                    Column(Modifier.padding(bottom = if (group.featured) 16.dp else 0.dp)) {
-                        FeatureSection(group, onOpenFeature)
-                    }
+    LazyColumn(
+        modifier = modifier.centeredContentWidth(),
+        contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        featureGroups.forEach { group ->
+            item(key = group.titleRes) {
+                Column(Modifier.padding(bottom = if (group.featured) 16.dp else 0.dp)) {
+                    FeatureSection(group, onOpenFeature)
                 }
             }
         }

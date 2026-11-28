@@ -22,6 +22,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SearchField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.text.DateFormat
 import java.util.Date
 
@@ -53,7 +54,12 @@ internal fun ClassroomScreen(state: ClassroomState, onBack: () -> Unit, onQuery:
             }
         }
     }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth(),
+        ) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 AssistChip(onClick = { filter = true }, label = { Text(stringResource(R.string.classroom_filter)) }, leadingIcon = { Icon(Icons.Outlined.Tune, null) })

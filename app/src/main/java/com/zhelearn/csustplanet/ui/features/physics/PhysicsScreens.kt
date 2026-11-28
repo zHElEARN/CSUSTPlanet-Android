@@ -35,7 +35,10 @@ private fun PhysicsListFrame(title: String, subtitle: String, isEmpty: Boolean, 
             IconButton(onClick = refresh, enabled = !loading) { Icon(Icons.Outlined.Refresh, stringResource(R.string.physics_query)) }
         }
     }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val modifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (isEmpty && loading) CenteredLoadingIndicator(modifier)
         else RefreshableContent(loading, refresh, modifier) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
@@ -72,8 +75,16 @@ internal fun PhysicsLoginScreen(state: PhysicsLoginState, username: (String) -> 
     SnackbarMessage(host, state.message, clear)
     LaunchedEffect(state.completed) { if (state.completed) onBack() }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.physics_login_title), onBack) }, snackbarHost = { SnackbarHost(host) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .centeredContentWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(stringResource(R.string.physics_login_information), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(state.username, username, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.physics_username)) }, singleLine = true,
                 enabled = !state.loading, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))

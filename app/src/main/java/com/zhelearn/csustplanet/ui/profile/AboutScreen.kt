@@ -43,6 +43,7 @@ import com.mikepenz.markdown.m3.Markdown
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.appMarkdownTypography
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.io.IOException
 
 @Composable
@@ -70,8 +71,12 @@ internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
     }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.about_title), onBack) }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                .verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .centeredContentWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {

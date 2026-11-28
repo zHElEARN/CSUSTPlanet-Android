@@ -28,6 +28,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import com.zhelearn.csustplanet.ui.components.LastUpdatedText
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import com.zhelearn.csustplanet.ui.components.relativeDateText
 import java.time.Instant
 import java.time.ZoneId
@@ -56,13 +57,14 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
     Scaffold(topBar = { PageTopAppBar("宿舍列表", onBack, "共${state.dorms.size}个宿舍") {
         IconButton(onClick = { model.openAdd(); add = true }) { Icon(Icons.Outlined.Add, "添加宿舍") }
     } }, snackbarHost = { if (!add) SnackbarHost(snack) }) { padding ->
-        if (state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        val contentModifier = Modifier.fillMaxSize().padding(padding).centeredContentWidth()
+        if (state.loading) CenteredLoadingIndicator(contentModifier)
         else if (state.dorms.isEmpty()) EmptyState(
             title = stringResource(R.string.electricity_dorm_empty_title),
             description = stringResource(R.string.electricity_dorm_empty_description),
             icon = Icons.Outlined.Home,
-            modifier = Modifier.fillMaxSize().padding(padding),
-        ) else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            modifier = contentModifier,
+        ) else LazyColumn(contentModifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(state.dorms, key = { it.id }) { dorm -> DormCard(dorm, dorm.id in state.querying, predictionText(readingsFor(dorm.id, state)),
                 { onOpen(dorm.id) }, { model.query(dorm) }, { model.toggleFavorite(dorm.id) }, { delete = dorm }) }
         }
@@ -177,13 +179,14 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
 @Composable internal fun DormHistoryScreen(id: Long, state: ElectricityState, model: ElectricityViewModel, onBack: () -> Unit) {
     val records = readingsFor(id, state).asReversed(); val snack = remember { SnackbarHostState() }; ErrorHost(state, model, snack)
     Scaffold(topBar = { PageTopAppBar("近三个月历史记录", onBack, "共${records.size}条记录") }, snackbarHost = { SnackbarHost(snack) }) { padding ->
-        if (records.isEmpty() && state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        val contentModifier = Modifier.fillMaxSize().padding(padding).centeredContentWidth()
+        if (records.isEmpty() && state.loading) CenteredLoadingIndicator(contentModifier)
         else if (records.isEmpty()) EmptyState(
             title = stringResource(R.string.electricity_history_empty_title),
             description = stringResource(R.string.electricity_history_empty_description),
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = contentModifier,
         )
-        else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(contentModifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(records, key = { it.id }) { record -> Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(vertical = 12.dp)) { Text("${amount(record.electricity)} kWh", style = MaterialTheme.typography.titleMedium, color = powerColor(record.electricity)); Text(date(record.time), style = MaterialTheme.typography.bodySmall) }
                 IconButton(onClick = { model.deleteRecord(id, record.id) }) { Icon(Icons.Outlined.Delete, "删除记录") }

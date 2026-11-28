@@ -31,6 +31,7 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.Instant
 import java.time.ZoneId
 
@@ -72,7 +73,10 @@ internal fun ExamScheduleScreen(
         },
         snackbarHost = { if (!showFilter) SnackbarHost(snackbarHost) },
     ) { padding ->
-        val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+        val contentModifier = Modifier.fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+            .centeredContentWidth()
         if (state.exams == null && state.isLoadingExams) {
             CenteredLoadingIndicator(contentModifier)
         } else {

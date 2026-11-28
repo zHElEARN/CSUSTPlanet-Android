@@ -69,6 +69,7 @@ import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SearchField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -138,7 +139,7 @@ internal fun GradeQueryScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        Column(contentModifier) {
+        Column(contentModifier.centeredContentWidth()) {
             SearchField(
                 query = state.searchText,
                 onQueryChange = onSearchTextChange,
