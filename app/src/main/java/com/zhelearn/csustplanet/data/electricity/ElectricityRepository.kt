@@ -23,7 +23,12 @@ import kotlinx.serialization.Serializable
 @Serializable private data class CachedBuilding(val name: String, val id: String, val campus: String)
 @Serializable private data class CachedRoom(val name: String, val id: String, val building: CachedBuilding)
 internal class ElectricityLookupException(message: String) : Exception(message)
-internal class ElectricityRepository(context: Context, private val auth: AuthRepository, helper: Lazy<CampusCardHelperInterface>) {
+internal class ElectricityRepository(
+    context: Context,
+    private val auth: AuthRepository,
+    helper: Lazy<CampusCardHelperInterface>,
+    private val onReadingSaved: suspend (Long) -> Unit,
+) {
     private val helper by helper
     val dao = Room.databaseBuilder(context, ElectricityDatabase::class.java, "electricity.db").build().electricityDao()
     private val cache = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -68,5 +73,6 @@ internal class ElectricityRepository(context: Context, private val auth: AuthRep
         val room = rooms(building).firstOrNull { it.name == dorm.room } ?: throw ElectricityLookupException("未找到宿舍")
         val amount = auth.withCampusCardSession { helper.getElectricity(room) }
         dao.saveReading(dorm.id, amount, System.currentTimeMillis())
+        onReadingSaved(dorm.id)
     }
 }

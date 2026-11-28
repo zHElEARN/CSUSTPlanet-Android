@@ -56,17 +56,20 @@ class RefreshDormElectricityWorker(context: Context, parameters: WorkerParameter
         val dormId = inputData.getLong(DORM_ID, 0)
         val context = applicationContext
         val app = context as CSUSTPlanetApplication
-        val targets = GlanceAppWidgetManager(context).getGlanceIds(DormElectricityWidget::class.java)
-            .filter { id -> getAppWidgetState(context, DormElectricityWidget.stateDefinition, id)[widgetDormIdKey] == dormId }
-        if (targets.isEmpty()) return Result.success()
+        val hasTarget = GlanceAppWidgetManager(context).getGlanceIds(DormElectricityWidget::class.java)
+            .any { id -> getAppWidgetState(context, DormElectricityWidget.stateDefinition, id)[widgetDormIdKey] == dormId }
+        if (!hasTarget) return Result.success()
 
         try {
             withTimeout(30_000) {
                 val repository = app.electricityRepository
-                repository.dao.dorm(dormId)?.let { dorm ->
-                    app.networkReady.await()
-                    repository.query(dorm)
+                val dorm = repository.dao.dorm(dormId)
+                if (dorm == null) {
+                    updateDormElectricityWidgets(context, dormId)
+                    return@withTimeout
                 }
+                app.networkReady.await()
+                repository.query(dorm)
             }
         } catch (_: TimeoutCancellationException) {
             Log.w(TAG, "Electricity refresh timed out")
@@ -77,28 +80,33 @@ class RefreshDormElectricityWorker(context: Context, parameters: WorkerParameter
             Log.w(TAG, "Could not refresh electricity", error)
             return Result.failure()
         }
-        targets.forEach { updateDormWidget(context, it, dormId) }
         return Result.success()
     }
 }
 
-private suspend fun updateDormWidget(
-    context: Context,
-    glanceId: GlanceId,
-    dormId: Long,
-) {
-    try {
-        if (glanceId !in GlanceAppWidgetManager(context).getGlanceIds(DormElectricityWidget::class.java)) return
-        var changed = false
-        updateAppWidgetState(context, glanceId) { prefs ->
-            if (prefs[widgetDormIdKey] != dormId) return@updateAppWidgetState
-            prefs[widgetRevisionKey] = (prefs[widgetRevisionKey] ?: 0) + 1
-            changed = true
-        }
-        if (changed) DormElectricityWidget.update(context, glanceId)
+internal suspend fun updateDormElectricityWidgets(context: Context, dormId: Long) {
+    val ids = try {
+        GlanceAppWidgetManager(context).getGlanceIds(DormElectricityWidget::class.java)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        Log.w(TAG, "Could not update widget", error)
+        Log.w(TAG, "Could not find electricity widgets", error)
+        return
+    }
+
+    for (id in ids) {
+        try {
+            val state = updateAppWidgetState(context, DormElectricityWidget.stateDefinition, id) { current ->
+                if (current[widgetDormIdKey] != dormId) return@updateAppWidgetState current
+                current.toMutablePreferences().apply {
+                    this[widgetRevisionKey] = (current[widgetRevisionKey] ?: 0) + 1
+                }
+            }
+            if (state[widgetDormIdKey] == dormId) DormElectricityWidget.update(context, id)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not update electricity widget", error)
+        }
     }
 }

@@ -26,6 +26,7 @@ import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import com.zhelearn.csustplanet.widget.electricity.updateDormElectricityWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,7 +67,11 @@ class CSUSTPlanetApplication : Application() {
     internal val announcementRepository by lazy { AnnouncementRepository(this) }
     internal val schoolCalendarRepository by lazy { SchoolCalendarRepository() }
     internal val moocRepository by lazy { MoocRepository(this, authRepository, moocHelper) }
-    internal val electricityRepository by lazy { ElectricityRepository(this, authRepository, campusCardHelper) }
+    internal val electricityRepository by lazy {
+        ElectricityRepository(this, authRepository, campusCardHelper) { dormId ->
+            updateDormElectricityWidgets(this, dormId)
+        }
+    }
     internal val profileRepository by lazy { ProfileRepository(authRepository, ssoHelper, educationHelper, moocHelper) }
     internal val licensesRepository by lazy { OpenSourceLicensesRepository(this) }
     internal val gradeRepository by lazy {
