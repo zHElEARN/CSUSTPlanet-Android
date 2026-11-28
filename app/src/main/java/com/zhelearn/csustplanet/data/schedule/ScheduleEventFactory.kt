@@ -2,11 +2,11 @@ package com.zhelearn.csustplanet.data.schedule
 
 import androidx.annotation.StringRes
 import com.zhelearn.csustkit.Campus
+import com.zhelearn.csustkit.ChaoxingAssignment
 import com.zhelearn.csustkit.ElectricityRecord
 import com.zhelearn.csustkit.predictExhaustionDate
 import com.zhelearn.csustkit.timeRange
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.data.electricity.Dorm
 import com.zhelearn.csustplanet.data.electricity.Reading
 import com.zhelearn.csustplanet.data.exams.ExamRecord
@@ -113,12 +113,12 @@ internal fun assignmentEvents(groups: List<AssignmentGroup>): List<ScheduleEvent
     }
 }
 
-internal fun chaoxingEvents(assignments: List<AssignmentRecord>): List<ScheduleEvent> = assignments.mapNotNull { assignment ->
-    val deadline = assignment.deadlineMillis ?: return@mapNotNull null
+internal fun chaoxingEvents(assignments: List<ChaoxingAssignment>): List<ScheduleEvent> = assignments.mapNotNull { assignment ->
+    val deadline = assignment.deadline ?: return@mapNotNull null
     ScheduleEvent(
         id = stableId("chaoxingAssignment", assignment.detailUrl),
         kind = ScheduleEventKind.ChaoxingAssignment,
-        start = Instant.ofEpochMilli(deadline),
+        start = deadline,
         title = ScheduleText.Literal(assignment.title),
         subtitle = assignment.courseName.ifEmpty { null },
         details = listOfNotNull(detail(R.string.schedule_field_status, assignment.status.displayName())),

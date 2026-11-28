@@ -57,7 +57,7 @@ internal fun ChaoxingAssignmentsScreen(
                 subtitle = stringResource(
                     R.string.chaoxing_assignments_count,
                     assignments.size,
-                    assignments.count { !it.isCompleted },
+                    assignments.count { it.needsAction },
                 ),
             ) {
                 IconButton(onClick = onRefresh, enabled = !state.isLoading) {
@@ -88,8 +88,8 @@ internal fun ChaoxingAssignmentsScreen(
                     if (assignments.isEmpty()) {
                         item { EmptyState(R.string.chaoxing_assignments_empty, Modifier.fillParentMaxSize()) }
                     }
-                    items(assignments) { assignment ->
-                        ChaoxingAssignmentCard(assignment, now) { pendingDetailUrl = assignment.detailUrl }
+                    items(assignments) { item ->
+                        ChaoxingAssignmentCard(item, now) { pendingDetailUrl = item.assignment.detailUrl }
                     }
                 }
             }

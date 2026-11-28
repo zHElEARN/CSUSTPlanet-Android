@@ -60,12 +60,12 @@ internal fun ChaoxingOverviewCard(state: ChaoxingOverviewState, onOpen: () -> Un
             }
             val assignments = state.assignments.orEmpty()
             if (assignments.isEmpty()) {
-                EmptyState(R.string.mooc_assignments_empty, Modifier.fillMaxWidth())
+                EmptyState(R.string.chaoxing_assignments_no_action_needed, Modifier.fillMaxWidth())
             } else {
                 Column(Modifier.fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     assignments.forEach { item ->
-                        val deadline = item.deadlineMillis ?: return@forEach
-                        ChaoxingAssignmentOverviewRow(item.title, item.courseName, deadline, state.nowMillis)
+                        val deadline = item.deadline ?: return@forEach
+                        ChaoxingAssignmentOverviewRow(item.title, item.courseName, deadline.toEpochMilli(), state.nowMillis)
                     }
                 }
             }

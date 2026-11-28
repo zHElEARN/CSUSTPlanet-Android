@@ -32,19 +32,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.ui.components.RelativeDateBadge
-import com.zhelearn.csustplanet.ui.components.relativeDateText
 import com.zhelearn.csustplanet.ui.components.RelativeDateStyle
+import com.zhelearn.csustplanet.ui.components.accentColor
+import com.zhelearn.csustplanet.ui.components.relativeDateText
 import java.time.Instant
 import java.util.Locale
 
 @Composable
 internal fun ChaoxingAssignmentCard(
-    assignment: AssignmentRecord,
+    item: ChaoxingAssignmentUiItem,
     now: Instant,
     onOpen: () -> Unit,
 ) {
+    val assignment = item.assignment
     val scheme = MaterialTheme.colorScheme
     Card(
         onClick = onOpen,
@@ -81,7 +82,7 @@ internal fun ChaoxingAssignmentCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     RelativeDateBadge(
-                        text = assignment.status.displayName(),
+                        text = item.statusText,
                         style = RelativeDateStyle.Secondary,
                     )
                 }
@@ -92,7 +93,7 @@ internal fun ChaoxingAssignmentCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                AssignmentDeadline(assignment, now)
+                AssignmentDeadline(assignment.deadline, now, item.needsAction)
             }
         }
     }
@@ -111,11 +112,10 @@ private fun AssignmentIcon() {
 }
 
 @Composable
-private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
+private fun AssignmentDeadline(deadline: Instant?, now: Instant, needsAction: Boolean) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val scheme = MaterialTheme.colorScheme
-    val deadline = assignment.deadlineMillis
     if (deadline == null) {
         Text(
             stringResource(R.string.chaoxing_no_deadline),
@@ -124,7 +124,8 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
         )
         return
     }
-    val style = RelativeDateStyle.assignment(deadline - now.toEpochMilli(), assignment.isCompleted)
+    val deadlineMillis = deadline.toEpochMilli()
+    val style = RelativeDateStyle.assignment(deadlineMillis - now.toEpochMilli(), isCompleted = !needsAction)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -133,16 +134,12 @@ private fun AssignmentDeadline(assignment: AssignmentRecord, now: Instant) {
         Text(
             DateUtils.formatDateTime(
                 context,
-                deadline,
+                deadlineMillis,
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
             ),
             style = MaterialTheme.typography.bodySmall,
-            color = if (style == RelativeDateStyle.Overdue || style == RelativeDateStyle.Today) {
-                scheme.error
-            } else {
-                scheme.onSurfaceVariant
-            },
+            color = style.accentColor(),
         )
-        RelativeDateBadge(relativeDateText(Instant.ofEpochMilli(deadline), now, locale), style)
+        RelativeDateBadge(relativeDateText(deadline, now, locale), style)
     }
 }

@@ -3,12 +3,12 @@ package com.zhelearn.csustplanet.ui.features.chaoxing
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zhelearn.csustkit.ChaoxingAssignment
 import com.zhelearn.csustkit.ChaoxingException
 import com.zhelearn.csustkit.SessionInitException
 import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
-import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -18,10 +18,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class ChaoxingAssignmentsUiState(
-    val assignments: List<AssignmentRecord>? = null,
+    val assignments: List<ChaoxingAssignmentUiItem>? = null,
     val cachedAt: Long? = null,
     val isLoading: Boolean = false,
     @get:StringRes val errorRes: Int? = null,
+)
+
+internal data class ChaoxingAssignmentUiItem(
+    val assignment: ChaoxingAssignment,
+    val statusText: String,
+    val needsAction: Boolean,
 )
 
 internal class ChaoxingAssignmentsViewModel(
@@ -34,7 +40,8 @@ internal class ChaoxingAssignmentsViewModel(
     private val cacheLoad = viewModelScope.launch {
         try {
             repository.cachedAssignments.collect { cached ->
-                _uiState.update { it.copy(assignments = cached?.value?.inDisplayOrder(), cachedAt = cached?.cachedAt) }
+                val assignments = cached?.value?.inDisplayOrder()
+                _uiState.update { it.copy(assignments = assignments, cachedAt = cached?.cachedAt) }
                 cacheReady.complete(Unit)
             }
         } finally {
@@ -75,7 +82,13 @@ internal class ChaoxingAssignmentsViewModel(
     fun clearError() = _uiState.update { it.copy(errorRes = null) }
 }
 
-private fun List<AssignmentRecord>.inDisplayOrder(): List<AssignmentRecord> {
-    val (completed, unfinished) = partition { it.isCompleted }
-    return unfinished.sortedWith(compareBy(nullsLast()) { it.deadlineMillis }) + completed
+private fun List<ChaoxingAssignment>.inDisplayOrder(): List<ChaoxingAssignmentUiItem> {
+    val items = map { assignment ->
+        ChaoxingAssignmentUiItem(assignment, assignment.status.displayName(), assignment.needsAction())
+    }
+    val (actionable, other) = items.partition { it.needsAction }
+    return actionable.sortedBy { it.assignment.deadline } + other
 }
+
+internal fun List<ChaoxingAssignment>.actionableAssignmentsSortedByDeadline(): List<ChaoxingAssignment> =
+    filter { it.needsAction() }.sortedBy { it.deadline }

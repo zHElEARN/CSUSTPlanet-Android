@@ -3,24 +3,26 @@ package com.zhelearn.csustplanet.ui.features.overview
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zhelearn.csustkit.ChaoxingAssignment
 import com.zhelearn.csustkit.ChaoxingException
 import com.zhelearn.csustkit.SessionInitException
 import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.SessionStorageException
-import com.zhelearn.csustplanet.data.chaoxing.AssignmentRecord
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import com.zhelearn.csustplanet.ui.features.chaoxing.actionableAssignmentsSortedByDeadline
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class ChaoxingOverviewState(
-    val assignments: List<AssignmentRecord>? = null,
+    val assignments: List<ChaoxingAssignment>? = null,
     val cachedAt: Long? = null,
     val loading: Boolean = false,
     @get:StringRes val error: Int? = null,
@@ -39,12 +41,14 @@ internal class ChaoxingOverviewViewModel(private val repository: ChaoxingAssignm
 
     init {
         viewModelScope.launch {
-            combine(repository.cachedAssignments, clock) { cached, now ->
-                val assignments = cached?.value?.filter { it.deadlineMillis != null }?.sortedBy { it.deadlineMillis }
-                ChaoxingOverviewState(assignments = assignments, cachedAt = cached?.cachedAt, nowMillis = now)
-            }.collect { latest ->
-                mutable.update { it.copy(assignments = latest.assignments, cachedAt = latest.cachedAt, nowMillis = latest.nowMillis) }
-            }
+            repository.cachedAssignments
+                .map { cached -> cached?.let { it.copy(value = it.value.actionableAssignmentsSortedByDeadline()) } }
+                .combine(clock) { cached, now ->
+                    ChaoxingOverviewState(assignments = cached?.value, cachedAt = cached?.cachedAt, nowMillis = now)
+                }
+                .collect { latest ->
+                    mutable.update { it.copy(assignments = latest.assignments, cachedAt = latest.cachedAt, nowMillis = latest.nowMillis) }
+                }
         }
     }
 

@@ -119,9 +119,10 @@
 
     <string name="search_clear">清除搜索</string>
 
-    <string name="chaoxing_assignments_count">共%1$d个作业，%2$d个未完成</string>
+    <string name="chaoxing_assignments_count">共%1$d个作业，%2$d个待处理</string>
     <string name="chaoxing_assignments_refresh">刷新作业</string>
     <string name="chaoxing_assignments_empty">暂无学习通作业</string>
+    <string name="chaoxing_assignments_no_action_needed">暂无待处理作业</string>
     <string name="chaoxing_assignments_sign_in_required">登录统一身份认证后可查询学习通作业</string>
     <string name="chaoxing_assignments_query_error">无法获取学习通作业，请刷新重试</string>
     <string name="chaoxing_no_deadline">无截止时间</string>
