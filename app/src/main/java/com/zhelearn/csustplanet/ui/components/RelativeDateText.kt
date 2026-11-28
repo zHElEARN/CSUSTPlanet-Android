@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.Period
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -15,8 +16,10 @@ import kotlin.math.roundToInt
 /** Localized named relative time, shared by assignment screens. */
 internal fun relativeDateText(date: Instant, now: Instant, locale: Locale): String {
     val zone = ZoneId.systemDefault()
-    val targetDay = date.atZone(zone).toLocalDate()
-    val currentDay = now.atZone(zone).toLocalDate()
+    val targetTime = date.atZone(zone)
+    val currentTime = now.atZone(zone)
+    val targetDay = targetTime.toLocalDate()
+    val currentDay = currentTime.toLocalDate()
     val duration = Duration.between(now, date).seconds
     val absolute = abs(duration)
     val period = Period.between(minOf(currentDay, targetDay), maxOf(currentDay, targetDay))
@@ -31,7 +34,8 @@ internal fun relativeDateText(date: Instant, now: Instant, locale: Locale): Stri
         period.years > 0 -> period.years to RelativeUnit.YEARS
         period.months > 0 -> period.months to RelativeUnit.MONTHS
         absolute >= 7 * 86400L -> (absolute / (7.0 * 86400)).roundToInt() to RelativeUnit.WEEKS
-        absolute >= 86400L -> (absolute / 86400L).toInt() to RelativeUnit.DAYS
+        ChronoUnit.DAYS.between(currentTime, targetTime) != 0L ->
+            abs(ChronoUnit.DAYS.between(currentDay, targetDay)).toInt() to RelativeUnit.DAYS
         absolute >= 3570L -> (absolute / 3600.0).roundToInt() to RelativeUnit.HOURS
         absolute >= 60L -> (absolute / 60.0).roundToInt() to RelativeUnit.MINUTES
         else -> absolute.toInt() to RelativeUnit.SECONDS
