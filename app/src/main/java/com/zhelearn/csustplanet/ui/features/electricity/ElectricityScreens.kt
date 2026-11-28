@@ -142,7 +142,11 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
     val dorm = state.dorms.firstOrNull { it.id == id }; val records = readingsFor(id, state); var clear by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }; ErrorHost(state, model, snack)
     Scaffold(topBar = { PageTopAppBar("宿舍详情", onBack, dorm?.let { "${it.building} ${it.room}" }) }, snackbarHost = { SnackbarHost(snack) }) { padding ->
-        if (dorm != null) Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val contentModifier = Modifier.fillMaxSize().padding(padding).centeredContentWidth()
+        if (dorm != null) Column(
+            modifier = contentModifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth()) { Text("剩余电量", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); dorm.updatedAt?.let { LastUpdatedText(it) } }
@@ -162,11 +166,11 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
             } }
             OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) { Text("查看近三个月历史记录") }
             if (records.isNotEmpty()) TextButton(onClick = { clear = true }, modifier = Modifier.fillMaxWidth()) { Text("清除所有历史记录", color = MaterialTheme.colorScheme.error) }
-        } else if (state.loading) CenteredLoadingIndicator(Modifier.fillMaxSize().padding(padding))
+        } else if (state.loading) CenteredLoadingIndicator(contentModifier)
         else EmptyState(
             title = stringResource(R.string.electricity_dorm_missing_title),
             description = stringResource(R.string.electricity_dorm_missing_description),
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = contentModifier,
         )
     }
     if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("清除记录") }, text = { Text("此操作将删除该宿舍所有的历史电量记录且无法恢复，确定要继续吗？") },

@@ -63,11 +63,8 @@ internal fun ElectricityTrend(readings: List<Reading>) {
         }
         val formatter = DateTimeFormatter.ofPattern(pattern, locale)
         CartesianValueFormatter { _, value, _ ->
-            if (singleTime && value != 0.0) ""
-            else {
-                val offset = value.coerceIn(0.0, timeSpan.toDouble()).toLong()
-                formatter.format(Instant.ofEpochMilli(firstTime + offset).atZone(ZoneId.systemDefault()))
-            }
+            val offset = value.coerceIn(0.0, timeSpan.toDouble()).toLong()
+            formatter.format(Instant.ofEpochMilli(firstTime + offset).atZone(ZoneId.systemDefault()))
         }
     }
     val chartRange = remember(range, singleTime) {
@@ -83,8 +80,12 @@ internal fun ElectricityTrend(readings: List<Reading>) {
         )
     }
     val horizontalTicks = remember(singleTime) {
-        if (singleTime) HorizontalAxis.ItemPlacer.aligned()
-        else HorizontalAxis.ItemPlacer.extremes()
+        if (singleTime) {
+            // The single timestamp is the middle tick of the padded x-axis range.
+            HorizontalAxis.ItemPlacer.aligned(spacing = { 2 }, offset = { 1 })
+        } else {
+            HorizontalAxis.ItemPlacer.extremes()
+        }
     }
     val verticalTicks = remember { VerticalAxis.ItemPlacer.count(count = { 4 }) }
     Card(Modifier.fillMaxWidth()) {
