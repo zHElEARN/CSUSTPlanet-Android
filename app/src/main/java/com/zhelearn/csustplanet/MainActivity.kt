@@ -21,17 +21,31 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
+import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
 import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
 import com.zhelearn.csustplanet.widget.electricity.dormWidgetRequest
+import com.zhelearn.csustplanet.widget.grades.OPEN_GRADE_ANALYSIS_WIDGET
 
 private const val PENDING_DORM_WIDGET = "pending_dorm_widget"
+private const val PENDING_GRADE_ANALYSIS_WIDGET = "pending_grade_analysis_widget"
+
+private fun dormWidgetDestination(dormId: Long): NavKey =
+    if (dormId == 0L) ElectricityRoute else DormDetailRoute(dormId)
+
+private fun Intent.widgetDestination(): NavKey? =
+    if (action == OPEN_GRADE_ANALYSIS_WIDGET) {
+        GradeAnalysisRoute
+    } else {
+        dormWidgetRequest(this)?.let(::dormWidgetDestination)
+    }
 
 class MainActivity : ComponentActivity() {
-    private var pendingDormWidget by mutableStateOf<Long?>(null)
+    private var pendingWidgetDestination by mutableStateOf<NavKey?>(null)
     private val appearanceViewModel by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer { AppearanceViewModel((application as CSUSTPlanetApplication).userPreferences) }
@@ -40,10 +54,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingDormWidget = if (savedInstanceState == null) {
-            dormWidgetRequest(intent)
-        } else {
-            savedInstanceState.getLong(PENDING_DORM_WIDGET, -1).takeIf { it >= 0 }
+        pendingWidgetDestination = when {
+            savedInstanceState == null -> intent.widgetDestination()
+            savedInstanceState.getBoolean(PENDING_GRADE_ANALYSIS_WIDGET) -> GradeAnalysisRoute
+            else -> savedInstanceState.getLong(PENDING_DORM_WIDGET, -1)
+                .takeIf { it >= 0 }?.let(::dormWidgetDestination)
         }
         enableEdgeToEdge()
         val planetApplication = application as CSUSTPlanetApplication
@@ -91,8 +106,8 @@ class MainActivity : ComponentActivity() {
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,
                         onThemeSaveErrorShown = appearanceViewModel::onSaveErrorShown,
-                        widgetDestination = pendingDormWidget?.let { if (it == 0L) ElectricityRoute else DormDetailRoute(it) },
-                        onWidgetDestinationOpened = { pendingDormWidget = null },
+                        widgetDestination = pendingWidgetDestination,
+                        onWidgetDestinationOpened = { pendingWidgetDestination = null },
                     )
                 }
             }
@@ -101,11 +116,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        dormWidgetRequest(intent)?.let { pendingDormWidget = it }
+        intent.widgetDestination()?.let { pendingWidgetDestination = it }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        pendingDormWidget?.let { outState.putLong(PENDING_DORM_WIDGET, it) }
+        when (val destination = pendingWidgetDestination) {
+            GradeAnalysisRoute -> outState.putBoolean(PENDING_GRADE_ANALYSIS_WIDGET, true)
+            ElectricityRoute -> outState.putLong(PENDING_DORM_WIDGET, 0)
+            is DormDetailRoute -> outState.putLong(PENDING_DORM_WIDGET, destination.id)
+        }
     }
 }

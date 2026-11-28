@@ -103,7 +103,12 @@
     <string name="dorm_widget_balance">剩余电量</string>
     <string name="dorm_widget_unit">度</string>
     <string name="dorm_widget_preview_value">36.20 度</string>
-    <string name="dorm_widget_updated">更新于 %1$s</string>
+    <string name="widget_updated_at">更新于 %1$s</string>
+    <string name="grade_widget_description">在桌面查看 GPA、学分和成绩汇总。</string>
+    <string name="grade_widget_empty_hint">点击右上角刷新成绩</string>
+    <string name="grade_widget_course_count">课程数</string>
+    <string name="grade_widget_weighted_average">加权平均</string>
+    <string name="grade_widget_preview_gpa" translatable="false">3.72</string>
     <string name="feature_webvpn" translatable="false">WebVPN</string>
     <string name="feature_evaluation">评教系统</string>
     <string name="feature_lab_schedule">实验安排</string>

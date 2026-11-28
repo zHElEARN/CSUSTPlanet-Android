@@ -15,7 +15,7 @@ private val LightGradeColors = GradeColors(
 )
 
 private val DarkGradeColors = GradeColors(
-    low = Color(0xFFFF514E),
+    low = Color(0xFFFF706B),
     middle = Color(0xFFFFC400),
     high = Color(0xFF29E66A),
     credits = Color(0xFF439AFF),
@@ -42,6 +42,9 @@ internal class GradeColors(
         }
 }
 
+internal fun gradeColors(darkTheme: Boolean): GradeColors =
+    if (darkTheme) DarkGradeColors else LightGradeColors
+
 @Composable
 internal fun gradeColors(): GradeColors =
-    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) DarkGradeColors else LightGradeColors
+    gradeColors(darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f)

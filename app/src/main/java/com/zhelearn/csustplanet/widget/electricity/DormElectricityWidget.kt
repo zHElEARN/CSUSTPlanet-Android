@@ -64,9 +64,6 @@ internal val widgetRevisionKey = longPreferencesKey("revision")
 private val compactSize = DpSize(140.dp, 120.dp)
 private val wideSize = DpSize(244.dp, compactSize.height)
 private val updatedFormat = DateTimeFormatter.ofPattern("MM-dd HH:mm")
-private val widgetBackground = ColorProvider(Color(0xFFEFF5FF), Color(0xFF18263C))
-private val refreshBackground = ColorProvider(Color(0xFFD6E6FF), Color(0xFF30496E))
-private val widgetAccent = ColorProvider(Color(0xFF21569C), Color(0xFFABCFFF))
 private val warningBalance = ColorProvider(Color(0xFF9C4A00), Color(0xFFFFB77C))
 private val normalBalance = ColorProvider(Color(0xFF166A49), Color(0xFF89DBAD))
 
@@ -117,7 +114,7 @@ private fun DormElectricityContent(context: Context, dormId: Long?, dorm: Dorm?)
     val colors = GlanceTheme.colors
     val openApp = actionStartActivity(dormWidgetIntent(context, dorm?.id))
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(widgetBackground).appWidgetBackground()
+        modifier = GlanceModifier.fillMaxSize().background(colors.widgetBackground).appWidgetBackground()
             .cornerRadius(24.dp).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         if (dorm == null) {
@@ -152,19 +149,19 @@ private fun DormWidgetHeader(context: Context, dorm: Dorm, wide: Boolean, openAp
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val location = if (wide) "${campusName(dorm.campus)} ${dorm.building}" else dorm.building
-            Text(dorm.room, style = TextStyle(color = widgetAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(dorm.room, style = TextStyle(color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
             Text(location, style = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp), maxLines = 1)
         }
         Box(
-            modifier = GlanceModifier.size(36.dp).background(refreshBackground).cornerRadius(12.dp)
+            modifier = GlanceModifier.size(36.dp).background(colors.primaryContainer).cornerRadius(12.dp)
                 .clickable(actionRunCallback<RefreshDormElectricityAction>()),
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                provider = ImageProvider(R.drawable.dorm_electricity_widget_refresh),
+                provider = ImageProvider(R.drawable.widget_refresh),
                 contentDescription = context.getString(R.string.overview_dorm_refresh),
                 modifier = GlanceModifier.size(18.dp),
-                colorFilter = ColorFilter.tint(widgetAccent),
+                colorFilter = ColorFilter.tint(colors.onPrimaryContainer),
             )
         }
     }
@@ -198,7 +195,7 @@ private fun DormWidgetBalance(context: Context, electricity: Double?, amountSize
 private fun DormWidgetUpdatedAt(context: Context, updatedAt: Long, openApp: Action) {
     val updated = updatedFormat.format(Instant.ofEpochMilli(updatedAt).atZone(ZoneId.systemDefault()))
     Text(
-        context.getString(R.string.dorm_widget_updated, updated),
+        context.getString(R.string.widget_updated_at, updated),
         GlanceModifier.fillMaxWidth().clickable(openApp),
         maxLines = 1,
         style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center),
