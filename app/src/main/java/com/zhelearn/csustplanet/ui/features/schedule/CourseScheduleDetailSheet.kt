@@ -42,9 +42,6 @@ import com.zhelearn.csustplanet.ui.components.LabelValueRow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CourseScheduleDetailSheet(occurrence: Occurrence, onDismiss: () -> Unit) {
-    val course = occurrence.course
-    val session = occurrence.session
-    val otherSessions = course.sessions.filter { it != session }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -57,56 +54,66 @@ internal fun CourseScheduleDetailSheet(occurrence: Occurrence, onDismiss: () -> 
                     modifier = Modifier.weight(1f).semantics { heading() })
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.course_schedule_close)) }
             }
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(course.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    if (course.teacher != null || course.group != null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            course.teacher?.let { teacher ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(teacher, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+            CourseScheduleDetailContent(occurrence)
+        }
+    }
+}
+
+@Composable
+internal fun CourseScheduleDetailContent(occurrence: Occurrence, modifier: Modifier = Modifier) {
+    val course = occurrence.course
+    val session = occurrence.session
+    val otherSessions = course.sessions.filter { it != session }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(course.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                if (course.teacher != null || course.group != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        course.teacher?.let { teacher ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(4.dp))
+                                Text(teacher, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            course.group?.let { group ->
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Text(group, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                }
+                        }
+                        course.group?.let { group ->
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                                Text(group, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
                     }
                 }
             }
-            DetailSection(stringResource(R.string.course_schedule_this_session)) {
-                DetailRow(stringResource(R.string.course_schedule_weeks), weeksLabel(session))
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                DetailRow(stringResource(R.string.course_schedule_time), "${dayLabel(session)} · 第${session.start}-${session.end}节")
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                DetailRow(stringResource(R.string.course_schedule_classroom), session.classroom ?: stringResource(R.string.course_schedule_no_classroom))
-            }
-            if (otherSessions.isNotEmpty()) {
-                DetailSection(stringResource(R.string.course_schedule_other_sessions)) {
-                    otherSessions.forEachIndexed { index, other ->
-                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top) {
-                                Text(dayLabel(other), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Text("第${other.start}-${other.end}节", style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(other.classroom ?: stringResource(R.string.course_schedule_no_classroom),
-                                    modifier = Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium,
-                                    color = if (other.classroom == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-                            }
-                            Text(weeksLabel(other), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DetailSection(stringResource(R.string.course_schedule_this_session)) {
+            DetailRow(stringResource(R.string.course_schedule_weeks), weeksLabel(session))
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            DetailRow(stringResource(R.string.course_schedule_time), "${dayLabel(session)} · 第${session.start}-${session.end}节")
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            DetailRow(stringResource(R.string.course_schedule_classroom), session.classroom ?: stringResource(R.string.course_schedule_no_classroom))
+        }
+        if (otherSessions.isNotEmpty()) {
+            DetailSection(stringResource(R.string.course_schedule_other_sessions)) {
+                otherSessions.forEachIndexed { index, other ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top) {
+                            Text(dayLabel(other), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text("第${other.start}-${other.end}节", style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(other.classroom ?: stringResource(R.string.course_schedule_no_classroom),
+                                modifier = Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium,
+                                color = if (other.classroom == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                         }
+                        Text(weeksLabel(other), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

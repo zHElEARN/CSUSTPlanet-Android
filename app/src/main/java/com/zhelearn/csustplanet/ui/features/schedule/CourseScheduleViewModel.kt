@@ -7,6 +7,7 @@ import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleData
 import com.zhelearn.csustplanet.data.schedule.ScheduleCalculations
+import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
 import com.zhelearn.csustplanet.data.schedule.calculateSchedule
 import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
 import com.zhelearn.csustplanet.data.schedule.schoolSectionTimes
@@ -27,7 +28,8 @@ internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<Sec
     val cachedAt: Long? = null,
     val ready: Boolean = false, val customScheduleId: String? = null, val scheduleName: String? = null,
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
-    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null) {
+    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null,
+    val selectedOccurrence: ScheduledOccurrence? = null) {
     val isCustom: Boolean get() = customScheduleId != null
 }
 internal class CourseScheduleViewModel(private val repository: CourseScheduleRepository) : ViewModel() {
@@ -62,6 +64,11 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
                 week = currentWeek ?: it.week.coerceAtMost(weekCount),
                 selectedSemester = schedule?.semester,
                 cachedAt = active.cachedAt,
+                selectedOccurrence = if (it.customScheduleId == active.customId && it.schedule == schedule) {
+                    it.selectedOccurrence
+                } else {
+                    null
+                },
             )
         }
     }
@@ -96,5 +103,16 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
     }
     fun chooseSemester(value: String?) { mutable.update { it.copy(semesterChoice = value) } }
     fun week(value: Int) { mutable.update { it.copy(week = value.coerceIn(1, it.weekCount)) } }
+
+    fun selectOccurrence(occurrence: ScheduledOccurrence?) {
+        mutable.update { state ->
+            if (occurrence == null || state.schedule?.courses?.contains(occurrence.course) == true) {
+                state.copy(selectedOccurrence = occurrence)
+            } else {
+                state
+            }
+        }
+    }
+
     fun clearError() { mutable.update { it.copy(error = null) } }
 }

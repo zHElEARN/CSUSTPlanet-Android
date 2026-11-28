@@ -416,6 +416,7 @@
     <string name="course_schedule_semesters_error">学期列表获取失败</string>
     <string name="course_schedule_remarks">课程备注</string>
     <string name="course_schedule_detail">课程详情</string>
+    <string name="course_schedule_select_course">请选择课程查看详情</string>
     <string name="course_schedule_close">关闭</string>
     <string name="course_schedule_this_session">本次安排</string>
     <string name="course_schedule_other_sessions">其他安排</string>

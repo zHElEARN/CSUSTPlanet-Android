@@ -26,6 +26,7 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             state, onBack, { model.refresh() }, model::openSemesters, model::loadSemesters, model::chooseSemester,
             { model.refresh(state.semesterChoice) }, model::week, model::clearError,
             onOpenSettings = { onOpen(CourseScheduleSettingsRoute) },
+            onSelectOccurrence = model::selectOccurrence,
         )
     }
     entry<CourseScheduleSettingsRoute> {

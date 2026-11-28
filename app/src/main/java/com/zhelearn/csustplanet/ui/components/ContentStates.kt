@@ -22,8 +22,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun EmptyState(@StringRes message: Int, modifier: Modifier = Modifier) =
-    EmptyStateContent(stringResource(message), null, null, modifier)
+internal fun EmptyState(
+    @StringRes message: Int,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) = EmptyStateContent(stringResource(message), null, icon, modifier)
 
 @Composable
 internal fun CenteredLoadingIndicator(modifier: Modifier = Modifier) {

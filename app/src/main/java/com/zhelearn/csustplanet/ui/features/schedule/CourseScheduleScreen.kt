@@ -11,15 +11,25 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,14 +45,22 @@ import com.zhelearn.csustkit.SectionTime
 internal typealias Occurrence = ScheduledOccurrence
 private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRefresh: () -> Unit,
-    onOpenSemesters: () -> Unit, onLoadSemesters: () -> Unit, onChooseSemester: (String?) -> Unit, onApplySemester: () -> Unit,
-    onWeek: (Int) -> Unit, onErrorShown: () -> Unit, onOpenSettings: () -> Unit) {
+internal fun CourseScheduleScreen(
+    state: ScheduleState,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenSemesters: () -> Unit,
+    onLoadSemesters: () -> Unit,
+    onChooseSemester: (String?) -> Unit,
+    onApplySemester: () -> Unit,
+    onWeek: (Int) -> Unit,
+    onErrorShown: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSelectOccurrence: (Occurrence?) -> Unit,
+) {
     var semesterSheet by remember(state.customScheduleId) { mutableStateOf(false) }
-    var weekMenu by remember(state.customScheduleId) { mutableStateOf(false) }
-    var selected by remember(state.customScheduleId) { mutableStateOf<Occurrence?>(null) }
     val snack = remember { SnackbarHostState() }
     SnackbarMessage(snack, state.error, onErrorShown)
     Scaffold(topBar = {
@@ -64,39 +82,36 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
             }
         }
     }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("今日 ${schoolToday()}", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.weight(1f))
-                Box {
-                    TextButton(onClick = { weekMenu = true }) {
-                        Text("第 ${state.week} 周")
-                        Icon(if (weekMenu) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
+        val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val showInspector = maxWidth >= 840.dp
+            val inspectorWidth = (maxWidth / 3).coerceIn(300.dp, 400.dp)
+            val panePadding = if (showInspector) PaddingValues(horizontal = 12.dp, vertical = 8.dp) else PaddingValues()
+            SupportingPaneScaffold(
+                directive = windowDirective.copy(
+                    maxHorizontalPartitions = if (showInspector) 2 else 1,
+                    horizontalPartitionSpacerSize = if (showInspector) 16.dp else 0.dp,
+                ),
+                value = ThreePaneScaffoldValue(
+                    primary = PaneAdaptedValue.Expanded,
+                    secondary = if (showInspector) PaneAdaptedValue.Expanded else PaneAdaptedValue.Hidden,
+                    tertiary = PaneAdaptedValue.Hidden,
+                ),
+                modifier = Modifier.fillMaxSize().padding(panePadding),
+                mainPane = {
+                    AnimatedPane {
+                        CourseScheduleBody(state, onWeek, onSelectOccurrence, Modifier.fillMaxSize())
                     }
-                    DropdownMenu(expanded = weekMenu, onDismissRequest = { weekMenu = false }, modifier = Modifier.heightIn(max = 360.dp)) {
-                        (1..state.weekCount).forEach { week -> DropdownMenuItem(text = { Text("第 ${week} 周") }, onClick = { onWeek(week); weekMenu = false }) }
+                },
+                supportingPane = {
+                    AnimatedPane(Modifier.preferredWidth(inspectorWidth)) {
+                        CourseScheduleInspector(state.selectedOccurrence, Modifier.fillMaxSize())
                     }
-                }
-                TextButton(onClick = { state.currentWeek?.let(onWeek) }, enabled = state.currentWeek != null && state.currentWeek != state.week) { Text("本周") }
-                CourseScheduleRemarks(state.schedule?.remarks.orEmpty())
-            }
-            when {
-                state.schedule == null && (!state.ready || state.loading) -> CenteredLoadingIndicator(Modifier.weight(1f).fillMaxWidth())
-                state.schedule == null -> EmptyState(R.string.course_schedule_empty, Modifier.fillMaxSize())
-                else -> {
-                    val schedule = state.schedule
-                    key(state.customScheduleId, schedule.startDate, state.weekCount) {
-                        val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { state.weekCount })
-                        LaunchedEffect(state.week) {
-                            if (pager.currentPage != state.week - 1) pager.animateScrollToPage(state.week - 1)
-                        }
-                        LaunchedEffect(pager.settledPage) {
-                            if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1)
-                        }
-                        HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                            ScheduleTable(schedule, state.calculations!!, state.sectionTimes, page + 1, onSelect = { selected = it })
-                        }
-                    }
+                },
+            )
+            if (!showInspector) {
+                state.selectedOccurrence?.let { occurrence ->
+                    CourseScheduleDetailSheet(occurrence, onDismiss = { onSelectOccurrence(null) })
                 }
             }
         }
@@ -107,8 +122,83 @@ internal fun CourseScheduleScreen(state: ScheduleState, onBack: () -> Unit, onRe
             onApplySemester()
         }
     }
-    selected?.let { occurrence ->
-        CourseScheduleDetailSheet(occurrence, onDismiss = { selected = null })
+}
+
+@Composable
+private fun CourseScheduleBody(
+    state: ScheduleState,
+    onWeek: (Int) -> Unit,
+    onSelect: (Occurrence) -> Unit,
+    modifier: Modifier,
+) {
+    var weekMenu by remember(state.customScheduleId) { mutableStateOf(false) }
+    val schedule = state.schedule
+    val calculations = state.calculations
+    Column(modifier.fillMaxHeight()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("今日 ${schoolToday()}", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.weight(1f))
+            Box {
+                TextButton(onClick = { weekMenu = true }) {
+                    Text("第 ${state.week} 周")
+                    Icon(if (weekMenu) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
+                }
+                DropdownMenu(expanded = weekMenu, onDismissRequest = { weekMenu = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                    (1..state.weekCount).forEach { week -> DropdownMenuItem(text = { Text("第 ${week} 周") }, onClick = { onWeek(week); weekMenu = false }) }
+                }
+            }
+            TextButton(onClick = { state.currentWeek?.let(onWeek) }, enabled = state.currentWeek != null && state.currentWeek != state.week) { Text("本周") }
+            CourseScheduleRemarks(schedule?.remarks.orEmpty())
+        }
+        when {
+            schedule == null && (!state.ready || state.loading) -> CenteredLoadingIndicator(Modifier.weight(1f).fillMaxWidth())
+            schedule == null || calculations == null -> EmptyState(R.string.course_schedule_empty, Modifier.weight(1f).fillMaxWidth())
+            else -> key(state.customScheduleId, schedule.startDate, state.weekCount) {
+                val pager = rememberPagerState(initialPage = state.week - 1, pageCount = { state.weekCount })
+                LaunchedEffect(state.week) {
+                    if (pager.currentPage != state.week - 1) pager.animateScrollToPage(state.week - 1)
+                }
+                LaunchedEffect(pager.settledPage) {
+                    if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1)
+                }
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                    ScheduleTable(schedule, calculations, state.sectionTimes, page + 1, onSelect)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CourseScheduleInspector(occurrence: Occurrence?, modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column {
+            Text(
+                text = stringResource(R.string.course_schedule_detail),
+                modifier = Modifier
+                    .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (occurrence == null) {
+                EmptyState(
+                    message = R.string.course_schedule_select_course,
+                    modifier = Modifier.fillMaxSize(),
+                    icon = Icons.Outlined.FindInPage,
+                )
+            } else {
+                key(occurrence) {
+                    CourseScheduleDetailContent(
+                        occurrence,
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
