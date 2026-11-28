@@ -45,6 +45,7 @@ import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.LabelValueRow
+import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 @Composable
 internal fun ProfileDetailScreen(
@@ -60,7 +61,7 @@ internal fun ProfileDetailScreen(
     SnackbarMessage(snackbar, state.error, onErrorShown)
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.profile_detail_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        RefreshableContent(state.refreshing, onRefresh, Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        RefreshableContent(state.refreshing, onRefresh, Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).centeredContentWidth()) {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
                     val value = state.sso
