@@ -18,6 +18,8 @@ import java.time.format.DateTimeParseException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,8 +28,10 @@ internal class ChaoxingAssignmentsRepository(
     context: Context,
     private val auth: AuthRepository,
     chaoxing: Lazy<ChaoxingHelperInterface>,
+    private val onAssignmentsSaved: suspend () -> Unit,
 ) {
     private val chaoxing by chaoxing
+    private val refreshMutex = Mutex()
     private val cacheFile = File(context.noBackupFilesDir, "chaoxing_assignments.preferences_pb")
     private val cache = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -43,8 +47,11 @@ internal class ChaoxingAssignmentsRepository(
         }
 
     suspend fun refreshAssignments() = withContext(Dispatchers.IO) {
-        val assignments = auth.withChaoxingSession { chaoxing.getAssignments() }
-        cache.writeCached(assignmentsKey, assignments.map(::CachedAssignment))
+        refreshMutex.withLock {
+            val assignments = auth.withChaoxingSession { chaoxing.getAssignments() }
+            cache.writeCached(assignmentsKey, assignments.map(::CachedAssignment))
+        }
+        onAssignmentsSaved()
     }
 }
 

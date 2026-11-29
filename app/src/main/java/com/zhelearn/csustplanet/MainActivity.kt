@@ -23,26 +23,28 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
 import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
+import com.zhelearn.csustplanet.widget.chaoxing.OPEN_CHAOXING_ASSIGNMENTS_WIDGET
 import com.zhelearn.csustplanet.widget.electricity.dormWidgetRequest
 import com.zhelearn.csustplanet.widget.grades.OPEN_GRADE_ANALYSIS_WIDGET
 
 private const val PENDING_DORM_WIDGET = "pending_dorm_widget"
 private const val PENDING_GRADE_ANALYSIS_WIDGET = "pending_grade_analysis_widget"
+private const val PENDING_CHAOXING_ASSIGNMENTS_WIDGET = "pending_chaoxing_assignments_widget"
 
 private fun dormWidgetDestination(dormId: Long): NavKey =
     if (dormId == 0L) ElectricityRoute else DormDetailRoute(dormId)
 
-private fun Intent.widgetDestination(): NavKey? =
-    if (action == OPEN_GRADE_ANALYSIS_WIDGET) {
-        GradeAnalysisRoute
-    } else {
-        dormWidgetRequest(this)?.let(::dormWidgetDestination)
-    }
+private fun Intent.widgetDestination(): NavKey? = when (action) {
+    OPEN_GRADE_ANALYSIS_WIDGET -> GradeAnalysisRoute
+    OPEN_CHAOXING_ASSIGNMENTS_WIDGET -> ChaoxingAssignmentsRoute
+    else -> dormWidgetRequest(this)?.let(::dormWidgetDestination)
+}
 
 class MainActivity : ComponentActivity() {
     private var pendingWidgetDestination by mutableStateOf<NavKey?>(null)
@@ -57,6 +59,7 @@ class MainActivity : ComponentActivity() {
         pendingWidgetDestination = when {
             savedInstanceState == null -> intent.widgetDestination()
             savedInstanceState.getBoolean(PENDING_GRADE_ANALYSIS_WIDGET) -> GradeAnalysisRoute
+            savedInstanceState.getBoolean(PENDING_CHAOXING_ASSIGNMENTS_WIDGET) -> ChaoxingAssignmentsRoute
             else -> savedInstanceState.getLong(PENDING_DORM_WIDGET, -1)
                 .takeIf { it >= 0 }?.let(::dormWidgetDestination)
         }
@@ -123,6 +126,7 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         when (val destination = pendingWidgetDestination) {
             GradeAnalysisRoute -> outState.putBoolean(PENDING_GRADE_ANALYSIS_WIDGET, true)
+            ChaoxingAssignmentsRoute -> outState.putBoolean(PENDING_CHAOXING_ASSIGNMENTS_WIDGET, true)
             ElectricityRoute -> outState.putLong(PENDING_DORM_WIDGET, 0)
             is DormDetailRoute -> outState.putLong(PENDING_DORM_WIDGET, destination.id)
         }

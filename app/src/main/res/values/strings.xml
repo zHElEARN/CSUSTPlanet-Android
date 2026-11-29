@@ -109,6 +109,17 @@
     <string name="grade_widget_course_count">课程数</string>
     <string name="grade_widget_weighted_average">加权平均</string>
     <string name="grade_widget_preview_gpa" translatable="false">3.72</string>
+    <string name="chaoxing_widget_description">查看学习通待处理作业的截止时间。</string>
+    <string name="chaoxing_widget_empty">暂无作业数据</string>
+    <string name="chaoxing_widget_empty_hint">点击右上角刷新作业</string>
+    <string name="chaoxing_widget_no_active_assignments">暂无未截止作业</string>
+    <string name="chaoxing_widget_count">%1$d</string>
+    <string name="chaoxing_widget_overflow_header">还有 %1$d 个未展示</string>
+    <string name="chaoxing_widget_overflow_row">还有 %1$d 个作业未展示</string>
+    <string name="chaoxing_widget_preview_count" translatable="false">1</string>
+    <string name="chaoxing_widget_preview_assignment">第六章课后习题</string>
+    <string name="chaoxing_widget_preview_deadline">2 小时后</string>
+    <string name="chaoxing_widget_preview_updated">更新于 10:00</string>
     <string name="feature_webvpn" translatable="false">WebVPN</string>
     <string name="feature_evaluation">评教系统</string>
     <string name="feature_lab_schedule">实验安排</string>

@@ -26,6 +26,7 @@ import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import com.zhelearn.csustplanet.widget.chaoxing.updateChaoxingAssignmentsWidgets
 import com.zhelearn.csustplanet.widget.electricity.updateDormElectricityWidgets
 import com.zhelearn.csustplanet.widget.grades.updateGradeAnalysisWidgets
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,9 @@ class CSUSTPlanetApplication : Application() {
         ExamScheduleRepository(this, authRepository, educationHelper)
     }
     internal val chaoxingAssignmentsRepository by lazy {
-        ChaoxingAssignmentsRepository(this, authRepository, chaoxingHelper)
+        ChaoxingAssignmentsRepository(this, authRepository, chaoxingHelper) {
+            applicationScope.launch { updateChaoxingAssignmentsWidgets(this@CSUSTPlanetApplication) }.join()
+        }
     }
     internal val scheduleEventRepository by lazy {
         ScheduleEventRepository(courseScheduleRepository, physicsRepository, examScheduleRepository,
