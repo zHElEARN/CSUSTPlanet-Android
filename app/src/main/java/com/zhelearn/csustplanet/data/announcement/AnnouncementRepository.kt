@@ -11,7 +11,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.Instant
+import java.time.OffsetDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,7 +56,7 @@ internal class AnnouncementRepository(context: Context, private val host: String
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally { connection.disconnect() }
         val records = json.decodeFromString<List<AnnouncementResponse>>(body).map {
-            Announcement(it.id, it.title, it.content, it.isBanner, Instant.parse(it.createdAt).toEpochMilli())
+            Announcement(it.id, it.title, it.content, it.isBanner, OffsetDateTime.parse(it.createdAt).toInstant().toEpochMilli())
         }
         mutableAnnouncements.value = records
     }
