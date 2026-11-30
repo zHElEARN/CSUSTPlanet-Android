@@ -46,7 +46,7 @@ import com.zhelearn.csustkit.SectionTime
 internal typealias Occurrence = ScheduledOccurrence
 private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 internal fun CourseScheduleScreen(
     state: ScheduleState,

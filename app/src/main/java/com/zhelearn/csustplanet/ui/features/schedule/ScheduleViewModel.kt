@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class ScheduleUiState(
     val now: Instant = Instant.now(),
@@ -33,7 +34,7 @@ internal class ScheduleViewModel(repository: ScheduleEventRepository) : ViewMode
         while (true) {
             val now = Instant.now()
             emit(now)
-            delay(60_000L - Math.floorMod(now.toEpochMilli(), 60_000L))
+            delay((60_000L - Math.floorMod(now.toEpochMilli(), 60_000L)).milliseconds)
         }
     }
 

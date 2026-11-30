@@ -281,7 +281,6 @@ private fun FormHint(@StringRes text: Int, isError: Boolean = false) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StartDateField(date: LocalDate, invalid: Boolean, onSelect: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -311,7 +310,6 @@ private fun StartDateField(date: LocalDate, invalid: Boolean, onSelect: (LocalDa
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleOptionField(
     @StringRes label: Int,

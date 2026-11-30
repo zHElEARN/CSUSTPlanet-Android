@@ -7,6 +7,8 @@ import com.zhelearn.csustkit.MoocProfile
 import com.zhelearn.csustkit.SsoProfile
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +23,7 @@ internal data class ProfileDetailState(
     val loadingEducation: Boolean = false,
     val loadingMooc: Boolean = false,
     val refreshing: Boolean = false,
-    val error: Int? = null,
+    val error: ErrorMessage? = null,
 )
 
 internal class ProfileDetailViewModel(private val repository: ProfileRepository) : ViewModel() {
@@ -78,7 +80,7 @@ internal class ProfileDetailViewModel(private val repository: ProfileRepository)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                mutableState.update { it.copy(error = error) }
+                mutableState.update { it.copy(error = e.toErrorMessage(error)) }
             } finally {
                 mutableState.update { setLoading(it, false) }
             }

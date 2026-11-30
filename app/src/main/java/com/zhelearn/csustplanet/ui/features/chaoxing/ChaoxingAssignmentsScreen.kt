@@ -47,7 +47,7 @@ internal fun ChaoxingAssignmentsScreen(
     var pendingDetailUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val assignments = state.assignments.orEmpty()
 
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
 
     Scaffold(
         topBar = {

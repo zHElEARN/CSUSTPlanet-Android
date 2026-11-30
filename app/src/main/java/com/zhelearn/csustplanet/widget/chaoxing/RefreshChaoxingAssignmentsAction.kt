@@ -20,6 +20,7 @@ import com.zhelearn.csustplanet.CSUSTPlanetApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
 
 @Keep
 class RefreshChaoxingAssignmentsAction : ActionCallback {
@@ -50,7 +51,7 @@ class RefreshChaoxingAssignmentsWorker(context: Context, parameters: WorkerParam
         return try {
             val ids = GlanceAppWidgetManager(app).getGlanceIds(ChaoxingAssignmentsWidget::class.java)
             if (ids.isNotEmpty()) {
-                withTimeout(30_000) {
+                withTimeout(30_000.milliseconds) {
                     app.networkReady.await()
                     app.chaoxingAssignmentsRepository.refreshAssignments()
                 }

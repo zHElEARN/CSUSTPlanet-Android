@@ -13,9 +13,9 @@ import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
 import com.zhelearn.csustplanet.data.schedule.schoolSectionTimes
 import com.zhelearn.csustplanet.data.schedule.schoolZone
 import com.zhelearn.csustkit.SectionTime
-import com.zhelearn.csustplanet.ui.features.educationErrorMessage
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import java.time.LocalDate
-import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -28,7 +28,7 @@ internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<Sec
     val cachedAt: Long? = null,
     val ready: Boolean = false, val customScheduleId: String? = null, val scheduleName: String? = null,
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
-    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: Int? = null,
+    val semesterChoice: String? = null, val selectedSemester: String? = null, val error: ErrorMessage? = null,
     val selectedOccurrence: ScheduledOccurrence? = null) {
     val isCustom: Boolean get() = customScheduleId != null
 }
@@ -79,8 +79,7 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
         viewModelScope.launch {
             try { repository.refresh(semester) }
             catch (e: CancellationException) { throw e }
-            catch (e: IOException) { mutable.update { it.copy(error = R.string.course_schedule_error) } }
-            catch (e: Exception) { mutable.update { it.copy(error = e.educationErrorMessage(R.string.course_schedule_error, R.string.exam_schedule_sign_in_required)) } }
+            catch (e: Exception) { mutable.update { it.copy(error = e.toErrorMessage(R.string.course_schedule_error)) } }
             finally { mutable.update { it.copy(loading = false) } }
         }
     }
@@ -97,7 +96,7 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
         semestersJob = viewModelScope.launch {
             try { val options = repository.semesters(); if (generation == semestersGeneration) mutable.update { it.copy(semesters = options.semesters, semesterChoice = options.defaultSemester) } }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { if (generation == semestersGeneration) mutable.update { it.copy(error = e.educationErrorMessage(R.string.course_schedule_semesters_error, R.string.exam_schedule_sign_in_required)) } }
+            catch (e: Exception) { if (generation == semestersGeneration) mutable.update { it.copy(error = e.toErrorMessage(R.string.course_schedule_semesters_error)) } }
             finally { if (generation == semestersGeneration) mutable.update { it.copy(semestersLoading = false) } }
         }
     }

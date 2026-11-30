@@ -4,12 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,17 +16,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustkit.ConnectionMode
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
+import com.zhelearn.csustplanet.ui.components.PasswordField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode: ConnectionMode, onBack: () -> Unit) {
     val pager = rememberPagerState(pageCount = { 2 })
@@ -83,14 +77,11 @@ private fun AccountLoginContent(model: LoginViewModel, editable: Boolean, canSub
                 CaptchaFields(rememberCaptchaBitmap(model.captchaImage), model.captcha, editable && !model.refreshing,
                     model::changeCaptcha, model::refreshCaptcha, submit)
             }
-            OutlinedTextField(value = model.password, onValueChange = model::changePassword, modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.auth_password)) }, singleLine = true, enabled = editable,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = { IconButton(onClick = { showPassword = !showPassword }, enabled = editable) {
-                    Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        contentDescription = stringResource(if (showPassword) R.string.auth_hide_password else R.string.auth_show_password))
-                } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }))
+            PasswordField(value = model.password, onValueChange = model::changePassword, modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.auth_password), enabled = editable, visible = showPassword,
+                onVisibilityChange = { showPassword = !showPassword },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                onSubmit = submit)
             Text(stringResource(R.string.auth_credential_notice), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth()) {

@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.zhelearn.csustplanet.R
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Displays elapsed time and keeps it current while the caller is visible. */
 @Composable
@@ -36,7 +37,7 @@ internal fun LastUpdatedText(
                 value = System.currentTimeMillis()
                 val elapsed = (value - updatedAtMillis).coerceAtLeast(0)
                 val interval = if (elapsed < 60_000) 1_000L else 60_000L
-                delay(interval - elapsed % interval)
+                delay((interval - elapsed % interval).milliseconds)
             }
         }
     }

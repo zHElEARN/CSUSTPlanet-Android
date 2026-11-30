@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,7 +60,6 @@ private enum class DistributionMetric(@get:StringRes val label: Int) {
     GradeRange(R.string.grades_analysis_grade_range),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeAnalysisScreen(
     state: GradesUiState,
@@ -74,7 +72,7 @@ internal fun GradeAnalysisScreen(
     var trendMetric by rememberSaveable { mutableStateOf(TrendMetric.AverageGrade) }
     var distributionMetric by rememberSaveable { mutableStateOf(DistributionMetric.GradePoint) }
 
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
 
     Scaffold(
         topBar = {

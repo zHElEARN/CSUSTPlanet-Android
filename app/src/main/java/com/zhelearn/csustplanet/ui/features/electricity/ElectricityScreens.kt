@@ -50,7 +50,6 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun DormListScreen(state: ElectricityState, model: ElectricityViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     var add by remember { mutableStateOf(false) }; var delete by remember { mutableStateOf<Dorm?>(null) }
     val snack = remember { SnackbarHostState() }; ErrorHost(state, model, snack)
@@ -128,7 +127,6 @@ private fun date(time: Long) = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").f
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
     } }
 }
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun <T> Selector(label: String, value: String, options: List<Pair<T, String>>, enabled: Boolean, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded, { if (enabled) expanded = it }) {

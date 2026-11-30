@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="electricity_dorm_empty_title">暂无宿舍</string>
+    <string name="electricity_dorm_empty_description">点击右上角添加宿舍</string>
+    <string name="electricity_dorm_missing_title">宿舍不存在</string>
+    <string name="electricity_dorm_missing_description">返回宿舍列表后重新选择一个宿舍。</string>
+    <string name="electricity_history_empty_title">暂无近三个月历史记录</string>
+    <string name="electricity_history_empty_description">点击详情页的刷新按钮获取最新电量。</string>
+    <string name="dorm_widget_description">在桌面查看宿舍剩余电量，点击刷新查询最新余额。</string>
+    <string name="dorm_widget_config_title">选择小组件的宿舍</string>
+    <string name="dorm_widget_config_save">保存</string>
+    <string name="dorm_widget_config_save_error">无法保存小组件设置，请重试。</string>
+    <string name="dorm_widget_no_dorm_selected">尚未选择宿舍</string>
+    <string name="dorm_widget_choose_dorm_hint">长按小组件编辑宿舍</string>
+    <string name="dorm_widget_empty">暂无电量数据</string>
+    <string name="dorm_widget_balance">剩余电量</string>
+    <string name="dorm_widget_unit">度</string>
+    <string name="dorm_widget_preview_value">36.20 度</string>
+</resources>

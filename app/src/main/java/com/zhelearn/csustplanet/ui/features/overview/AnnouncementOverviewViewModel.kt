@@ -1,11 +1,12 @@
 package com.zhelearn.csustplanet.ui.features.overview
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.announcement.Announcement
 import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,7 @@ internal data class AnnouncementOverviewState(
     val announcements: List<Announcement>? = null,
     val readIds: Set<String> = emptySet(),
     val loading: Boolean = false,
-    @get:StringRes val error: Int? = null,
+    val error: ErrorMessage? = null,
 ) {
     val unreadCount: Int get() = announcements.orEmpty().count { it.id !in readIds }
 }
@@ -45,7 +46,7 @@ internal class AnnouncementOverviewViewModel(private val repository: Announcemen
         viewModelScope.launch {
             try { repository.markRead(ids) }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutable.update { it.copy(error = R.string.announcement_read_error) } }
+            catch (e: Exception) { mutable.update { it.copy(error = e.toErrorMessage(R.string.announcement_read_error)) } }
         }
     }
 

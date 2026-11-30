@@ -1,6 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.exams
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustkit.ExamScheduleQuery
@@ -8,13 +7,13 @@ import com.zhelearn.csustkit.SemesterType
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.exams.ExamRecord
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
-import com.zhelearn.csustplanet.ui.features.educationErrorMessage
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 internal data class ExamScheduleUiState(
     val exams: List<ExamRecord>? = null,
@@ -24,7 +23,7 @@ internal data class ExamScheduleUiState(
     val selectedType: SemesterType? = null,
     val isLoadingExams: Boolean = false,
     val isLoadingSemesters: Boolean = false,
-    @get:StringRes val errorRes: Int? = null,
+    val error: ErrorMessage? = null,
 )
 
 internal class ExamScheduleViewModel(
@@ -51,14 +50,8 @@ internal class ExamScheduleViewModel(
                 repository.refreshExams(query)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: IOException) {
-                _uiState.update { it.copy(errorRes = R.string.exam_schedule_query_error) }
             } catch (error: Exception) {
-                val message = error.educationErrorMessage(
-                    R.string.exam_schedule_query_error,
-                    R.string.exam_schedule_sign_in_required,
-                )
-                _uiState.update { it.copy(errorRes = message) }
+                _uiState.update { it.copy(error = error.toErrorMessage(R.string.exam_schedule_query_error)) }
             } finally {
                 _uiState.update { it.copy(isLoadingExams = false) }
             }
@@ -77,12 +70,10 @@ internal class ExamScheduleViewModel(
                         selectedSemester = options.defaultSemester,
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
-                val message = error.educationErrorMessage(
-                    R.string.exam_schedule_semesters_error,
-                    R.string.exam_schedule_sign_in_required,
-                )
-                _uiState.update { it.copy(errorRes = message) }
+                _uiState.update { it.copy(error = error.toErrorMessage(R.string.exam_schedule_semesters_error)) }
             } finally {
                 _uiState.update { it.copy(isLoadingSemesters = false) }
             }
@@ -93,5 +84,5 @@ internal class ExamScheduleViewModel(
 
     fun selectType(type: SemesterType?) = _uiState.update { it.copy(selectedType = type) }
 
-    fun clearError() = _uiState.update { it.copy(errorRes = null) }
+    fun clearError() = _uiState.update { it.copy(error = null) }
 }

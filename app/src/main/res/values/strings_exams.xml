@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exam_schedule_refresh">刷新考试安排</string>
+    <string name="exam_schedule_count">共 %1$d 门考试</string>
+    <string name="exam_schedule_empty">暂无考试安排</string>
+    <string name="exam_schedule_filter">高级查询</string>
+    <string name="exam_schedule_semester">学期</string>
+    <string name="exam_schedule_default_semester">默认学期</string>
+    <string name="exam_schedule_refresh_semesters">刷新学期列表</string>
+    <string name="exam_schedule_type">考试类型</string>
+    <string name="exam_schedule_all_types">全部类型</string>
+    <string name="exam_schedule_apply_filter">完成</string>
+    <string name="exam_schedule_finished">已结束</string>
+    <string name="exam_schedule_today">今天</string>
+    <string name="exam_schedule_tomorrow">明天</string>
+    <string name="exam_schedule_day_after_tomorrow">后天</string>
+    <string name="exam_schedule_days_left">还有 %1$d 天</string>
+    <string name="exam_schedule_seat_number">座号：%1$s</string>
+    <string name="exam_schedule_admission_ticket">准考证：%1$s</string>
+    <string name="exam_schedule_query_error">无法获取考试安排，请刷新重试</string>
+    <string name="exam_schedule_semesters_error">无法获取学期列表，请刷新重试</string>
+</resources>

@@ -65,7 +65,7 @@ internal fun OpenSourceLicensesScreen(state: LicensesState, onBack: () -> Unit, 
                     val missingBody = license.licenses.isEmpty() || license.licenses.any { it.text.isNullOrBlank() }
                     ListItem(
                         modifier = Modifier.clickable(role = Role.Button) { onOpen(license.id) },
-                        headlineContent = { Text(license.name) },
+                        content = { Text(license.name) },
                         supportingContent = {
                             Text(if (missingBody) stringResource(R.string.licenses_missing_body) else subtitle,
                                 color = if (missingBody) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)

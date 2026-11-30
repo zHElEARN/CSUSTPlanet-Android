@@ -73,7 +73,7 @@ internal fun FeedbackScreen(onBack: () -> Unit, onOpenSurvey: () -> Unit) {
             Text(stringResource(R.string.feedback_recommended), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMedium)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                ListItem(headlineContent = { Text(stringResource(R.string.feedback_survey)) },
+                ListItem(content = { Text(stringResource(R.string.feedback_survey)) },
                     supportingContent = { Text(stringResource(R.string.feedback_survey_description)) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
                     modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSurvey),
@@ -85,12 +85,12 @@ internal fun FeedbackScreen(onBack: () -> Unit, onOpenSurvey: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column {
-                    ListItem(headlineContent = { Text(stringResource(R.string.feedback_email)) },
+                    ListItem(content = { Text(stringResource(R.string.feedback_email)) },
                         leadingContent = { Icon(Icons.Outlined.Email, null, tint = MaterialTheme.colorScheme.primary) },
                         modifier = Modifier.clickable(role = Role.Button) { open(EMAIL_URL, Intent.ACTION_SENDTO) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                     HorizontalDivider(Modifier.padding(start = 56.dp, end = 16.dp))
-                    ListItem(headlineContent = { Text(stringResource(R.string.feedback_qq)) },
+                    ListItem(content = { Text(stringResource(R.string.feedback_qq)) },
                         leadingContent = { Icon(Icons.Outlined.Group, null, tint = MaterialTheme.colorScheme.tertiary) },
                         modifier = Modifier.clickable(role = Role.Button) { open(QQ_URL, Intent.ACTION_VIEW) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))

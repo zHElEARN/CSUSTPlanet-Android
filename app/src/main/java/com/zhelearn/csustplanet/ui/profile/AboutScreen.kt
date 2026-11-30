@@ -104,7 +104,7 @@ internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLicenses),
-                        headlineContent = { Text(stringResource(R.string.about_open_source)) },
+                        content = { Text(stringResource(R.string.about_open_source)) },
                         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }

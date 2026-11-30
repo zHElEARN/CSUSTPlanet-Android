@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 
 internal enum class OverviewCard(val id: String) {
     Course("course"), Grade("grade"), Dorm("dorm"), Assignments("assignment"),
@@ -50,7 +51,7 @@ internal class OverviewSettingsRepository(context: Context) {
     }.retryWhen { error, _ ->
         if (error is IOException) {
             emit(null)
-            delay(2_000)
+            delay(2_000.milliseconds)
             true
         } else false
     }
