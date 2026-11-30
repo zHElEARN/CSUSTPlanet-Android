@@ -265,7 +265,6 @@
     <string name="profile_detail_online_time">总在线时间</string>
     <string name="profile_detail_login_count">登录次数</string>
     <string name="profile_account">统一身份认证</string>
-    <string name="profile_signed_out">未登录</string>
     <string name="profile_sign_in">登录统一认证账号</string>
     <string name="profile_settings">设置</string>
     <string name="profile_appearance">外观主题</string>
@@ -287,9 +286,6 @@
     <string name="network_disable">关闭</string>
     <string name="network_save_error">无法保存网络设置，请重试。</string>
     <string name="profile_network">网络设置</string>
-    <string name="profile_background_tasks">后台任务设置</string>
-    <string name="profile_notifications">通知设置</string>
-    <string name="profile_widgets">小组件设置</string>
     <string name="profile_support">帮助与支持</string>
     <string name="about_title">关于</string>
     <string name="about_version">%1$s（%2$d）</string>
@@ -340,7 +336,6 @@
     <string name="auth_navigate_back">返回</string>
     <string name="auth_cancel">取消</string>
     <string name="auth_confirm">确定</string>
-    <string name="auth_web_sign_in_placeholder">网页登录（暂未开放）</string>
     <string name="auth_credential_notice">如果您不记得账号或密码，可以切换到“网页登录”尝试找回。
 
 账号密码将安全地保存在您的设备本地。当登录状态失效时，程序会自动帮您重新登录，无需反复手动输入。</string>
@@ -654,7 +649,6 @@
     <string name="overview_settings_order_hint">拖动右侧手柄调整卡片顺序</string>
     <string name="overview_settings_move_up">上移%1$s</string>
     <string name="overview_settings_move_down">下移%1$s</string>
-    <string name="overview_settings_drag">拖动%1$s</string>
     <string name="overview_settings_layout">布局</string>
     <string name="overview_settings_auto_sort">自动排序（仅宽屏）</string>
     <string name="overview_settings_auto_sort_hint">开启后，宽屏下依次将卡片放入较短的一列。关闭后，按上方顺序左右交替排列。窄屏始终按卡片顺序显示一列。</string>
