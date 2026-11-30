@@ -57,7 +57,7 @@ internal fun GradeDetailScreen(
     onErrorShown: () -> Unit,
 ) {
     val snackbarHost = remember { SnackbarHostState() }
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
 
     Scaffold(
         topBar = {

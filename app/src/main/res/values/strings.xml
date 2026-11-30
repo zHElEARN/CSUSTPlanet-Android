@@ -134,7 +134,6 @@
     <string name="chaoxing_assignments_refresh">刷新作业</string>
     <string name="chaoxing_assignments_empty">暂无学习通作业</string>
     <string name="chaoxing_assignments_no_action_needed">暂无待处理作业</string>
-    <string name="chaoxing_assignments_sign_in_required">登录统一身份认证后可查询学习通作业</string>
     <string name="chaoxing_assignments_query_error">无法获取学习通作业，请刷新重试</string>
     <string name="chaoxing_no_deadline">无截止时间</string>
     <string name="chaoxing_submission_notice_title">提交作业风险提示</string>
@@ -163,9 +162,7 @@
     <string name="grades_select">选择课程</string>
     <string name="grades_select_all">全选</string>
     <string name="grades_select_none">全不选</string>
-    <string name="grades_sign_in_required">登录统一身份认证后可查询成绩</string>
     <string name="grades_query_error">无法获取教务成绩，请刷新重试</string>
-    <string name="education_network_error">暂时无法连接学校服务，请检查网络后刷新重试</string>
     <string name="grades_statistics_gpa">GPA</string>
     <string name="grades_statistics_average">平均成绩</string>
     <string name="grades_statistics_weighted_average">加权平均成绩</string>
@@ -232,7 +229,6 @@
     <string name="exam_schedule_days_left">还有 %1$d 天</string>
     <string name="exam_schedule_seat_number">座号：%1$s</string>
     <string name="exam_schedule_admission_ticket">准考证：%1$s</string>
-    <string name="exam_schedule_sign_in_required">登录统一身份认证后可查询考试安排</string>
     <string name="exam_schedule_query_error">无法获取考试安排，请刷新重试</string>
     <string name="exam_schedule_semesters_error">无法获取学期列表，请刷新重试</string>
 
@@ -354,12 +350,10 @@
     <string name="auth_relogin_captcha_hint">统一身份认证登录状态失效，重新登录需要输入验证码。</string>
     <string name="auth_refresh_captcha">刷新验证码</string>
     <string name="auth_captcha_refresh_prompt">请刷新验证码</string>
-    <string name="auth_credentials_rejected">统一身份认证未接受本次登录，请检查账号、密码和验证码后重试。</string>
-    <string name="auth_improve_user_info">请先在学校统一身份认证网站完善账号信息，再返回应用登录。</string>
-    <string name="auth_captcha_failed">获取验证码失败，请重试。</string>
-    <string name="auth_network_error">暂时无法连接学校统一身份认证服务，请检查网络后重试。</string>
     <string name="auth_service_error">统一身份认证服务响应异常，请稍后重试。</string>
     <string name="auth_storage_error">无法读取或保存本机登录凭据，请重试。</string>
+    <string name="auth_check_captcha_error">检查是否需要验证码失败: %1$s</string>
+    <string name="auth_browser_login_error">通过网页登录失败: %1$s</string>
     <string name="course_schedule_semester_title">学期%1$s</string>
     <string name="course_schedule_refresh">刷新</string>
     <string name="course_schedule_choose_semester">学期选择</string>
@@ -610,7 +604,6 @@
     <string name="overview_grade_chart_description">学期GPA趋势：%1$s</string>
     <string name="overview_assignments_refresh">刷新作业</string>
     <string name="overview_mooc_query_error">无法获取作业，请刷新重试</string>
-    <string name="overview_mooc_sign_in_required">登录统一身份认证后可查询作业</string>
     <string name="overview_exam_location_pending">地点待定</string>
     <string name="overview_exam_time_range">%1$s-%2$s</string>
     <string name="overview_dorm_title">宿舍电量</string>
@@ -623,7 +616,6 @@
     <string name="overview_dorm_chart_description">近三个月电量趋势，起始%1$.2f千瓦时，最近%2$.2f千瓦时</string>
     <string name="overview_dorm_read_error">无法读取宿舍数据</string>
     <string name="overview_dorm_query_error">无法获取宿舍电量，请刷新重试</string>
-    <string name="overview_dorm_sign_in_required">登录统一身份认证后可查询宿舍电量</string>
     <string name="overview_default_semester">默认学期</string>
     <string name="overview_date_week">%1$s 第%2$d周</string>
     <string name="overview_semester_not_started">学期未开始</string>

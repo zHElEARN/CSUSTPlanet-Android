@@ -1,15 +1,12 @@
 package com.zhelearn.csustplanet.ui.features.overview
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zhelearn.csustkit.MoocException
-import com.zhelearn.csustkit.SessionInitException
-import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustplanet.R
-import com.zhelearn.csustplanet.data.auth.SessionStorageException
 import com.zhelearn.csustplanet.data.mooc.MoocAssignmentRecord
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +23,7 @@ internal data class AssignmentsOverviewState(
     val assignments: List<OverviewAssignment>? = null,
     val cachedAt: Long? = null,
     val loading: Boolean = false,
-    @get:StringRes val error: Int? = null,
+    val error: ErrorMessage? = null,
     val nowMillis: Long = System.currentTimeMillis(),
 )
 
@@ -63,15 +60,7 @@ internal class AssignmentsOverviewViewModel(private val repository: MoocReposito
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                val message = when (error) {
-                    is MoocException.NotLoggedIn, is SsoException.NotLoggedIn -> R.string.overview_mooc_sign_in_required
-                    is MoocException.Network, is SsoException.Network, is SsoException.SessionRequest,
-                    is SessionInitException -> R.string.education_network_error
-                    is SessionStorageException -> R.string.auth_storage_error
-                    is SsoException.LoginFailed -> R.string.auth_credentials_rejected
-                    else -> R.string.overview_mooc_query_error
-                }
-                mutable.update { it.copy(error = message) }
+                mutable.update { it.copy(error = error.toErrorMessage(R.string.overview_mooc_query_error)) }
             } finally {
                 mutable.update { it.copy(loading = false) }
             }

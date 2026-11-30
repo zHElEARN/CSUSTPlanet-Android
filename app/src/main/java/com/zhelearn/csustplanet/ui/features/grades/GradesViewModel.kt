@@ -9,7 +9,8 @@ import com.zhelearn.csustkit.gradeStatistics
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.grades.toRustGrades
-import com.zhelearn.csustplanet.ui.features.educationErrorMessage
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +49,7 @@ internal data class GradesUiState(
     val searchText: String = "",
     val isSelectionMode: Boolean = false,
     val selectedCourseIds: Set<String> = emptySet(),
-    @get:StringRes val errorRes: Int? = null,
+    val error: ErrorMessage? = null,
     val isExporting: Boolean = false,
     @get:StringRes val exportMessageRes: Int? = null,
 ) {
@@ -85,21 +86,15 @@ internal class GradesViewModel(
 
     fun refresh() {
         if (_uiState.value.isLoading) return
-        _uiState.update { it.copy(isLoading = true, errorRes = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 repository.refreshGrades()
                 cancelSelection()
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: IOException) {
-                _uiState.update { it.copy(errorRes = R.string.grades_query_error) }
             } catch (error: Exception) {
-                val message = error.educationErrorMessage(
-                    R.string.grades_query_error,
-                    R.string.grades_sign_in_required,
-                )
-                _uiState.update { it.copy(errorRes = message) }
+                _uiState.update { it.copy(error = error.toErrorMessage(R.string.grades_query_error)) }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -127,7 +122,7 @@ internal class GradesViewModel(
 
     fun clearExportMessage() = _uiState.update { it.copy(exportMessageRes = null) }
 
-    fun clearError() = _uiState.update { it.copy(errorRes = null) }
+    fun clearError() = _uiState.update { it.copy(error = null) }
 
     fun setSearchText(text: String) = _uiState.update { it.copy(searchText = text) }
 

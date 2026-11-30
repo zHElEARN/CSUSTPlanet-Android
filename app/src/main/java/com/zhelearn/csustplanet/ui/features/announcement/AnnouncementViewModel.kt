@@ -1,11 +1,12 @@
 package com.zhelearn.csustplanet.ui.features.announcement
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.announcement.Announcement
 import com.zhelearn.csustplanet.data.announcement.AnnouncementRepository
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,7 @@ internal data class AnnouncementListState(
     val announcements: List<Announcement>? = null,
     val readIds: Set<String> = emptySet(),
     val loading: Boolean = true,
-    @get:StringRes val error: Int? = null,
+    val error: ErrorMessage? = null,
 ) {
     val sorted: List<Announcement> get() = announcements.orEmpty().sortedWith(
         compareByDescending<Announcement> { it.isBanner }.thenByDescending { it.createdAtMillis }.thenByDescending { it.id }
@@ -38,7 +39,7 @@ internal class AnnouncementListViewModel(private val repository: AnnouncementRep
                         markedOnEntry = true
                         try { repository.markRead(announcements.map { it.id }.toSet()) }
                         catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { mutable.update { it.copy(error = R.string.announcement_read_error) } }
+                        catch (e: Exception) { mutable.update { it.copy(error = e.toErrorMessage(R.string.announcement_read_error)) } }
                     }
                 }
         }
@@ -46,7 +47,7 @@ internal class AnnouncementListViewModel(private val repository: AnnouncementRep
             try {
                 repository.loadInitial()
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutable.update { it.copy(error = R.string.announcement_query_error) } }
+            catch (e: Exception) { mutable.update { it.copy(error = e.toErrorMessage(R.string.announcement_query_error)) } }
             finally { mutable.update { it.copy(loading = false) } }
         }
     }
@@ -57,7 +58,7 @@ internal class AnnouncementListViewModel(private val repository: AnnouncementRep
         viewModelScope.launch {
             try { repository.refresh() }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutable.update { it.copy(error = R.string.announcement_query_error) } }
+            catch (e: Exception) { mutable.update { it.copy(error = e.toErrorMessage(R.string.announcement_query_error)) } }
             finally { mutable.update { it.copy(loading = false) } }
         }
     }

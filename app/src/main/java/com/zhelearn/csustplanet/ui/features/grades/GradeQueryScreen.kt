@@ -95,7 +95,7 @@ internal fun GradeQueryScreen(
     val results = state.results
     val hasGrades = !results?.semesters.isNullOrEmpty()
     val snackbarHost = remember { SnackbarHostState() }
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
     SnackbarMessage(snackbarHost, state.exportMessageRes, onExportMessageShown)
 
     val resources = LocalResources.current

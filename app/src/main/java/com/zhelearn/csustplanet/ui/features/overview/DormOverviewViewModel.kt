@@ -1,11 +1,8 @@
 package com.zhelearn.csustplanet.ui.features.overview
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zhelearn.csustkit.CampusCardException
 import com.zhelearn.csustkit.ElectricityRecord
-import com.zhelearn.csustkit.SsoException
 import com.zhelearn.csustkit.defaultElectricityValueRangeOptions
 import com.zhelearn.csustkit.downsample
 import com.zhelearn.csustkit.predictExhaustionDate
@@ -13,6 +10,8 @@ import com.zhelearn.csustkit.valueRange
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.electricity.Dorm
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import java.time.Instant
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
@@ -33,7 +32,7 @@ internal data class DormOverviewState(
     val exhaustionDate: Instant? = null,
     val loading: Boolean = true,
     val querying: Boolean = false,
-    @get:StringRes val error: Int? = null,
+    val error: ErrorMessage? = null,
 )
 
 internal class DormOverviewViewModel(private val repository: ElectricityRepository) : ViewModel() {
@@ -63,7 +62,7 @@ internal class DormOverviewViewModel(private val repository: ElectricityReposito
                 .catch { error ->
                     if (error is CancellationException) throw error
                     mutable.update { it.copy(dorm = null, chartRecords = emptyList(), chartMinimum = 0.0,
-                        chartMaximum = 2.0, exhaustionDate = null, loading = false, error = R.string.overview_dorm_read_error) }
+                        chartMaximum = 2.0, exhaustionDate = null, loading = false, error = error.toErrorMessage(R.string.overview_dorm_read_error)) }
                 }
                 .collect { overview ->
                     mutable.update { it.copy(dorm = overview.dorm, chartRecords = overview.chartRecords,
@@ -83,11 +82,7 @@ internal class DormOverviewViewModel(private val repository: ElectricityReposito
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                val message = when (error) {
-                    is CampusCardException.NotLoggedIn, is SsoException.NotLoggedIn -> R.string.overview_dorm_sign_in_required
-                    else -> R.string.overview_dorm_query_error
-                }
-                mutable.update { it.copy(error = message) }
+                mutable.update { it.copy(error = error.toErrorMessage(R.string.overview_dorm_query_error)) }
             } finally {
                 mutable.update { it.copy(querying = false) }
             }

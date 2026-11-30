@@ -1,6 +1,5 @@
 package com.zhelearn.csustplanet.ui.features.overview
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustkit.GradeStatistics
@@ -8,8 +7,8 @@ import com.zhelearn.csustkit.gradeStatistics
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.grades.toRustGrades
-import com.zhelearn.csustplanet.ui.features.educationErrorMessage
-import java.io.IOException
+import com.zhelearn.csustplanet.ui.components.ErrorMessage
+import com.zhelearn.csustplanet.ui.components.toErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +19,7 @@ internal data class GradeOverviewState(
     val statistics: GradeStatistics? = null,
     val cachedAt: Long? = null,
     val isLoading: Boolean = false,
-    @get:StringRes val error: Int? = null,
+    val error: ErrorMessage? = null,
 )
 
 internal class GradeOverviewViewModel(private val repository: GradeRepository) : ViewModel() {
@@ -44,10 +43,8 @@ internal class GradeOverviewViewModel(private val repository: GradeRepository) :
                 repository.refreshGrades()
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: IOException) {
-                mutable.update { it.copy(error = R.string.grades_query_error) }
             } catch (error: Exception) {
-                mutable.update { it.copy(error = error.educationErrorMessage(R.string.grades_query_error, R.string.grades_sign_in_required)) }
+                mutable.update { it.copy(error = error.toErrorMessage(R.string.grades_query_error)) }
             } finally {
                 mutable.update { it.copy(isLoading = false) }
             }

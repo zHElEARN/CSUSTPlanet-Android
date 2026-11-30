@@ -48,7 +48,7 @@ internal fun ExamScheduleScreen(
     val exams = state.exams.orEmpty()
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val snackbarHost = remember { SnackbarHostState() }
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
 
     Scaffold(
         topBar = {

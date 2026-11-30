@@ -72,7 +72,7 @@ internal fun GradeAnalysisScreen(
     var trendMetric by rememberSaveable { mutableStateOf(TrendMetric.AverageGrade) }
     var distributionMetric by rememberSaveable { mutableStateOf(DistributionMetric.GradePoint) }
 
-    SnackbarMessage(snackbarHost, state.errorRes, onErrorShown)
+    SnackbarMessage(snackbarHost, state.error, onErrorShown)
 
     Scaffold(
         topBar = {
