@@ -26,7 +26,6 @@ import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.text.DateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ClassroomScreen(state: ClassroomState, onBack: () -> Unit, onQuery: (Campus) -> Unit,
     onWeek: (Int) -> Unit, onDay: (Int) -> Unit, onStart: (Int) -> Unit, onEnd: (Int) -> Unit,

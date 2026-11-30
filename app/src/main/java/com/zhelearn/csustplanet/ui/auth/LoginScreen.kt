@@ -25,7 +25,6 @@ import com.zhelearn.csustplanet.ui.components.PasswordField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode: ConnectionMode, onBack: () -> Unit) {
     val pager = rememberPagerState(pageCount = { 2 })

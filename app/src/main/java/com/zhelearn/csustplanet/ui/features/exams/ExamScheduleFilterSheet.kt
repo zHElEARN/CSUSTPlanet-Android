@@ -96,7 +96,6 @@ internal fun ExamScheduleFilterSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> ExamFilterMenu(
     label: String,

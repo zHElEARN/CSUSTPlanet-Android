@@ -87,7 +87,6 @@ internal fun ClassroomFilterSheet(state: ClassroomState, onWeek: (Int) -> Unit, 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> FilterDropdown(label: String, selected: T, options: List<T>, labelOf: @Composable (T) -> String, onSelect: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }

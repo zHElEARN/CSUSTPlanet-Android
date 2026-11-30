@@ -2,7 +2,6 @@ package com.zhelearn.csustplanet.ui.profile
 
 import android.content.ClipData
 import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +130,6 @@ private fun ProfileDetailSection(@StringRes title: Int, loading: Boolean, onRefr
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProfileDetailRow(@StringRes labelRes: Int, value: String) {
     val label = stringResource(labelRes)

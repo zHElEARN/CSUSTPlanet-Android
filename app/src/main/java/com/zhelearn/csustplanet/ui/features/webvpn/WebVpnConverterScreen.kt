@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,7 +52,6 @@ import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WebVpnConverterScreen(state: WebVpnConverterState, onBack: () -> Unit,
     onSelectMode: (WebVpnMode) -> Unit, onInput: (String) -> Unit) {
