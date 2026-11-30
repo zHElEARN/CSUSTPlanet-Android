@@ -165,7 +165,7 @@ private fun AccountCard(
             Column {
                 if (account != null) {
                     ListItem(
-                        headlineContent = { Text("${account.name} ${account.username}") },
+                        content = { Text("${account.name} ${account.username}") },
                         supportingContent = { Text(account.department, style = MaterialTheme.typography.bodySmall) },
                         leadingContent = { AccountAvatar(account.avatarUrl) },
                         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
@@ -174,17 +174,17 @@ private fun AccountCard(
                     )
                     HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp))
                     ListItem(
-                        headlineContent = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_sign_out), color = MaterialTheme.colorScheme.error) },
+                        content = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_sign_out), color = MaterialTheme.colorScheme.error) },
                         leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.clickable(enabled = !state.isSigningOut, role = Role.Button) { confirmSignOut = true },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 } else if (state.isSigningIn || state.isSigningOut) {
-                    ListItem(headlineContent = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_signing_in)) },
+                    ListItem(content = { Text(stringResource(if (state.isSigningOut) R.string.auth_signing_out else R.string.auth_signing_in)) },
                         leadingContent = { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 } else {
-                    ListItem(headlineContent = { Text(stringResource(R.string.profile_sign_in)) },
+                    ListItem(content = { Text(stringResource(R.string.profile_sign_in)) },
                         leadingContent = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
                         modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLogin),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
@@ -269,7 +269,7 @@ private fun ProfileListItem(
     @StringRes summaryRes: Int? = null,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(option.titleRes)) },
+        content = { Text(stringResource(option.titleRes)) },
         modifier = modifier,
         supportingContent = summaryRes?.let { { Text(stringResource(it)) } },
         leadingContent = { Icon(imageVector = option.icon, contentDescription = null) },
