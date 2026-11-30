@@ -9,8 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,8 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.*
@@ -88,12 +84,9 @@ internal fun PhysicsLoginScreen(state: PhysicsLoginState, username: (String) -> 
             Text(stringResource(R.string.physics_login_information), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(state.username, username, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.physics_username)) }, singleLine = true,
                 enabled = !state.loading, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
-            OutlinedTextField(state.password, password, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.auth_password)) }, singleLine = true,
-                enabled = !state.loading, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), trailingIcon = {
-                    IconButton(onClick = { visible = !visible }) { Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        stringResource(if (visible) R.string.auth_hide_password else R.string.auth_show_password)) }
-                })
+            PasswordField(state.password, password, visible, { visible = !visible }, !state.loading,
+                stringResource(R.string.auth_password), Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
             Text(stringResource(R.string.physics_login_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = login, enabled = !state.loading && state.username.isNotEmpty() && state.password.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                 if (state.loading) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(20.dp), strokeWidth = 2.dp)
