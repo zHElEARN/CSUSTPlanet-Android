@@ -1,5 +1,6 @@
 package com.zhelearn.csustplanet.ui.profile
 
+import android.content.ClipData
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -30,14 +31,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.ui.components.EmptyState
@@ -46,6 +48,7 @@ import com.zhelearn.csustplanet.ui.components.RefreshableContent
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import com.zhelearn.csustplanet.ui.components.LabelValueRow
 import com.zhelearn.csustplanet.ui.components.centeredContentWidth
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun ProfileDetailScreen(
@@ -132,7 +135,8 @@ private fun ProfileDetailSection(@StringRes title: Int, loading: Boolean, onRefr
 @Composable
 private fun ProfileDetailRow(@StringRes labelRes: Int, value: String) {
     val label = stringResource(labelRes)
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         Box(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
@@ -141,10 +145,12 @@ private fun ProfileDetailRow(@StringRes labelRes: Int, value: String) {
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.profile_detail_copy_value)) }, onClick = {
-                clipboard.setText(AnnotatedString(value)); menuOpen = false
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value))) }
+                menuOpen = false
             })
             DropdownMenuItem(text = { Text(stringResource(R.string.profile_detail_copy_row)) }, onClick = {
-                clipboard.setText(AnnotatedString("$label: $value")); menuOpen = false
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, "$label: $value"))) }
+                menuOpen = false
             })
         }
     }
