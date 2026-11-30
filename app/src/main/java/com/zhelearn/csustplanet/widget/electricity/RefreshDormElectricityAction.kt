@@ -22,6 +22,7 @@ import com.zhelearn.csustplanet.CSUSTPlanetApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DORM_ID = "dorm_id"
 private const val TAG = "DormElectricityWidget"
@@ -61,7 +62,7 @@ class RefreshDormElectricityWorker(context: Context, parameters: WorkerParameter
         if (!hasTarget) return Result.success()
 
         try {
-            withTimeout(30_000) {
+            withTimeout(30_000.milliseconds) {
                 val repository = app.electricityRepository
                 val dorm = repository.dao.dorm(dormId)
                 if (dorm == null) {

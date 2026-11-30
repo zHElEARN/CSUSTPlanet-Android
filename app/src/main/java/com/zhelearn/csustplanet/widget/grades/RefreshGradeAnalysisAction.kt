@@ -20,6 +20,7 @@ import com.zhelearn.csustplanet.CSUSTPlanetApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "GradeAnalysisWidget"
 
@@ -51,7 +52,7 @@ class RefreshGradeAnalysisWorker(context: Context, parameters: WorkerParameters)
         return try {
             val ids = GlanceAppWidgetManager(app).getGlanceIds(GradeAnalysisWidget::class.java)
             if (ids.isNotEmpty()) {
-                withTimeout(30_000) {
+                withTimeout(30_000.milliseconds) {
                     app.networkReady.await()
                     app.gradeRepository.refreshGrades()
                 }

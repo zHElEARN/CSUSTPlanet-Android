@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class ChaoxingOverviewState(
     val assignments: List<ChaoxingAssignment>? = null,
@@ -35,7 +36,7 @@ internal class ChaoxingOverviewViewModel(private val repository: ChaoxingAssignm
     private val clock = flow {
         while (true) {
             emit(System.currentTimeMillis())
-            delay(60_000)
+            delay(60_000.milliseconds)
         }
     }
 

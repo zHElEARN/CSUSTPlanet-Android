@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class ExamOverviewState(
     val exams: List<ExamRecord>? = null,
@@ -34,7 +35,7 @@ internal class ExamOverviewViewModel(private val repository: ExamScheduleReposit
     private val clock = flow {
         while (true) {
             emit(System.currentTimeMillis())
-            delay(60_000)
+            delay(60_000.milliseconds)
         }
     }
 

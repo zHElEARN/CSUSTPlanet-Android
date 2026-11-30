@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class OverviewCourse(val occurrence: ScheduledOccurrence, val isCurrent: Boolean)
 internal sealed interface CourseDisplay {
@@ -41,7 +42,7 @@ internal class OverviewViewModel(repository: CourseScheduleRepository) : ViewMod
     private val clock = flow {
         while (true) {
             emit(Instant.now())
-            delay(60_000)
+            delay(60_000.milliseconds)
         }
     }
     val state = combine(repository.activeCourseSchedule, clock) { active, now ->

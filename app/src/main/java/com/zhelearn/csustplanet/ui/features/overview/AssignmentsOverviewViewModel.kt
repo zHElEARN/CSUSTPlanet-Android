@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class OverviewAssignment(val courseName: String, val assignment: MoocAssignmentRecord)
 
@@ -35,7 +36,7 @@ internal class AssignmentsOverviewViewModel(private val repository: MoocReposito
     private val clock = flow {
         while (true) {
             emit(System.currentTimeMillis())
-            delay(60_000)
+            delay(60_000.milliseconds)
         }
     }
 
