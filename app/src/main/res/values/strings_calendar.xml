@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="school_calendar_list_title">校历列表</string>
+    <string name="school_calendar_query">查询</string>
+    <string name="school_calendar_list_empty">暂无校历信息</string>
+    <string name="school_calendar_list_empty_description">当前没有找到校历信息</string>
+    <string name="school_calendar_detail_title">%1$s学年度校历</string>
+    <string name="school_calendar_no_data">无校历数据</string>
+    <string name="school_calendar_overview">学期概览</string>
+    <string name="school_calendar_semester">学期：%1$s</string>
+    <string name="school_calendar_period">周期：%1$s 至 %2$s</string>
+    <string name="school_calendar_details">校历详情</string>
+    <string name="school_calendar_hide_notes">按住表格隐藏备注</string>
+</resources>

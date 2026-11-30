@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="web_view_invalid_url">网页链接无效</string>
+    <string name="web_view_load_error">无法打开网页，请刷新重试</string>
+    <string name="web_view_refresh">刷新网页</string>
+    <string name="web_view_previous">上一页</string>
+    <string name="web_view_next">下一页</string>
+    <string name="web_view_file_picker_error">无法打开文件选择器</string>
+    <string name="webvpn_converter_title">WebVPN 转换</string>
+    <string name="webvpn_convert">转换</string>
+    <string name="webvpn_restore">还原</string>
+    <string name="webvpn_original_link">原始链接</string>
+    <string name="webvpn_vpn_link">WebVPN 链接</string>
+    <string name="webvpn_convert_hint">请输入或粘贴需要转换的链接</string>
+    <string name="webvpn_restore_hint">请输入或粘贴需要还原的链接</string>
+    <string name="webvpn_convert_placeholder">转换结果将显示在此处</string>
+    <string name="webvpn_restore_placeholder">还原结果将显示在此处</string>
+    <string name="webvpn_clear">清除链接</string>
+    <string name="webvpn_copy">复制链接</string>
+    <string name="webvpn_copied">已复制到剪贴板</string>
+    <string name="webvpn_open_error">无法打开链接</string>
+    <string name="webvpn_explanation">功能说明</string>
+    <string name="webvpn_explanation_title">WebVPN 转换与还原</string>
+    <string name="webvpn_convert_label">转换：</string>
+    <string name="webvpn_convert_description">将普通的互联网网址（如 baidu.com）或校内IP地址（如 10.2.3.4）转换为可通过校园 WebVPN 在校外访问的专属链接。</string>
+    <string name="webvpn_convert_usage">方便您在校外直接访问仅限内网使用的学术资源、内网系统等。</string>
+    <string name="webvpn_restore_label">还原：</string>
+    <string name="webvpn_restore_description">将 WebVPN 格式的链接还原为原始的网址或IP地址。</string>
+    <string name="webvpn_restore_usage">当您收到一个 WebVPN 链接，但不确定其原始地址时，此功能可以帮助您快速解析。</string>
+</resources>
