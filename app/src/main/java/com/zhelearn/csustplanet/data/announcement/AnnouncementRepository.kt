@@ -47,7 +47,7 @@ internal class AnnouncementRepository(context: Context, host: String = BuildConf
     suspend fun refresh() = requestMutex.withLock { fetchAnnouncements() }
 
     private suspend fun fetchAnnouncements() = withContext(Dispatchers.IO) {
-        val records = client.get<List<AnnouncementResponse>>("/v1/config/announcements").map {
+        val records = client.get<List<AnnouncementResponse>>("/v1/config/announcements?platform=android").map {
             Announcement(it.id, it.title, it.content, it.isBanner, OffsetDateTime.parse(it.createdAt).toInstant().toEpochMilli())
         }
         mutableAnnouncements.value = records
