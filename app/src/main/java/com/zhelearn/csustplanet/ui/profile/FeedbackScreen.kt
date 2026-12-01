@@ -45,7 +45,11 @@ import com.zhelearn.csustplanet.ui.components.webview.WebView
 import com.zhelearn.csustplanet.ui.components.webview.WebViewController
 import com.zhelearn.csustplanet.ui.components.webview.WebViewControlsToolbar
 
-private const val SURVEY_URL = "https://my.feishu.cn/share/base/form/shrcnmYT0Hn0MEWoV11cnfi7zHg"
+private val surveyUri = "https://my.feishu.cn/share/base/form/shrcnmYT0Hn0MEWoV11cnfi7zHg"
+    .toUri()
+    .buildUpon()
+    .appendQueryParameter("prefill_客户端平台", "Android")
+    .build()
 private const val EMAIL_URL = "mailto:developer@zhelearn.com"
 private const val QQ_URL = "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=125010161&key=&card_type=group&source=external"
 
@@ -104,6 +108,6 @@ internal fun FeedbackScreen(onBack: () -> Unit, onOpenSurvey: () -> Unit) {
 internal fun FeedbackSurveyScreen(onBack: () -> Unit) {
     val controller = remember { WebViewController() }
     Scaffold(topBar = { PageTopAppBar(stringResource(R.string.feedback_survey), onBack) { WebViewControlsToolbar(controller) } }) { padding ->
-        WebView(SURVEY_URL.toUri(), controller, Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
+        WebView(surveyUri, controller, Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
     }
 }
