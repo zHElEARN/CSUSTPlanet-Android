@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">pt.csust.edu.cn</domain>
+        <domain includeSubdomains="true">xk.csust.edu.cn</domain>
+        <domain includeSubdomains="true">yktwd.csust.edu.cn</domain>
+        <domain includeSubdomains="true">zbxt.csust.edu.cn</domain>
+        <domain includeSubdomains="true">vpn.csust.edu.cn</domain>
+        <domain includeSubdomains="true">passport2.chaoxing.com</domain>
+        <domain includeSubdomains="true">fysso.chaoxing.com</domain>
+        <domain includeSubdomains="true">mooc.csust.edu.cn</domain>
+        <domain includeSubdomains="true">mobile.fanya.chaoxing.com</domain>
+        <domain includeSubdomains="true">i.mooc.chaoxing.com</domain>
+        <domain includeSubdomains="false">10.255.65.52</domain>
+    </domain-config>
+</network-security-config>
