@@ -17,6 +17,7 @@ import com.zhelearn.csustplanet.data.calendar.SchoolCalendarRepository
 import com.zhelearn.csustplanet.data.physics.PhysicsRepository
 import com.zhelearn.csustplanet.data.classrooms.ClassroomRepository
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
+import com.zhelearn.csustplanet.data.analytics.MatomoLifecycleTracker
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class CSUSTPlanetApplication : Application() {
@@ -101,5 +103,16 @@ class CSUSTPlanetApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CsustKitAndroid.initialize(this)
+        startMatomo(BuildConfig.MATOMO_SITE_ID)
+    }
+
+    private fun startMatomo(siteId: Int) {
+        val lifecycleTracker = MatomoLifecycleTracker(this, siteId) {
+            val state = authRepository.state.value
+            state.account?.username.takeUnless { state.isSigningOut }
+        }
+        applicationScope.launch {
+            userPreferences.userAgreementAccepted.distinctUntilChanged().collect(lifecycleTracker::setEnabled)
+        }
     }
 }

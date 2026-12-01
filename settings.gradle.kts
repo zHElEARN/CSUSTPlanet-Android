@@ -18,6 +18,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") {
+            content {
+                includeModule("com.github.matomo-org", "matomo-sdk-android")
+                includeModule("com.github.AppDevNext.Logcat", "LogcatCoreLib")
+            }
+        }
         exclusiveContent {
             forRepository {
                 maven {

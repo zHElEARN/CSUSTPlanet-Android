@@ -24,6 +24,7 @@ val signingProperties = Properties().apply {
     rootProject.file("signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 fun buildConfigString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+fun buildConfigInt(propertyName: String): String = userConfig.getProperty(propertyName)?.trim()?.toIntOrNull()?.toString() ?: "0"
 
 android {
     namespace = "com.zhelearn.csustplanet"
@@ -40,6 +41,9 @@ android {
         versionCode = 39
         versionName = "3.0.0"
         buildConfigField("String", "APP_UPDATE_PAGE_URL", buildConfigString(userConfig.getProperty("appUpdatePageUrl", "")))
+        buildConfigField("String", "MATOMO_URL", buildConfigString(userConfig.getProperty("matomoUrl", "")))
+        buildConfigField("int", "MATOMO_APP_VERSION_DIMENSION_ID", buildConfigInt("matomoAppVersionDimensionId"))
+        buildConfigField("int", "MATOMO_APP_ENVIRONMENT_DIMENSION_ID", buildConfigInt("matomoAppEnvironmentDimensionId"))
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -68,10 +72,12 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostDev", "")))
+            buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteIdDev"))
         }
         release {
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostProd", "")))
+            buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteIdProd"))
             optimization {
                 enable = true
             }
@@ -104,6 +110,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.11.1")
@@ -112,6 +119,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.zhelearn:csustkit-android:0.1.0")
+    implementation("com.github.matomo-org:matomo-sdk-android:4.4")
     implementation("com.patrykandpatrick.vico:compose-m3:3.3.1")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
