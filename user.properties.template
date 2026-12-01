@@ -2,3 +2,4 @@ csustkitDir=/path/to/csustkit-rs
 
 planetApiHostDev=https://api-dev.example.com
 planetApiHostProd=https://api.example.com
+appUpdatePageUrl=https://example.com/android/

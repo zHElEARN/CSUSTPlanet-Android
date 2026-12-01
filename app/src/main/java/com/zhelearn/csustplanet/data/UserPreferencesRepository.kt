@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
@@ -23,6 +24,7 @@ internal enum class ThemeMode(val preferenceValue: String) {
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 private val webVpnKey = booleanPreferencesKey("webvpn_enabled")
 private val themeModeKey = stringPreferencesKey("theme_mode")
+private val ignoredAppUpdateVersionCodeKey = intPreferencesKey("ignored_app_update_version_code")
 
 internal class UserPreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -33,6 +35,7 @@ internal class UserPreferencesRepository(context: Context) {
     }
 
     val webVpnEnabled: Flow<Boolean> = preferences.map { it[webVpnKey] ?: false }
+    val ignoredAppUpdateVersionCode: Flow<Int?> = preferences.map { it[ignoredAppUpdateVersionCodeKey] }
 
     val themeMode: Flow<ThemeMode> = preferences.map { values ->
         ThemeMode.entries.firstOrNull { it.preferenceValue == values[themeModeKey] } ?: ThemeMode.System
@@ -45,6 +48,10 @@ internal class UserPreferencesRepository(context: Context) {
     }
 
     suspend fun readThemeMode(): ThemeMode = themeMode.first()
+
+    suspend fun ignoreAppUpdate(versionCode: Int) {
+        dataStore.edit { it[ignoredAppUpdateVersionCodeKey] = versionCode }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences ->

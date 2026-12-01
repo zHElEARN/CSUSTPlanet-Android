@@ -39,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = 39
         versionName = "3.0.0"
+        buildConfigField("String", "APP_UPDATE_PAGE_URL", buildConfigString(userConfig.getProperty("appUpdatePageUrl", "")))
 
         ndk {
             abiFilters += "arm64-v8a"

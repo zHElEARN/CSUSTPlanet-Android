@@ -23,6 +23,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.ui.appupdate.AppUpdateDialogHost
+import com.zhelearn.csustplanet.ui.appupdate.AppUpdateViewModel
 import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
@@ -51,6 +53,14 @@ class MainActivity : ComponentActivity() {
     private val appearanceViewModel by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer { AppearanceViewModel((application as CSUSTPlanetApplication).userPreferences) }
+        }
+    }
+    private val appUpdateViewModel by viewModels<AppUpdateViewModel> {
+        viewModelFactory {
+            initializer {
+                val planetApplication = application as CSUSTPlanetApplication
+                AppUpdateViewModel(planetApplication.appUpdateRepository, planetApplication.userPreferences)
+            }
         }
     }
 
@@ -113,6 +123,7 @@ class MainActivity : ComponentActivity() {
                         onWidgetDestinationOpened = { pendingWidgetDestination = null },
                     )
                 }
+                AppUpdateDialogHost(appUpdateViewModel)
             }
         }
     }

@@ -1,13 +1,8 @@
 package com.zhelearn.csustplanet.data.calendar
 
 import com.zhelearn.csustplanet.BuildConfig
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.zhelearn.csustplanet.data.PlanetConfigClient
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class SchoolCalendar(val semesterCode: String, val title: String, val subtitle: String)
@@ -28,21 +23,10 @@ internal data class SemesterCalendarConfig(
 @Serializable internal data class CalendarNote(val row: Int, val content: String, val needNumber: Boolean? = null)
 @Serializable internal data class CalendarWeekRange(val startRow: Int, val endRow: Int, val content: String)
 
-internal class SchoolCalendarRepository(private val host: String = BuildConfig.PLANET_API_HOST) {
-    private val json = Json { ignoreUnknownKeys = true }
+internal class SchoolCalendarRepository(host: String = BuildConfig.PLANET_API_HOST) {
+    private val client = PlanetConfigClient(host)
 
-    suspend fun calendars(): List<SchoolCalendar> = json.decodeFromString(request("/v1/config/semester-calendars"))
+    suspend fun calendars(): List<SchoolCalendar> = client.get("/v1/config/semester-calendars")
     suspend fun calendar(semester: String): SemesterCalendarConfig =
-        json.decodeFromString(request("/v1/config/semester-calendars/$semester"))
-
-    private suspend fun request(path: String): String = withContext(Dispatchers.IO) {
-        val connection = URL("$host$path").openConnection() as HttpURLConnection
-        try {
-            val status = connection.responseCode
-            if (status !in 200..299) throw IOException("HTTP $status")
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
+        client.get("/v1/config/semester-calendars/$semester")
 }
