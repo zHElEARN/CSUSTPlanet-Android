@@ -23,16 +23,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 internal data class SignedInAccount(
     val username: String,
@@ -168,16 +170,25 @@ internal class AuthRepository(
             if (current.account == null || current.isSigningOut) return@launch
             _state.update { it.copy(isSigningOut = true, signOutFailed = false) }
             try {
-                ssoLoginTask?.cancelAndJoin()
-                subsystemLoginJob?.cancelAndJoin()
-                educationLoginTask?.cancelAndJoin()
-                moocLoginTask?.cancelAndJoin()
-                campusCardLoginTask?.cancelAndJoin()
-                chaoxingLoginTask?.cancelAndJoin()
-                attemptAuthAction("education logout") { edu.logout() }
-                attemptAuthAction("online course logout") { mooc.logout() }
-                attemptAuthAction("campus card logout") { campusCard.logout() }
-                attemptAuthAction("SSO logout") { sso.logout() }
+                val loginJobs = listOfNotNull(
+                    ssoLoginTask,
+                    subsystemLoginJob,
+                    educationLoginTask,
+                    moocLoginTask,
+                    campusCardLoginTask,
+                    chaoxingLoginTask,
+                )
+                loginJobs.forEach { it.cancel() }
+                loginJobs.joinAll()
+
+                withTimeoutOrNull(3.seconds) {
+                    listOf(
+                        launch { attemptAuthAction("education logout") { edu.logout() } },
+                        launch { attemptAuthAction("online course logout") { mooc.logout() } },
+                        launch { attemptAuthAction("campus card logout") { campusCard.logout() } },
+                        launch { attemptAuthAction("SSO logout") { sso.logout() } },
+                    ).joinAll()
+                }
                 withContext(Dispatchers.IO) { store.clear() }
             } catch (_: SessionStorageException) {
                 _state.update { it.copy(signOutFailed = true) }
