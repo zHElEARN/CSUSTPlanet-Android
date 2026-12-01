@@ -29,6 +29,8 @@ import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
+import com.zhelearn.csustplanet.ui.profile.UserAgreementDialog
+import com.zhelearn.csustplanet.ui.profile.UserAgreementViewModel
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
 import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
 import com.zhelearn.csustplanet.widget.chaoxing.OPEN_CHAOXING_ASSIGNMENTS_WIDGET
@@ -55,6 +57,11 @@ class MainActivity : ComponentActivity() {
             initializer { AppearanceViewModel((application as CSUSTPlanetApplication).userPreferences) }
         }
     }
+    private val userAgreementViewModel by viewModels<UserAgreementViewModel> {
+        viewModelFactory {
+            initializer { UserAgreementViewModel((application as CSUSTPlanetApplication).userPreferences) }
+        }
+    }
     private val appUpdateViewModel by viewModels<AppUpdateViewModel> {
         viewModelFactory {
             initializer {
@@ -77,7 +84,11 @@ class MainActivity : ComponentActivity() {
         val planetApplication = application as CSUSTPlanetApplication
 
         setContent {
-            val connectionMode by produceState<ConnectionMode?>(null) { value = planetApplication.networkReady.await() }
+            val agreement by userAgreementViewModel.state.collectAsStateWithLifecycle()
+            val agreementAccepted = agreement.accepted
+            val connectionMode by produceState<ConnectionMode?>(null, agreementAccepted) {
+                value = if (agreementAccepted == true) planetApplication.networkReady.await() else null
+            }
             val storedThemeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
             val themeMode = storedThemeMode ?: ThemeMode.System
             val saveFailed by appearanceViewModel.saveFailed.collectAsStateWithLifecycle()
@@ -97,7 +108,7 @@ class MainActivity : ComponentActivity() {
             CSUSTPlanetTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val activeMode = connectionMode
-                    if (activeMode != null && storedThemeMode != null) CSUSTPlanetApp(
+                    if (agreementAccepted == true && activeMode != null && storedThemeMode != null) CSUSTPlanetApp(
                         auth = planetApplication.authRepository,
                         connectionMode = activeMode,
                         preferences = planetApplication.userPreferences,
@@ -123,7 +134,16 @@ class MainActivity : ComponentActivity() {
                         onWidgetDestinationOpened = { pendingWidgetDestination = null },
                     )
                 }
-                AppUpdateDialogHost(appUpdateViewModel)
+                when (agreementAccepted) {
+                    true -> AppUpdateDialogHost(appUpdateViewModel)
+                    false -> UserAgreementDialog(
+                        saving = agreement.saving,
+                        saveFailed = agreement.saveFailed,
+                        onAccept = userAgreementViewModel::accept,
+                        onSaveErrorShown = userAgreementViewModel::clearSaveError,
+                    )
+                    null -> Unit
+                }
             }
         }
     }

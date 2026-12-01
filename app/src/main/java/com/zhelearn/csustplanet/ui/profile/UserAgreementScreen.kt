@@ -3,13 +3,17 @@ package com.zhelearn.csustplanet.ui.profile
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -25,6 +29,8 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.mikepenz.markdown.annotator.annotatorSettings
 import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.model.markdownAnnotator
@@ -39,6 +45,41 @@ import java.io.IOException
 
 @Composable
 internal fun UserAgreementScreen(onBack: () -> Unit) {
+    UserAgreementContent(onBack = onBack)
+}
+
+@Composable
+internal fun UserAgreementDialog(
+    saving: Boolean,
+    saveFailed: Boolean,
+    onAccept: () -> Unit,
+    onSaveErrorShown: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        UserAgreementContent(
+            onAccept = onAccept,
+            saving = saving,
+            saveFailed = saveFailed,
+            onSaveErrorShown = onSaveErrorShown,
+        )
+    }
+}
+
+@Composable
+private fun UserAgreementContent(
+    onBack: (() -> Unit)? = null,
+    onAccept: (() -> Unit)? = null,
+    saving: Boolean = false,
+    saveFailed: Boolean = false,
+    onSaveErrorShown: () -> Unit = {},
+) {
     val context = LocalContext.current
     val agreement = remember(context) {
         try { context.assets.open("user_agreement.md").bufferedReader().use { it.readText() } }
@@ -57,8 +98,27 @@ internal fun UserAgreementScreen(onBack: () -> Unit) {
         }
     }
     SnackbarMessage(snackbar, error) { error = null }
-    Scaffold(topBar = { PageTopAppBar(stringResource(R.string.profile_agreement), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    SnackbarMessage(snackbar, R.string.agreement_save_error.takeIf { saveFailed }, onSaveErrorShown)
+    Scaffold(
+        topBar = {
+            val title = stringResource(R.string.profile_agreement)
+            if (onBack != null) PageTopAppBar(title, onBack) else TopAppBar(title = { Text(title) })
+        },
+        bottomBar = {
+            if (onAccept != null) {
+                Surface(tonalElevation = 3.dp) {
+                    Button(
+                        onClick = onAccept,
+                        enabled = !agreement.isNullOrBlank() && !saving,
+                        modifier = Modifier.centeredContentWidth().navigationBarsPadding().padding(16.dp),
+                    ) {
+                        Text(stringResource(R.string.agreement_accept))
+                    }
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
         val modifier = Modifier.fillMaxSize()
             .padding(padding)
             .consumeWindowInsets(padding)
