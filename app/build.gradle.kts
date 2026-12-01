@@ -37,8 +37,8 @@ android {
         applicationId = "com.zhelearn.CSUSTPlanet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 39
+        versionName = "3.0.0"
 
         ndk {
             abiFilters += "arm64-v8a"
