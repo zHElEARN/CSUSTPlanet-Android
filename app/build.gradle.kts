@@ -42,6 +42,7 @@ android {
         versionName = "3.0.0"
         buildConfigField("String", "APP_UPDATE_PAGE_URL", buildConfigString(userConfig.getProperty("appUpdatePageUrl", "")))
         buildConfigField("String", "MATOMO_URL", buildConfigString(userConfig.getProperty("matomoUrl", "")))
+        buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteId"))
         buildConfigField("int", "MATOMO_APP_VERSION_DIMENSION_ID", buildConfigInt("matomoAppVersionDimensionId"))
         buildConfigField("int", "MATOMO_APP_ENVIRONMENT_DIMENSION_ID", buildConfigInt("matomoAppEnvironmentDimensionId"))
 
@@ -72,12 +73,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostDev", "")))
-            buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteIdDev"))
         }
         release {
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "PLANET_API_HOST", buildConfigString(userConfig.getProperty("planetApiHostProd", "")))
-            buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteIdProd"))
             optimization {
                 enable = true
             }

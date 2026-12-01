@@ -5,7 +5,6 @@ planetApiHostProd=https://api.example.com
 appUpdatePageUrl=https://example.com/android/
 
 matomoUrl=https://analytics.example.com/matomo.php
-matomoSiteIdDev=0
-matomoSiteIdProd=0
+matomoSiteId=0
 matomoAppVersionDimensionId=0
 matomoAppEnvironmentDimensionId=0
