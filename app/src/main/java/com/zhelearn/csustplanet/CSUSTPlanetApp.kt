@@ -263,7 +263,7 @@ internal fun CSUSTPlanetApp(
                             { model.refreshEducation() }, { model.refreshMooc() }, model::clearError)
                     }
                     gradeEntries(gradeRepository, stack, goBack)
-                    courseScheduleEntries(courseScheduleRepository, goBack) { stack.add(it) }
+                    courseScheduleEntries(courseScheduleRepository, stack, goBack)
                     electricityEntries(electricityRepository, goBack) { stack.add(it) }
                     examScheduleEntry(examScheduleRepository, goBack)
                     examQueryEntry(goBack)

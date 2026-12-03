@@ -1,6 +1,7 @@
 package com.zhelearn.csustplanet.ui.features.schedule
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -9,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FindInPage
@@ -26,6 +28,7 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -42,8 +45,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import com.zhelearn.csustkit.isToday
 import com.zhelearn.csustkit.SectionTime
+import kotlinx.coroutines.launch
 
 internal typealias Occurrence = ScheduledOccurrence
+private data class EmptySlot(val week: Int, val day: Int, val section: Int)
 private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -59,10 +64,18 @@ internal fun CourseScheduleScreen(
     onWeek: (Int) -> Unit,
     onErrorShown: () -> Unit,
     onOpenSettings: () -> Unit,
+    onQuickAddCourse: (scheduleId: String, day: Int, startSection: Int, endSection: Int, week: Int) -> Unit,
+    onManageCourse: (scheduleId: String, courseId: String?) -> Unit,
     onSelectOccurrence: (Occurrence?) -> Unit,
 ) {
     var semesterSheet by remember(state.customScheduleId) { mutableStateOf(false) }
+    var selectedSlot by remember(state.customScheduleId, state.schedule) { mutableStateOf<EmptySlot?>(null) }
     val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val defaultAddHint = stringResource(R.string.course_schedule_default_add_hint)
+    LaunchedEffect(state.week) {
+        if (selectedSlot?.week != state.week) selectedSlot = null
+    }
     SnackbarMessage(snack, state.error, onErrorShown)
     Scaffold(topBar = {
         val subtitle = if (state.isCustom) state.scheduleName else state.selectedSemester?.let {
@@ -78,6 +91,16 @@ internal fun CourseScheduleScreen(
                     Icon(Icons.Outlined.Tune, stringResource(R.string.course_schedule_choose_semester))
                 }
             }
+            val customScheduleId = state.customScheduleId
+            if (customScheduleId != null && state.schedule != null) {
+                IconButton(onClick = {
+                    selectedSlot = null
+                    val defaultEnd = 2.coerceAtMost(state.sectionTimes.size.coerceAtLeast(1))
+                    onQuickAddCourse(customScheduleId, 1, 1, defaultEnd, state.week)
+                }) {
+                    Icon(Icons.Outlined.Add, stringResource(R.string.custom_schedule_add_course))
+                }
+            }
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Outlined.Settings, stringResource(R.string.custom_schedule_settings))
             }
@@ -85,6 +108,14 @@ internal fun CourseScheduleScreen(
     }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
         val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
         val showInspector = LocalWindowInfo.current.containerDpSize.width >= 1000.dp
+        val manageSelectedOccurrence: (() -> Unit)? = state.customScheduleId?.let { scheduleId ->
+            state.selectedOccurrence?.let { occurrence ->
+                {
+                    onSelectOccurrence(null)
+                    onManageCourse(scheduleId, state.customCourseIdFor(occurrence))
+                }
+            }
+        }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val inspectorWidth = (maxWidth / 3).coerceIn(300.dp, 400.dp)
             val panePadding = if (showInspector) PaddingValues(horizontal = 12.dp, vertical = 8.dp) else PaddingValues()
@@ -101,18 +132,50 @@ internal fun CourseScheduleScreen(
                 modifier = Modifier.fillMaxSize().padding(panePadding),
                 mainPane = {
                     AnimatedPane {
-                        CourseScheduleBody(state, onWeek, onSelectOccurrence, Modifier.fillMaxSize())
+                        CourseScheduleBody(
+                            state = state,
+                            selectedSlot = selectedSlot,
+                            onWeek = onWeek,
+                            onSelect = { occurrence ->
+                                selectedSlot = null
+                                onSelectOccurrence(occurrence)
+                            },
+                            onEmptyCellTap = { week, day, section ->
+                                selectedSlot = EmptySlot(week, day, section)
+                            },
+                            onConfirmAddSlot = { slot ->
+                                selectedSlot = null
+                                val scheduleId = state.customScheduleId
+                                if (scheduleId != null) {
+                                    onQuickAddCourse(scheduleId, slot.day, slot.section, slot.section, slot.week)
+                                } else {
+                                    scope.launch {
+                                        snack.currentSnackbarData?.dismiss()
+                                        snack.showSnackbar(defaultAddHint)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 },
                 supportingPane = {
                     AnimatedPane(Modifier.preferredWidth(inspectorWidth)) {
-                        CourseScheduleInspector(state.selectedOccurrence, Modifier.fillMaxSize())
+                        CourseScheduleInspector(
+                            occurrence = state.selectedOccurrence,
+                            onManage = manageSelectedOccurrence,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 },
             )
             if (!showInspector) {
                 state.selectedOccurrence?.let { occurrence ->
-                    CourseScheduleDetailSheet(occurrence, onDismiss = { onSelectOccurrence(null) })
+                    CourseScheduleDetailSheet(
+                        occurrence = occurrence,
+                        onManage = manageSelectedOccurrence,
+                        onDismiss = { onSelectOccurrence(null) },
+                    )
                 }
             }
         }
@@ -128,8 +191,11 @@ internal fun CourseScheduleScreen(
 @Composable
 private fun CourseScheduleBody(
     state: ScheduleState,
+    selectedSlot: EmptySlot?,
     onWeek: (Int) -> Unit,
     onSelect: (Occurrence) -> Unit,
+    onEmptyCellTap: (week: Int, day: Int, section: Int) -> Unit,
+    onConfirmAddSlot: (EmptySlot) -> Unit,
     modifier: Modifier,
 ) {
     var weekMenu by remember(state.customScheduleId) { mutableStateOf(false) }
@@ -163,7 +229,19 @@ private fun CourseScheduleBody(
                     if (pager.settledPage + 1 != state.week) onWeek(pager.settledPage + 1)
                 }
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                    ScheduleTable(schedule, calculations, state.sectionTimes, page + 1, onSelect)
+                    val week = page + 1
+                    ScheduleTable(
+                        schedule = schedule,
+                        calculations = calculations,
+                        sectionTimes = state.sectionTimes,
+                        week = week,
+                        selectedSlot = selectedSlot?.takeIf { it.week == week },
+                        onSelect = onSelect,
+                        onEmptyCellTap = { day, section ->
+                            onEmptyCellTap(week, day, section)
+                        },
+                        onConfirmAddSlot = onConfirmAddSlot,
+                    )
                 }
             }
         }
@@ -171,20 +249,36 @@ private fun CourseScheduleBody(
 }
 
 @Composable
-private fun CourseScheduleInspector(occurrence: Occurrence?, modifier: Modifier) {
+private fun CourseScheduleInspector(
+    occurrence: Occurrence?,
+    onManage: (() -> Unit)?,
+    modifier: Modifier,
+) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
-            Text(
-                text = stringResource(R.string.course_schedule_detail),
+            Row(
                 modifier = Modifier
-                    .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.course_schedule_detail),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (occurrence != null && onManage != null) {
+                    TextButton(onClick = onManage) {
+                        Text(stringResource(R.string.custom_schedule_edit))
+                    }
+                }
+            }
             if (occurrence == null) {
                 EmptyState(
                     message = R.string.course_schedule_select_course,
@@ -204,7 +298,16 @@ private fun CourseScheduleInspector(occurrence: Occurrence?, modifier: Modifier)
 }
 
 @Composable
-private fun ScheduleTable(schedule: CourseScheduleData, calculations: ScheduleCalculations, sectionTimes: List<SectionTime>, week: Int, onSelect: (Occurrence) -> Unit) {
+private fun ScheduleTable(
+    schedule: CourseScheduleData,
+    calculations: ScheduleCalculations,
+    sectionTimes: List<SectionTime>,
+    week: Int,
+    selectedSlot: EmptySlot?,
+    onSelect: (Occurrence) -> Unit,
+    onEmptyCellTap: (day: Int, section: Int) -> Unit,
+    onConfirmAddSlot: (EmptySlot) -> Unit,
+) {
     val dates = calculations.datesByWeek[week - 1]
     val occurrences = calculations.coursesByWeek[week].orEmpty().filter {
         it.session.start >= 1 && it.session.end >= it.session.start && it.session.end <= sectionTimes.size
@@ -243,13 +346,44 @@ private fun ScheduleTable(schedule: CourseScheduleData, calculations: ScheduleCa
                 }
             }
             (0..6).forEach { day ->
+                val scheduleDay = if (day == 0) 7 else day
+                val dayOccurrences = occurrences.filter { it.session.day % 7 == day }
                 Box(Modifier.weight(1f).height(rowHeight * sectionTimes.size)) {
                     sectionTimes.indices.forEach { row ->
-                        Box(Modifier.offset(y = rowHeight * row).fillMaxWidth().height(rowHeight).padding(1.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraSmall))
+                        val section = row + 1
+                        Box(
+                            Modifier
+                                .offset(y = rowHeight * row)
+                                .fillMaxWidth()
+                                .height(rowHeight)
+                                .padding(1.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .clickable { onEmptyCellTap(scheduleDay, section) },
+                        )
+                    }
+                    if (selectedSlot != null && selectedSlot.day == scheduleDay) {
+                        Box(
+                            modifier = Modifier
+                                .offset(y = rowHeight * (selectedSlot.section - 1))
+                                .fillMaxWidth()
+                                .height(rowHeight)
+                                .padding(1.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+                                .border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                                .clickable { onConfirmAddSlot(selectedSlot) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = stringResource(R.string.custom_schedule_add_course),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                     val groups = mutableListOf<MutableList<Occurrence>>()
-                    occurrences.filter { it.session.day % 7 == day }
+                    dayOccurrences
                         .sortedWith(compareBy({ it.session.start }, { it.session.end }, { it.course.name }))
                         .forEach { occurrence ->
                             val group = groups.lastOrNull()

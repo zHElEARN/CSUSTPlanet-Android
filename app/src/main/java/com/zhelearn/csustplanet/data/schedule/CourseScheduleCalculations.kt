@@ -13,7 +13,11 @@ import com.zhelearn.csustkit.weeklyCourses
 import java.time.LocalDate
 import java.time.ZoneId
 
-internal data class ScheduledOccurrence(val course: ScheduleCourse, val session: ScheduleSession)
+internal data class ScheduledOccurrence(
+    val course: ScheduleCourse,
+    val session: ScheduleSession,
+    val courseIndex: Int = -1,
+)
 
 internal data class ScheduleCalculations(
     val currentWeek: Int?,
@@ -56,8 +60,9 @@ internal fun CourseScheduleData.toRustCourses(): List<EduCourse> = courses.map {
         })
     }
 internal fun CourseScheduleData.occurrence(index: com.zhelearn.csustkit.CourseOccurrence): ScheduledOccurrence {
-    val course = courses[index.courseIndex.toInt()]
-    return ScheduledOccurrence(course, course.sessions[index.sessionIndex.toInt()])
+    val courseIndex = index.courseIndex.toInt()
+    val course = courses[courseIndex]
+    return ScheduledOccurrence(course, course.sessions[index.sessionIndex.toInt()], courseIndex)
 }
 
 internal fun schoolWeekCount(): Int = defaultWeekCount().toInt()

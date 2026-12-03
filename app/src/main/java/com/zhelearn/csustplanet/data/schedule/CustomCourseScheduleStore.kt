@@ -65,6 +65,29 @@ internal class CustomCourseScheduleStore(private val database: CustomCourseSched
         }
     }
 
+    suspend fun addCourseWithSession(
+        scheduleId: String,
+        name: String,
+        teacher: String?,
+        group: String?,
+        session: ScheduleSession,
+    ) {
+        val title = requiredName(name)
+        if (session.start > session.end) throw CustomScheduleException(CustomScheduleIssue.SectionRange)
+        if (session.weeks.isEmpty()) throw CustomScheduleException(CustomScheduleIssue.EmptyWeeks)
+        require(session.hasValidFields())
+        val instructor = teacher.normalized()
+        val groupName = group.normalized()
+        val classroom = session.classroom.normalized()
+        val weeks = session.weeks.distinct().sorted()
+        database.withTransaction {
+            if (!dao.containsSchedule(scheduleId)) throw CustomScheduleException(CustomScheduleIssue.Missing)
+            val courseId = newId()
+            dao.insertCourses(listOf(CustomCourseEntity(courseId, scheduleId, title, instructor, groupName)))
+            dao.insertSessions(listOf(session.copy(weeks = weeks, classroom = classroom).toEntity(courseId)))
+        }
+    }
+
     suspend fun deleteCourse(scheduleId: String, courseId: String) = dao.deleteCourse(scheduleId, courseId)
 
     suspend fun saveSession(scheduleId: String, courseId: String, sessionId: String?, session: ScheduleSession) {

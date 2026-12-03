@@ -253,7 +253,7 @@ private fun CustomScheduleFormSheet(
 }
 
 @Composable
-private fun CustomFormTextField(
+internal fun CustomFormTextField(
     @StringRes label: Int,
     value: String,
     onValue: (String) -> Unit,
@@ -273,7 +273,7 @@ private fun CustomFormTextField(
 }
 
 @Composable
-private fun FormHint(@StringRes text: Int, isError: Boolean = false) {
+internal fun FormHint(@StringRes text: Int, isError: Boolean = false) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.bodySmall,
@@ -311,16 +311,17 @@ private fun StartDateField(date: LocalDate, invalid: Boolean, onSelect: (LocalDa
 }
 
 @Composable
-private fun ScheduleOptionField(
+internal fun ScheduleOptionField(
     @StringRes label: Int,
     selected: Int,
     choices: List<Int>,
     optionLabel: @Composable (Int) -> String,
     @StringRes error: Int? = null,
+    modifier: Modifier = Modifier,
     onSelect: (Int) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
         OutlinedTextField(
             value = optionLabel(selected),
             onValueChange = {},
@@ -348,7 +349,7 @@ private fun ScheduleOptionField(
 }
 
 @Composable
-private fun ScheduleWeeksDialog(
+internal fun ScheduleWeeksDialog(
     initial: List<Int>,
     weekCount: Int,
     onDismiss: () -> Unit,
@@ -397,7 +398,7 @@ private fun ScheduleWeeksDialog(
 }
 
 @Composable
-private fun sectionText(section: Int): String = stringResource(R.string.custom_schedule_single_section, section)
+internal fun sectionText(section: Int): String = stringResource(R.string.custom_schedule_single_section, section)
 
 @Composable
 internal fun customWeekdayText(day: Int): String = stringResource(

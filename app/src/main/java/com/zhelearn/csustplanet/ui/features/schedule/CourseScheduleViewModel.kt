@@ -27,10 +27,13 @@ internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<Sec
     val schedule: CourseScheduleData? = null, val calculations: ScheduleCalculations? = null, val week: Int = 1, val currentWeek: Int? = null,
     val cachedAt: Long? = null,
     val ready: Boolean = false, val customScheduleId: String? = null, val scheduleName: String? = null,
+    val customCourseIds: List<String> = emptyList(),
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
     val semesterChoice: String? = null, val selectedSemester: String? = null, val error: ErrorMessage? = null,
     val selectedOccurrence: ScheduledOccurrence? = null) {
     val isCustom: Boolean get() = customScheduleId != null
+    fun customCourseIdFor(occurrence: ScheduledOccurrence): String? =
+        customCourseIds.getOrNull(occurrence.courseIndex)
 }
 internal class CourseScheduleViewModel(private val repository: CourseScheduleRepository) : ViewModel() {
     private val mutable = MutableStateFlow(ScheduleState(weekCount = schoolWeekCount(), sectionTimes = schoolSectionTimes()))
@@ -53,15 +56,20 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
         val calculations = schedule?.let { calculateSchedule(it, LocalDate.now(schoolZone)) }
         val currentWeek = calculations?.currentWeek
         mutable.update {
+            val sameSchedule = it.ready &&
+                it.customScheduleId == active.customId &&
+                it.schedule?.startDate == schedule?.startDate &&
+                it.schedule?.semester == schedule?.semester
             it.copy(
                 ready = true,
                 customScheduleId = active.customId,
                 scheduleName = active.name,
+                customCourseIds = active.customCourseIds,
                 schedule = schedule,
                 calculations = calculations,
                 weekCount = weekCount,
                 currentWeek = currentWeek,
-                week = currentWeek ?: it.week.coerceAtMost(weekCount),
+                week = if (sameSchedule) it.week.coerceIn(1, weekCount) else (currentWeek ?: it.week.coerceIn(1, weekCount)),
                 selectedSemester = schedule?.semester,
                 cachedAt = active.cachedAt,
                 selectedOccurrence = if (it.customScheduleId == active.customId && it.schedule == schedule) {

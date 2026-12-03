@@ -84,6 +84,21 @@ internal class CustomCourseScheduleViewModel(private val repository: CourseSched
             store.saveCourse(scheduleId, courseId, name, teacher, group)
         }
 
+    fun addCourseWithSession(
+        scheduleId: String,
+        name: String,
+        teacher: String,
+        group: String,
+        session: ScheduleSession,
+        onSuccess: () -> Unit,
+    ) = perform(
+        fallback = R.string.custom_schedule_add_failed,
+        onSuccess = onSuccess,
+        blankNameError = R.string.custom_schedule_blank_course,
+    ) {
+        store.addCourseWithSession(scheduleId, name, teacher, group, session)
+    }
+
     fun deleteCourse(scheduleId: String, courseId: String, onSuccess: () -> Unit) =
         perform(R.string.custom_schedule_delete_failed, onSuccess) { store.deleteCourse(scheduleId, courseId) }
 
@@ -117,6 +132,7 @@ internal class CustomCourseScheduleViewModel(private val repository: CourseSched
                         CustomScheduleIssue.BlankName -> it.copy(fieldError = blankNameError)
                         CustomScheduleIssue.NotSunday -> it.copy(fieldError = R.string.custom_schedule_sunday_required)
                         CustomScheduleIssue.SectionRange -> it.copy(fieldError = R.string.custom_schedule_section_order)
+                        CustomScheduleIssue.EmptyWeeks -> it.copy(fieldError = R.string.custom_schedule_empty_weeks)
                         CustomScheduleIssue.NoSchool -> it.copy(message = R.string.custom_schedule_no_school)
                         CustomScheduleIssue.Active -> it.copy(message = R.string.custom_schedule_active_delete_error)
                         CustomScheduleIssue.Missing -> it.copy(message = R.string.custom_schedule_missing)

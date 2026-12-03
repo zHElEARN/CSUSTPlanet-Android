@@ -99,7 +99,12 @@ internal class CourseScheduleRepository(context: Context, private val auth: Auth
             flowOf(ActiveCourseSchedule(null, school?.value?.semester, school?.value, school?.cachedAt))
         } else {
             customSchedules.observeSchedule(id).map { schedule ->
-                ActiveCourseSchedule(id, schedule?.name, schedule?.toScheduleData())
+                ActiveCourseSchedule(
+                    customId = id,
+                    name = schedule?.name,
+                    data = schedule?.toScheduleData(),
+                    customCourseIds = schedule?.courses?.map { it.id }.orEmpty(),
+                )
             }.catch { error ->
                 if (error !is Exception) throw error
                 emit(ActiveCourseSchedule(id, null, null))

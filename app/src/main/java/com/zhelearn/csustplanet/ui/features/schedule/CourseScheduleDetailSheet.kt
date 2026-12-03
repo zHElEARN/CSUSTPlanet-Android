@@ -41,7 +41,11 @@ import com.zhelearn.csustplanet.ui.components.LabelValueRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CourseScheduleDetailSheet(occurrence: Occurrence, onDismiss: () -> Unit) {
+internal fun CourseScheduleDetailSheet(
+    occurrence: Occurrence,
+    onManage: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -52,6 +56,9 @@ internal fun CourseScheduleDetailSheet(occurrence: Occurrence, onDismiss: () -> 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.course_schedule_detail), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f).semantics { heading() })
+                if (onManage != null) {
+                    TextButton(onClick = onManage) { Text(stringResource(R.string.custom_schedule_edit)) }
+                }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.course_schedule_close)) }
             }
             CourseScheduleDetailContent(occurrence)

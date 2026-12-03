@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
@@ -13,19 +14,44 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object CourseScheduleSettingsRoute : NavKey
 @Serializable internal data class CourseScheduleManageRoute(val scheduleId: String) : NavKey
 @Serializable internal data class CustomCourseDetailRoute(val scheduleId: String, val courseId: String) : NavKey
+@Serializable internal data class QuickAddCustomCourseRoute(
+    val scheduleId: String,
+    val day: Int,
+    val startSection: Int,
+    val endSection: Int,
+    val week: Int,
+) : NavKey
 
 internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
     repository: CourseScheduleRepository,
+    backStack: NavBackStack<NavKey>,
     onBack: () -> Unit,
-    onOpen: (NavKey) -> Unit,
 ) {
+    val onOpen: (NavKey) -> Unit = { backStack.add(it) }
+    fun popRoute(route: NavKey): () -> Unit = {
+        if (backStack.lastOrNull() == route) onBack()
+    }
     entry<CourseScheduleRoute> {
         val model = viewModel { CourseScheduleViewModel(repository) }
         val state by model.state.collectAsStateWithLifecycle()
         CourseScheduleScreen(
-            state, onBack, { model.refresh() }, model::openSemesters, model::loadSemesters, model::chooseSemester,
-            { model.refresh(state.semesterChoice) }, model::week, model::clearError,
+            state = state,
+            onBack = onBack,
+            onRefresh = { model.refresh() },
+            onOpenSemesters = model::openSemesters,
+            onLoadSemesters = model::loadSemesters,
+            onChooseSemester = model::chooseSemester,
+            onApplySemester = { model.refresh(state.semesterChoice) },
+            onWeek = model::week,
+            onErrorShown = model::clearError,
             onOpenSettings = { onOpen(CourseScheduleSettingsRoute) },
+            onQuickAddCourse = { scheduleId, day, startSection, endSection, week ->
+                onOpen(QuickAddCustomCourseRoute(scheduleId, day, startSection, endSection, week))
+            },
+            onManageCourse = { scheduleId, courseId ->
+                if (courseId != null) onOpen(CustomCourseDetailRoute(scheduleId, courseId))
+                else onOpen(CourseScheduleManageRoute(scheduleId))
+            },
             onSelectOccurrence = model::selectOccurrence,
         )
     }
@@ -51,7 +77,7 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             schedule = schedule,
             courses = schedule?.let(model::coursesFor).orEmpty(),
             state = state,
-            onBack = onBack,
+            onBack = popRoute(route),
             onCourse = { onOpen(CustomCourseDetailRoute(route.scheduleId, it)) },
             onActivate = { model.activate(route.scheduleId) },
             onDeleteSchedule = { model.deleteSchedule(route.scheduleId, it) },
@@ -73,7 +99,7 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             weekCount = schedule?.weekCount ?: schoolWeekCount(),
             sectionCount = model.sectionCount,
             state = state,
-            onBack = onBack,
+            onBack = popRoute(route),
             onSaveCourse = { name, teacher, group, saved ->
                 model.saveCourse(route.scheduleId, route.courseId, name, teacher, group, saved)
             },
@@ -82,6 +108,27 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
                 model.saveSession(route.scheduleId, route.courseId, id, session, saved)
             },
             onDeleteSession = { model.deleteSession(route.scheduleId, route.courseId, it) },
+            onClearMessage = model::clearMessage,
+            onClearFieldError = model::clearFieldError,
+        )
+    }
+    entry<QuickAddCustomCourseRoute> { route ->
+        val model = viewModel { CustomCourseScheduleViewModel(repository) }
+        val state by model.state.collectAsStateWithLifecycle()
+        val schedule = state.schedules.firstOrNull { it.id == route.scheduleId }
+        QuickAddCustomCourseScreen(
+            schedule = schedule,
+            initialDay = route.day,
+            initialStartSection = route.startSection,
+            initialEndSection = route.endSection,
+            initialWeek = route.week,
+            weekCount = schedule?.weekCount ?: schoolWeekCount(),
+            sectionCount = model.sectionCount,
+            state = state,
+            onBack = popRoute(route),
+            onSubmit = { name, teacher, group, session, onSuccess ->
+                model.addCourseWithSession(route.scheduleId, name, teacher, group, session, onSuccess)
+            },
             onClearMessage = model::clearMessage,
             onClearFieldError = model::clearFieldError,
         )
