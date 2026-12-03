@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,9 +24,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.schedule.CustomScheduleEvent
 import com.zhelearn.csustplanet.data.schedule.ScheduleEvent
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventKind
 import com.zhelearn.csustplanet.data.schedule.schoolZone
@@ -64,6 +69,7 @@ import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
 import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -75,6 +81,13 @@ internal fun ScheduleScreen(
     onToggleKind: (ScheduleEventKind) -> Unit,
     onShowEnded: (Boolean) -> Unit,
     onRestoreFilter: () -> Unit,
+    onLoadCustomEvent: (String, (CustomScheduleEvent) -> Unit) -> Unit,
+    onSaveCustomEvent: (String?, String, LocalDate, LocalTime, LocalTime, String?, String?, () -> Unit) -> Unit,
+    onDeleteCustomEvent: (String, () -> Unit) -> Unit,
+    onClearEditorMessage: () -> Unit,
+    onClearTitleError: () -> Unit,
+    onClearTimeError: () -> Unit,
+    onResetEditorErrors: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val allKindsMask = (1 shl ScheduleEventKind.entries.size) - 1
@@ -82,10 +95,15 @@ internal fun ScheduleScreen(
     val filterKey = kindsMask or (if (state.showsEnded) 0 else 1 shl ScheduleEventKind.entries.size)
     var appliedFilterKey by rememberSaveable { mutableIntStateOf(filterKey) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var createFormOpen by rememberSaveable { mutableStateOf(false) }
     var shouldScrollToday by rememberSaveable { mutableStateOf(true) }
     var selectedDayEpoch by rememberSaveable { mutableStateOf<Long?>(null) }
-    var selectedEvent by remember { mutableStateOf<ScheduleEvent?>(null) }
+    var selectedEventId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingCustomEvent by rememberSaveable(stateSaver = customScheduleEventSaver) { mutableStateOf(null) }
     val timeline = state.timeline
+    val selectedEvent = remember(state.events, selectedEventId) {
+        selectedEventId?.let { id -> state.events.firstOrNull { it.id == id } }
+    }
     val today = state.now.atZone(schoolZone).toLocalDate()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -143,16 +161,33 @@ internal fun ScheduleScreen(
                 },
             )
         },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    onResetEditorErrors()
+                    createFormOpen = true
+                },
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.schedule_custom_new))
+            }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).centeredContentWidth()) {
             ScheduleDateHeader(activeDay, today, timeline?.eventDates.orEmpty(), onSelect = ::scrollToDate)
             if (timeline == null) {
                 CenteredLoadingIndicator(Modifier.fillMaxWidth().weight(1f))
             } else {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(bottom = 88.dp),
+                ) {
                     items(timeline.sections, key = { it.key }, contentType = { if (it is ScheduleSection.Day) "day" else "empty" }) { section ->
                         when (section) {
-                            is ScheduleSection.Day -> ScheduleDaySection(section, timeline.indicator, state.now) { selectedEvent = it }
+                            is ScheduleSection.Day -> ScheduleDaySection(section, timeline.indicator, state.now) {
+                                onResetEditorErrors()
+                                selectedEventId = it.id
+                            }
                             is ScheduleSection.Empty -> ScheduleEmptySection(section, timeline.indicator, today)
                         }
                     }
@@ -170,7 +205,65 @@ internal fun ScheduleScreen(
             onDismiss = { filterOpen = false },
         )
     }
-    selectedEvent?.let { ScheduleEventDetailSheet(it) { selectedEvent = null } }
+    if (editingCustomEvent == null) {
+        selectedEvent?.let { event ->
+            ScheduleEventDetailSheet(
+                event = event,
+                editorState = state.editor,
+                onClearMessage = onClearEditorMessage,
+                onEditCustom = {
+                    onLoadCustomEvent(event.id) { loaded ->
+                        onResetEditorErrors()
+                        editingCustomEvent = loaded
+                    }
+                },
+                onDeleteCustom = {
+                    onDeleteCustomEvent(event.id) { selectedEventId = null }
+                },
+                onDismiss = {
+                    onResetEditorErrors()
+                    selectedEventId = null
+                },
+            )
+        }
+    }
+    if (createFormOpen) {
+        CustomScheduleEventFormSheet(
+            event = null,
+            state = state.editor,
+            onClearMessage = onClearEditorMessage,
+            onClearTitleError = onClearTitleError,
+            onClearTimeError = onClearTimeError,
+            onDismiss = {
+                onResetEditorErrors()
+                createFormOpen = false
+            },
+            onSave = { title, day, start, end, location, notes ->
+                onSaveCustomEvent(null, title, day, start, end, location, notes) {
+                    createFormOpen = false
+                }
+            },
+        )
+    }
+    editingCustomEvent?.let { record ->
+        CustomScheduleEventFormSheet(
+            event = record,
+            state = state.editor,
+            onClearMessage = onClearEditorMessage,
+            onClearTitleError = onClearTitleError,
+            onClearTimeError = onClearTimeError,
+            onDismiss = {
+                onResetEditorErrors()
+                editingCustomEvent = null
+            },
+            onSave = { title, day, start, end, location, notes ->
+                onSaveCustomEvent(record.id, title, day, start, end, location, notes) {
+                    editingCustomEvent = null
+                    selectedEventId = null
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -301,3 +394,28 @@ private fun ScheduleCurrentTimeIndicator() {
         Box(Modifier.weight(1f).height(2.dp).background(Color.Red, RoundedCornerShape(1.dp)))
     }
 }
+
+private val customScheduleEventSaver = Saver<CustomScheduleEvent?, Any>(
+    save = { event ->
+        if (event == null) false
+        else arrayListOf(
+            event.id,
+            event.title,
+            event.start.toEpochMilli(),
+            event.end.toEpochMilli(),
+            event.location,
+            event.notes,
+        )
+    },
+    restore = { saved ->
+        val list = saved as? List<*> ?: return@Saver null
+        CustomScheduleEvent(
+            id = list[0] as String,
+            title = list[1] as String,
+            start = Instant.ofEpochMilli(list[2] as Long),
+            end = Instant.ofEpochMilli(list[3] as Long),
+            location = list[4] as String?,
+            notes = list[5] as String?,
+        )
+    },
+)

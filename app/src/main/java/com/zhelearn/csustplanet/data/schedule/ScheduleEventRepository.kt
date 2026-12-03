@@ -1,5 +1,6 @@
 package com.zhelearn.csustplanet.data.schedule
 
+import android.content.Context
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 internal class ScheduleEventRepository(
+    context: Context,
     courses: CourseScheduleRepository,
     physics: PhysicsRepository,
     exams: ExamScheduleRepository,
@@ -21,6 +23,8 @@ internal class ScheduleEventRepository(
     chaoxing: ChaoxingAssignmentsRepository,
     electricity: ElectricityRepository,
 ) {
+    val customEvents = CustomScheduleEventStore(CustomScheduleEventDatabase.build(context))
+
     private val cachedEvents = combine(
         courses.activeCourseSchedule.map(::courseEvents).flowOn(Dispatchers.Default),
         physics.cachedSchedule.map { physicsEvents(it?.value.orEmpty()) }.flowOn(Dispatchers.Default),
@@ -42,7 +46,15 @@ internal class ScheduleEventRepository(
         emit(emptyList())
     }
 
-    val events = combine(cachedEvents, electricityEvents) { cached, electricity ->
-        mergeScheduleEvents(cached, electricity)
+    private val customScheduleEvents = customEvents.events
+        .map(::customScheduleEvents)
+        .flowOn(Dispatchers.Default)
+        .catch { error ->
+            if (error is CancellationException) throw error
+            emit(emptyList())
+        }
+
+    val events = combine(cachedEvents, electricityEvents, customScheduleEvents) { cached, electricity, custom ->
+        mergeScheduleEvents(cached, electricity, custom)
     }.flowOn(Dispatchers.Default)
 }

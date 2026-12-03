@@ -96,7 +96,7 @@ class CSUSTPlanetApplication : Application() {
         }
     }
     internal val scheduleEventRepository by lazy {
-        ScheduleEventRepository(courseScheduleRepository, physicsRepository, examScheduleRepository,
+        ScheduleEventRepository(this, courseScheduleRepository, physicsRepository, examScheduleRepository,
             moocRepository, chaoxingAssignmentsRepository, electricityRepository)
     }
 

@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import java.time.Instant
 
 internal enum class ScheduleEventKind {
-    Course, PhysicsExperiment, Exam, Assignment, ChaoxingAssignment, Electricity,
+    Course, PhysicsExperiment, Exam, Assignment, ChaoxingAssignment, Electricity, Custom,
 }
 
 internal sealed interface ScheduleText {
@@ -12,6 +12,7 @@ internal sealed interface ScheduleText {
     data class Resource(@param:StringRes val id: Int, val arguments: List<Any> = emptyList()) : ScheduleText
     data class Date(val value: Instant) : ScheduleText
     data class DateTime(val value: Instant) : ScheduleText
+    data class WeekdayDateTime(val value: Instant) : ScheduleText
 }
 
 internal data class ScheduleEventDetail(@param:StringRes val labelRes: Int, val value: ScheduleText)

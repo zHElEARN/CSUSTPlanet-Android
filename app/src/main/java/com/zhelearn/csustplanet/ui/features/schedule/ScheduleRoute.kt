@@ -14,5 +14,18 @@ internal fun ScheduleRoute(
 ) {
     val model = viewModel { ScheduleViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
-    ScheduleScreen(state, model::toggleKind, model::setShowsEnded, model::restoreFilter, modifier)
+    ScheduleScreen(
+        state = state,
+        onToggleKind = model::toggleKind,
+        onShowEnded = model::setShowsEnded,
+        onRestoreFilter = model::restoreFilter,
+        onLoadCustomEvent = model::loadCustomEvent,
+        onSaveCustomEvent = model::saveCustomEvent,
+        onDeleteCustomEvent = model::deleteCustomEvent,
+        onClearEditorMessage = model::clearEditorMessage,
+        onClearTitleError = model::clearTitleError,
+        onClearTimeError = model::clearTimeError,
+        onResetEditorErrors = model::resetEditorErrors,
+        modifier = modifier,
+    )
 }

@@ -147,6 +147,18 @@ internal fun electricityEvents(dorms: List<Dorm>, readings: List<Reading>): List
     ))
 }
 
+internal fun customScheduleEvents(events: List<CustomScheduleEvent>): List<ScheduleEvent> = events.map { event ->
+    ScheduleEvent(
+        id = event.id,
+        kind = ScheduleEventKind.Custom,
+        start = event.start,
+        end = event.end,
+        title = ScheduleText.Literal(event.title),
+        location = event.location,
+        details = listOfNotNull(detail(R.string.schedule_field_remarks, event.notes)),
+    )
+}
+
 internal fun mergeScheduleEvents(vararg sources: List<ScheduleEvent>): List<ScheduleEvent> = sources.asSequence()
     .flatten().associateBy { it.id }.values.sortedWith(compareBy<ScheduleEvent> { it.start }.thenBy { it.kind.ordinal }.thenBy { it.id })
 

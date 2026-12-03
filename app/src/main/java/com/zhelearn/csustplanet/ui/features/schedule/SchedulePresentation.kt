@@ -23,6 +23,7 @@ internal val ScheduleEventKind.titleRes: Int
         ScheduleEventKind.Assignment -> R.string.schedule_kind_assignment
         ScheduleEventKind.ChaoxingAssignment -> R.string.schedule_kind_chaoxing
         ScheduleEventKind.Electricity -> R.string.schedule_kind_electricity
+        ScheduleEventKind.Custom -> R.string.schedule_kind_custom
     }
 
 internal val ScheduleEventKind.tint: Color
@@ -33,6 +34,7 @@ internal val ScheduleEventKind.tint: Color
         ScheduleEventKind.Assignment -> Color(0xFF8854C6)
         ScheduleEventKind.ChaoxingAssignment -> Color(0xFFD34545)
         ScheduleEventKind.Electricity -> Color(0xFF358A4A)
+        ScheduleEventKind.Custom -> Color(0xFF545CC8)
     }
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.SIMPLIFIED_CHINESE).withZone(schoolZone)
@@ -46,11 +48,19 @@ internal fun scheduleDayText(date: LocalDate): String {
 }
 
 @Composable
+internal fun scheduleDetailDayText(date: LocalDate): String {
+    val pattern = stringResource(R.string.schedule_detail_date_pattern)
+    val formatter = remember(pattern) { DateTimeFormatter.ofPattern(pattern, Locale.SIMPLIFIED_CHINESE) }
+    return formatter.format(date)
+}
+
+@Composable
 internal fun scheduleText(text: ScheduleText): String = when (text) {
     is ScheduleText.Literal -> text.value
     is ScheduleText.Resource -> stringResource(text.id, *text.arguments.toTypedArray())
     is ScheduleText.Date -> scheduleFormattedDate(text.value, R.string.schedule_detail_date_pattern)
     is ScheduleText.DateTime -> scheduleFormattedDate(text.value, R.string.schedule_detail_datetime_pattern)
+    is ScheduleText.WeekdayDateTime -> scheduleFormattedDate(text.value, R.string.schedule_detail_weekday_datetime_pattern)
 }
 
 @Composable
