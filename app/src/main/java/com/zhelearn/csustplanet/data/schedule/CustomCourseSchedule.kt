@@ -52,6 +52,16 @@ internal data class ActiveCourseSchedule(
     val isCustom: Boolean get() = customId != null
 }
 
-internal enum class CustomScheduleIssue { BlankName, NotSunday, SectionRange, EmptyWeeks, NoSchool, Active, Missing }
+internal enum class CustomScheduleIssue {
+    BlankName,
+    NotSunday,
+    SectionRange,
+    EmptyWeeks,
+    DuplicateCourse,
+    DuplicateSession,
+    NoSchool,
+    Active,
+    Missing,
+}
 
 internal class CustomScheduleException(val issue: CustomScheduleIssue) : Exception()

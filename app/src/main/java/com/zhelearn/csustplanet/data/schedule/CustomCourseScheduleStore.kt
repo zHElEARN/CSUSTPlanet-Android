@@ -55,13 +55,20 @@ internal class CustomCourseScheduleStore(private val database: CustomCourseSched
         val title = requiredName(name)
         val instructor = teacher.normalized()
         val groupName = group.normalized()
-        if (courseId == null) {
-            database.withTransaction {
+        database.withTransaction {
+            if (courseId == null) {
                 if (!dao.containsSchedule(scheduleId)) throw CustomScheduleException(CustomScheduleIssue.Missing)
+                if (findMatchingCourses(scheduleId, title, instructor, groupName).isNotEmpty()) {
+                    throw CustomScheduleException(CustomScheduleIssue.DuplicateCourse)
+                }
                 dao.insertCourses(listOf(CustomCourseEntity(newId(), scheduleId, title, instructor, groupName)))
+            } else {
+                requireCourse(scheduleId, courseId)
+                if (findMatchingCourses(scheduleId, title, instructor, groupName, excludingCourseId = courseId).isNotEmpty()) {
+                    throw CustomScheduleException(CustomScheduleIssue.DuplicateCourse)
+                }
+                requireUpdated(dao.updateCourse(scheduleId, courseId, title, instructor, groupName))
             }
-        } else {
-            requireUpdated(dao.updateCourse(scheduleId, courseId, title, instructor, groupName))
         }
     }
 
@@ -82,9 +89,18 @@ internal class CustomCourseScheduleStore(private val database: CustomCourseSched
         val weeks = session.weeks.distinct().sorted()
         database.withTransaction {
             if (!dao.containsSchedule(scheduleId)) throw CustomScheduleException(CustomScheduleIssue.Missing)
-            val courseId = newId()
-            dao.insertCourses(listOf(CustomCourseEntity(courseId, scheduleId, title, instructor, groupName)))
-            dao.insertSessions(listOf(session.copy(weeks = weeks, classroom = classroom).toEntity(courseId)))
+            val matchingCourses = findMatchingCourses(scheduleId, title, instructor, groupName)
+            val targetCourseId = if (matchingCourses.isNotEmpty()) {
+                if (hasMatchingSession(matchingCourses.map { it.id }, session.day, session.start, session.end, classroom, weeks)) {
+                    throw CustomScheduleException(CustomScheduleIssue.DuplicateSession)
+                }
+                matchingCourses.first().id
+            } else {
+                newId().also { courseId ->
+                    dao.insertCourses(listOf(CustomCourseEntity(courseId, scheduleId, title, instructor, groupName)))
+                }
+            }
+            dao.insertSessions(listOf(session.copy(weeks = weeks, classroom = classroom).toEntity(targetCourseId)))
         }
     }
 
@@ -113,6 +129,34 @@ internal class CustomCourseScheduleStore(private val database: CustomCourseSched
 
     private suspend fun requireCourse(scheduleId: String, courseId: String) {
         if (!dao.containsCourse(scheduleId, courseId)) throw CustomScheduleException(CustomScheduleIssue.Missing)
+    }
+
+    private suspend fun findMatchingCourses(
+        scheduleId: String,
+        name: String,
+        teacher: String?,
+        groupName: String?,
+        excludingCourseId: String? = null,
+    ): List<CustomCourseEntity> =
+        dao.findCoursesByName(scheduleId, name).filter { candidate ->
+            candidate.id != excludingCourseId &&
+                candidate.teacher.normalized() == teacher &&
+                candidate.groupName.normalized() == groupName
+        }
+
+    private suspend fun hasMatchingSession(
+        courseIds: List<String>,
+        day: Int,
+        start: Int,
+        end: Int,
+        classroom: String?,
+        normalizedWeeks: List<Int>,
+    ): Boolean {
+        if (courseIds.isEmpty()) return false
+        return dao.findSessions(courseIds, day, start, end).any { existing ->
+            existing.classroom.normalized() == classroom &&
+                existing.weeks.values.distinct().sorted() == normalizedWeeks
+        }
     }
 }
 

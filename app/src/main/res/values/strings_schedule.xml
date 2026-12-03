@@ -133,6 +133,8 @@
     <string name="custom_schedule_sunday_required">开学日期必须是周日</string>
     <string name="custom_schedule_section_order">开始节次不能大于结束节次</string>
     <string name="custom_schedule_empty_weeks">请至少选择一个周次</string>
+    <string name="custom_schedule_duplicate_course">已存在相同课程</string>
+    <string name="custom_schedule_duplicate_session">该时间安排已存在</string>
     <string name="custom_schedule_more_info">更多信息（选填）</string>
     <string name="course_schedule_default_add_hint">当前为默认课表，请先在课表设置中创建并启用自定义课表</string>
     <string name="custom_schedule_no_school">暂无学校课表数据，请先在「我的课表」页面刷新</string>

@@ -105,6 +105,15 @@ internal interface CustomCourseScheduleDao {
     @Query("SELECT EXISTS(SELECT 1 FROM custom_courses WHERE id = :courseId AND scheduleId = :scheduleId)")
     suspend fun containsCourse(scheduleId: String, courseId: String): Boolean
 
+    @Query("SELECT * FROM custom_courses WHERE scheduleId = :scheduleId AND name = :name")
+    suspend fun findCoursesByName(scheduleId: String, name: String): List<CustomCourseEntity>
+
+    @Query("""
+        SELECT * FROM custom_sessions
+        WHERE courseId IN (:courseIds) AND day = :day AND startSection = :start AND endSection = :end
+    """)
+    suspend fun findSessions(courseIds: List<String>, day: Int, start: Int, end: Int): List<CustomSessionEntity>
+
     @Insert
     suspend fun insertSchedule(schedule: CustomScheduleEntity)
 

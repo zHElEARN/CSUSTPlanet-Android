@@ -133,6 +133,8 @@ internal class CustomCourseScheduleViewModel(private val repository: CourseSched
                         CustomScheduleIssue.NotSunday -> it.copy(fieldError = R.string.custom_schedule_sunday_required)
                         CustomScheduleIssue.SectionRange -> it.copy(fieldError = R.string.custom_schedule_section_order)
                         CustomScheduleIssue.EmptyWeeks -> it.copy(fieldError = R.string.custom_schedule_empty_weeks)
+                        CustomScheduleIssue.DuplicateCourse -> it.copy(message = R.string.custom_schedule_duplicate_course)
+                        CustomScheduleIssue.DuplicateSession -> it.copy(message = R.string.custom_schedule_duplicate_session)
                         CustomScheduleIssue.NoSchool -> it.copy(message = R.string.custom_schedule_no_school)
                         CustomScheduleIssue.Active -> it.copy(message = R.string.custom_schedule_active_delete_error)
                         CustomScheduleIssue.Missing -> it.copy(message = R.string.custom_schedule_missing)
