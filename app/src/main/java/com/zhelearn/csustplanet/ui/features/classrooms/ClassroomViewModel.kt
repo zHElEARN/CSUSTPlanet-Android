@@ -28,8 +28,8 @@ import java.io.IOException
 
 internal data class ClassroomState(
     val snapshot: ClassroomSnapshot? = null,
+    val cachedAt: Long? = null,
     val loading: Boolean = false,
-    val updatedAt: Long? = null,
     val error: String? = null,
     val week: Int = 1,
     val day: Int = LocalDate.now(schoolZone).dayOfWeek.value % 7,
@@ -61,7 +61,7 @@ internal class ClassroomViewModel(
         viewModelScope.launch {
             repository.cachedSchedule.collect { cached ->
                 val snapshot = cached?.value?.let(::ClassroomSnapshot)
-                mutable.update { state -> state.copy(snapshot = snapshot, updatedAt = cached?.cachedAt,
+                mutable.update { state -> state.copy(snapshot = snapshot, cachedAt = cached?.cachedAt,
                     start = snapshot?.let { minOf(state.start, it.sectionCount) } ?: state.start,
                     end = snapshot?.let { minOf(state.end, it.sectionCount) } ?: state.end) }
             }

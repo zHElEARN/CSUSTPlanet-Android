@@ -19,13 +19,11 @@
     <string name="classroom_count_all">%1$d 间教室</string>
     <string name="classroom_count_free">%1$d 间空闲教室</string>
     <string name="classroom_legend">当天节次：绿色为空闲，红色为有课，蓝色描边为查询范围。</string>
+    <string name="classroom_legend_updated">课表更新于 %1$s，数据只对应更新时的学期；学期变化后请重新加载，实际开放情况以现场为准。</string>
     <string name="classroom_empty">暂无教室信息</string>
     <string name="classroom_empty_description">当前没有找到教室信息</string>
     <string name="classroom_search_empty_title">没有结果</string>
     <string name="classroom_search_empty">没有找到与“%1$s”相关的结果</string>
-    <string name="classroom_total">本校区共 %1$d 间教室</string>
-    <string name="classroom_updated">课表更新于 %1$s</string>
-    <string name="classroom_disclaimer">空闲情况依据本学期课表计算，实际开放情况以现场为准。</string>
     <string name="classroom_free">空闲</string>
     <string name="classroom_occupied">有课</string>
     <string name="classroom_occupied_summary">所选时段有课程</string>

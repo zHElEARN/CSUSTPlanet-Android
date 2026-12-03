@@ -22,9 +22,9 @@ import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
 import com.zhelearn.csustplanet.ui.components.SearchField
 import com.zhelearn.csustplanet.ui.components.SnackbarMessage
+import com.zhelearn.csustplanet.data.schedule.schoolZone
 import com.zhelearn.csustplanet.ui.components.centeredContentWidth
-import java.text.DateFormat
-import java.util.Date
+import java.time.Instant
 
 @Composable
 internal fun ClassroomScreen(state: ClassroomState, onBack: () -> Unit, onQuery: (Campus) -> Unit,
@@ -80,7 +80,9 @@ internal fun ClassroomScreen(state: ClassroomState, onBack: () -> Unit, onQuery:
                         }
                         if (visible.isNotEmpty()) {
                             Text(stringResource(if (state.showOccupied) R.string.classroom_count_all else R.string.classroom_count_free, visible.size), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.classroom_legend), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val legend = stringResource(R.string.classroom_legend) +
+                                (state.cachedAt?.let { "\n" + stringResource(R.string.classroom_legend_updated, Instant.ofEpochMilli(it).atZone(schoolZone).toLocalDate().toString()) } ?: "")
+                            Text(legend, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -89,13 +91,6 @@ internal fun ClassroomScreen(state: ClassroomState, onBack: () -> Unit, onQuery:
                     else EmptyState(stringResource(R.string.classroom_empty), stringResource(R.string.classroom_empty_description), Modifier.fillMaxWidth().height(240.dp))
                 }
                 items(visible, key = { it.id }) { room -> ClassroomCard(room, state.selection) { selected = room } }
-                if (visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.classroom_total, rooms.size), style = MaterialTheme.typography.bodySmall)
-                        state.updatedAt?.let { Text(stringResource(R.string.classroom_updated, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it))), style = MaterialTheme.typography.bodySmall) }
-                        Text(stringResource(R.string.classroom_disclaimer), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
             }
         }
     }
