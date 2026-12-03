@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.room.Room
 import com.zhelearn.csustkit.DayOfWeek
 import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustkit.normalizeSemesterStartDate
@@ -69,7 +68,7 @@ internal class CourseScheduleRepository(context: Context, private val auth: Auth
         produceFile = { File(context.noBackupFilesDir, "course_schedule.preferences_pb") },
     )
     val customSchedules = CustomCourseScheduleStore(
-        Room.databaseBuilder(context, CustomCourseScheduleDatabase::class.java, "custom_course_schedules.db").build(),
+        CustomCourseScheduleDatabase.build(context),
     )
 
     // Keep selection checks and deletion ordered across Room and DataStore.

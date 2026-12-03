@@ -1,6 +1,8 @@
 package com.zhelearn.csustplanet.data.electricity
 
+import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
 
@@ -42,5 +44,16 @@ internal abstract class ElectricityDao {
     }
     @Transaction open suspend fun clearHistory(id: Long) { deleteReadings(id); updateLast(id, null, null) }
 }
-@Database(entities = [Dorm::class, Reading::class], version = 1, exportSchema = false)
-internal abstract class ElectricityDatabase : RoomDatabase() { abstract fun electricityDao(): ElectricityDao }
+@Database(entities = [Dorm::class, Reading::class], version = 1, exportSchema = true)
+internal abstract class ElectricityDatabase : RoomDatabase() {
+    abstract fun electricityDao(): ElectricityDao
+
+    companion object {
+        val MIGRATIONS: Array<Migration> = emptyArray()
+
+        fun build(context: Context): ElectricityDatabase =
+            Room.databaseBuilder(context, ElectricityDatabase::class.java, "electricity.db")
+                .addMigrations(*MIGRATIONS)
+                .build()
+    }
+}

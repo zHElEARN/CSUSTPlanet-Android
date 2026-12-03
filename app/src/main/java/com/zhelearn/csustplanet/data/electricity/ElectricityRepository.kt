@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.room.Room
 import com.zhelearn.csustkit.Building
 import com.zhelearn.csustkit.Campus
 import com.zhelearn.csustkit.CampusCardHelperInterface
@@ -30,7 +29,7 @@ internal class ElectricityRepository(
     private val onReadingSaved: suspend (Long) -> Unit,
 ) {
     private val helper by helper
-    val dao = Room.databaseBuilder(context, ElectricityDatabase::class.java, "electricity.db").build().electricityDao()
+    val dao = ElectricityDatabase.build(context).electricityDao()
     private val cache = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         produceFile = { File(context.noBackupFilesDir, "electricity_cache.preferences_pb") })
     private fun key(prefix: String, name: String) = cacheKey("$prefix:$name")

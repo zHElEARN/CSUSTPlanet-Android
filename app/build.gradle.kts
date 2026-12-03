@@ -11,6 +11,7 @@ import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
 
 plugins {
     id("com.android.application")
+    id("androidx.room")
     id("com.mikepenz.aboutlibraries.plugin.android")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -96,6 +97,10 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
