@@ -272,7 +272,7 @@ internal fun CSUSTPlanetApp(
                     electricityRechargeEntry(auth, { authState.account != null }, connectionMode, goBack)
                     evalEntry(auth, connectionMode, goBack)
                     physicsEntries(physicsRepository, stack, goBack)
-                    classroomEntry(classroomRepository, goBack)
+                    classroomEntry(classroomRepository, courseScheduleRepository, goBack)
                     schoolCalendarEntries(schoolCalendarRepository, stack, goBack)
                     moocEntries(moocRepository, auth, connectionMode, stack, goBack)
                     chaoxingAssignmentsEntries(chaoxingAssignmentsRepository, auth, stack, goBack)
