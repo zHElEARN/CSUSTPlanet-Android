@@ -18,6 +18,7 @@ internal fun EntryProviderScope<NavKey>.overviewSettingsEntry(repository: Overvi
             state = state,
             onBack = onBack,
             onOrder = model::setOrder,
+            onCardHidden = model::setCardHidden,
             onAutoSortEnabled = model::setAutoSortEnabled,
             onGradeHidden = model::setGradeHidden,
             onDormHidden = model::setDormHidden,

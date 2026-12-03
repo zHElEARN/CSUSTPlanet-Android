@@ -9,6 +9,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DragHandle
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +40,7 @@ internal fun OverviewSettingsScreen(
     state: OverviewSettingsState,
     onBack: () -> Unit,
     onOrder: (List<OverviewCard>) -> Unit,
+    onCardHidden: (OverviewCard, Boolean) -> Unit,
     onAutoSortEnabled: (Boolean) -> Unit,
     onGradeHidden: (Boolean) -> Unit,
     onDormHidden: (Boolean) -> Unit,
@@ -90,9 +93,15 @@ internal fun OverviewSettingsScreen(
                 items(order, key = { "card:${it.id}" }) { card ->
                     ReorderableItem(reorderState, key = "card:${card.id}", enabled = !state.saving) { isDragging ->
                         val index = order.indexOf(card)
+                        val isHidden = card in settings.hiddenCards
                         val title = stringResource(card.titleRes())
                         val moveUp = stringResource(R.string.overview_settings_move_up, title)
                         val moveDown = stringResource(R.string.overview_settings_move_down, title)
+                        val toggleDescription = stringResource(
+                            if (isHidden) R.string.overview_settings_show_card else R.string.overview_settings_hide_card,
+                            title,
+                        )
+                        val contentColor = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                         val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "drag elevation")
                         val shape = when (index) {
                             0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
@@ -116,7 +125,17 @@ internal fun OverviewSettingsScreen(
                             }
                         }, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = elevation) {
                             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                Text(title, Modifier.weight(1f), color = contentColor, style = MaterialTheme.typography.bodyLarge)
+                                IconButton(
+                                    onClick = { onCardHidden(card, !isHidden) },
+                                    enabled = !state.saving && !dragging,
+                                ) {
+                                    Icon(
+                                        imageVector = if (isHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                        contentDescription = toggleDescription,
+                                        tint = contentColor,
+                                    )
+                                }
                                 IconButton(onClick = {}, enabled = !state.saving, modifier = Modifier
                                     .draggableHandle(
                                         onDragStarted = { dragging = true; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },

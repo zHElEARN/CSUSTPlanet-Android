@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LayersClear
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.overview.OverviewCard
 import com.zhelearn.csustplanet.data.overview.OverviewSettings
+import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.features.announcement.AnnouncementOverviewCard
 import com.zhelearn.csustplanet.data.schedule.ScheduledOccurrence
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleDetailSheet
@@ -55,6 +58,16 @@ internal fun OverviewScreen(
     onRefreshExams: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val visibleCards = settings.visibleCards
+    if (visibleCards.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.overview_cards_empty_title),
+            description = stringResource(R.string.overview_cards_empty_description),
+            icon = Icons.Outlined.LayersClear,
+            modifier = modifier.fillMaxSize(),
+        )
+        return
+    }
     var selected by remember { mutableStateOf<ScheduledOccurrence?>(null) }
     OverviewCardsLayout(
         autoSortEnabled = settings.autoSortEnabled,
@@ -62,7 +75,7 @@ internal fun OverviewScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        settings.order.forEach { card ->
+        visibleCards.forEach { card ->
             key(card) {
                 when (card) {
                     OverviewCard.Course -> CourseOverviewCard(state, onOpenSchedule, onSelectCourse = { selected = it })
