@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_notifications">通知设置</string>
+
+    <string name="notification_settings_title">通知设置</string>
+    <string name="notification_section_permissions">系统权限</string>
+    <string name="notification_permission_title">通知权限</string>
+    <string name="notification_permission_granted">已开启</string>
+    <string name="notification_permission_denied">已关闭</string>
+    <string name="notification_permission_request">点击开启通知</string>
+    <string name="notification_permission_open_settings_enable">前往系统设置开启通知</string>
+    <string name="notification_permission_open_settings_manage">前往系统设置管理通知</string>
+    <string name="notification_exact_alarm_title">闹钟和提醒</string>
+    <string name="notification_exact_alarm_granted">已开启</string>
+    <string name="notification_exact_alarm_denied">未开启</string>
+    <string name="notification_exact_alarm_open_settings_enable">前往系统设置开启闹钟和提醒</string>
+    <string name="notification_exact_alarm_open_settings_manage">前往系统设置管理闹钟和提醒</string>
+    <string name="notification_permissions_footer">日程通知需要同时开启「通知权限」与「闹钟和提醒」权限，以确保在设定时间准时送达。</string>
+    <string name="notification_permissions_footer_no_exact_alarm">日程通知需要开启「通知权限」，以确保在设定时间准时送达。</string>
+
+    <string name="notification_section_schedule">日程通知</string>
+    <string name="notification_schedule_entry">日程通知设置</string>
+    <string name="notification_schedule_enabled">已开启</string>
+    <string name="notification_schedule_disabled">已关闭</string>
+
+    <string name="notification_open_app_settings">前往应用设置</string>
+    <string name="notification_open_settings_error">无法打开对应设置页面</string>
+
+    <string name="schedule_notification_title">日程通知</string>
+    <string name="schedule_notification_master_switch">日程通知总开关</string>
+    <string name="schedule_notification_lead_time">提醒时间</string>
+    <string name="schedule_notification_at_time">到点提醒</string>
+    <string name="schedule_notification_lead_before">提前 %1$s</string>
+    <string name="schedule_notification_duration_zero">0 分钟</string>
+    <string name="schedule_notification_unit_day">%1$d 天</string>
+    <string name="schedule_notification_unit_hour">%1$d 小时</string>
+    <string name="schedule_notification_unit_minute">%1$d 分钟</string>
+    <string name="schedule_notification_custom_menu">自定义…</string>
+    <string name="schedule_notification_custom_title">自定义提醒时间</string>
+    <string name="schedule_notification_custom_days">天</string>
+    <string name="schedule_notification_custom_hours">小时</string>
+    <string name="schedule_notification_custom_minutes">分钟</string>
+    <string name="schedule_notification_custom_current">当前设置：%1$s</string>
+    <string name="schedule_notification_custom_max">最长可设置提前 %1$s。</string>
+    <string name="schedule_notification_confirm">确定</string>
+    <string name="schedule_notification_cancel">取消</string>
+    <string name="schedule_notification_reset">恢复默认</string>
+    <string name="schedule_notification_reset_title">恢复默认</string>
+    <string name="schedule_notification_reset_message">将各类日程的通知开关与提醒时间恢复为默认设置。</string>
+    <string name="schedule_notification_reset_confirm">恢复</string>
+
+    <string name="schedule_notification_permission_denied_title">通知权限未开启</string>
+    <string name="schedule_notification_permission_denied_message">请在系统设置开启通知权限，然后回到 App 开启日程通知。</string>
+    <string name="schedule_notification_exact_alarm_denied_title">需要「闹钟和提醒」权限</string>
+    <string name="schedule_notification_exact_alarm_denied_message">日程通知需要精确闹钟权限才能准时提醒。请在系统设置开启「闹钟和提醒」权限，然后回到 App 开启日程通知。</string>
+    <string name="schedule_notification_go_settings">前往设置</string>
+    <string name="schedule_notification_background_guide_title">提示：请开启自启动权限</string>
+    <string name="schedule_notification_background_guide_message">已开启日程通知。由于部分手机系统在应用退出后台后会限制定时唤醒，建议前往系统「应用设置」开启「自启动」权限，否则可能无法准时收到通知。</string>
+    <string name="schedule_notification_background_guide_ok">知道了</string>
+
+    <string name="schedule_notification_channel_name">日程提醒</string>
+    <string name="schedule_notification_channel_description">课程、实验、考试、作业、电量预测与自定义日程的提前提醒通知</string>
+    <string name="schedule_notification_time_pattern">M月d日 HH:mm</string>
+    <string name="schedule_notification_timing_start">%1$s 开始</string>
+    <string name="schedule_notification_timing_deadline">%1$s 截止</string>
+    <string name="schedule_notification_timing_electricity">预计于 %1$s 耗尽</string>
+    <string name="schedule_notification_body_with_location">%1$s · %2$s</string>
+</resources>

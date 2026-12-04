@@ -33,7 +33,7 @@ internal data class PhysicsCourse(val id: Long, val name: String, val batch: Str
 internal data class PhysicsGrade(val courseCode: String, val courseName: String, val item: String, val preview: Long?, val operation: Long?, val report: Long?, val total: Long)
 internal class PhysicsNotLoggedIn : Exception("未登录大物实验")
 
-internal class PhysicsRepository(context: Context, private val mode: ConnectionMode, private val auth: AuthRepository,
+internal class PhysicsRepository(context: Context, private val mode: () -> ConnectionMode, private val auth: AuthRepository,
     private val session: Lazy<CsustSession>) {
     private val credentials = EncryptedSessionStore(context, "physics_session.preferences_pb", "csustplanet.physics.session")
     private val cache = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -50,7 +50,8 @@ internal class PhysicsRepository(context: Context, private val mode: ConnectionM
     suspend fun login(username: String, password: String) {
         if (helper == null) {
             auth.exportCookies()
-            val chosenMode = if (mode == ConnectionMode.WEB_VPN && auth.state.value.account != null) mode else ConnectionMode.DIRECT
+            val currentMode = mode()
+            val chosenMode = if (currentMode == ConnectionMode.WEB_VPN && auth.state.value.account != null) currentMode else ConnectionMode.DIRECT
             helper = PhysicsExperimentHelper(chosenMode, session.value)
         }
         helper!!.login(username, password)

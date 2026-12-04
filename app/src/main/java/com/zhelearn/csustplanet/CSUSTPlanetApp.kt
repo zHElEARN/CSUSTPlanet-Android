@@ -66,6 +66,7 @@ import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
+import com.zhelearn.csustplanet.data.notification.ScheduleNotificationCoordinator
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntries
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.features.overview.OverviewRoute
@@ -101,6 +102,7 @@ import com.zhelearn.csustplanet.ui.features.recharge.electricityRechargeEntry
 import com.zhelearn.csustplanet.ui.features.grades.gradeEntries
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsScreen
 import com.zhelearn.csustplanet.ui.profile.network.NetworkSettingsViewModel
+import com.zhelearn.csustplanet.ui.profile.notification.notificationEntries
 import com.zhelearn.csustplanet.ui.profile.aboutEntries
 import com.zhelearn.csustplanet.ui.profile.UserAgreementScreen
 import com.zhelearn.csustplanet.ui.profile.FeedbackScreen
@@ -119,6 +121,9 @@ internal data object LoginRoute : NavKey
 
 @Serializable
 internal data object NetworkSettingsRoute : NavKey
+
+@Serializable
+internal data object NotificationSettingsRoute : NavKey
 
 @Serializable
 internal data object FeedbackRoute : NavKey
@@ -152,6 +157,7 @@ internal fun CSUSTPlanetApp(
     licensesRepository: OpenSourceLicensesRepository,
     courseScheduleRepository: CourseScheduleRepository,
     scheduleEventRepository: ScheduleEventRepository,
+    scheduleNotificationCoordinator: ScheduleNotificationCoordinator,
     examScheduleRepository: ExamScheduleRepository,
     electricityRepository: ElectricityRepository,
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
@@ -189,7 +195,14 @@ internal fun CSUSTPlanetApp(
 
     LaunchedEffect(useDrawer) { navigation.onLayoutChanged(useDrawer) }
     LaunchedEffect(widgetDestination) {
-        if (widgetDestination != null && navigation.openFeature(widgetDestination)) onWidgetDestinationOpened()
+        if (widgetDestination == null) return@LaunchedEffect
+        val opened = if (widgetDestination is MainTabRoute) {
+            navigation.selectRoot(widgetDestination)
+            true
+        } else {
+            navigation.openFeature(widgetDestination)
+        }
+        if (opened) onWidgetDestinationOpened()
     }
     val profileStack = navigation.backStacks.getValue(MainTabRoute(AppTab.Profile))
     LaunchedEffect(authState.account, profileStack.lastOrNull()) {
@@ -227,8 +240,9 @@ internal fun CSUSTPlanetApp(
             val provider = remember(
                 navigation, auth, connectionMode, preferences, announcementRepository,
                 overviewSettingsRepository, licensesRepository, profileRepository, gradeRepository,
-                courseScheduleRepository, electricityRepository, examScheduleRepository, physicsRepository,
-                classroomRepository, schoolCalendarRepository, moocRepository, chaoxingAssignmentsRepository,
+                courseScheduleRepository, scheduleNotificationCoordinator, electricityRepository,
+                examScheduleRepository, physicsRepository, classroomRepository,
+                schoolCalendarRepository, moocRepository, chaoxingAssignmentsRepository,
             ) {
                 val goBack = { navigation.goBack(root, drawerVisible) }
                 val provideEntry = entryProvider<NavKey> {
@@ -248,6 +262,7 @@ internal fun CSUSTPlanetApp(
                         val state by model.state.collectAsStateWithLifecycle()
                         NetworkSettingsScreen(state, goBack, model::setEnabled, model::clearError)
                     }
+                    notificationEntries(scheduleNotificationCoordinator, stack, goBack)
                     entry<FeedbackRoute> {
                         FeedbackScreen(onBack = goBack, onOpenSurvey = {
                             if (stack.lastOrNull() == FeedbackRoute) stack.add(FeedbackSurveyRoute)
@@ -402,6 +417,7 @@ private fun MainScreen(
                 onOpenLogin = { onOpenFeature(LoginRoute) },
                 onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
                 onOpenNetwork = { onOpenFeature(NetworkSettingsRoute) },
+                onOpenNotifications = { onOpenFeature(NotificationSettingsRoute) },
                 onOpenFeedback = { onOpenFeature(FeedbackRoute) },
                 onOpenAgreement = { onOpenFeature(UserAgreementRoute) },
                 onOpenAbout = { onOpenFeature(AboutRoute) },

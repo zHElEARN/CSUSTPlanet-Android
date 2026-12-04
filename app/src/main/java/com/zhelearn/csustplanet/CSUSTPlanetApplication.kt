@@ -17,10 +17,12 @@ import com.zhelearn.csustplanet.data.calendar.SchoolCalendarRepository
 import com.zhelearn.csustplanet.data.physics.PhysicsRepository
 import com.zhelearn.csustplanet.data.classrooms.ClassroomRepository
 import com.zhelearn.csustplanet.data.UserPreferencesRepository
+import com.zhelearn.csustplanet.data.alarm.AlarmScheduler
 import com.zhelearn.csustplanet.data.analytics.MatomoLifecycleTracker
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import com.zhelearn.csustplanet.data.notification.ScheduleNotificationCoordinator
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
@@ -67,16 +69,17 @@ class CSUSTPlanetApplication : Application() {
             chaoxing = chaoxingHelper,
         )
     }
-    internal val physicsRepository by lazy { PhysicsRepository(this, connectionMode, authRepository, lazy { networkSession }) }
+    internal val physicsRepository by lazy { PhysicsRepository(this, { connectionMode }, authRepository, lazy { networkSession }) }
     internal val classroomRepository by lazy { ClassroomRepository(this, authRepository, educationHelper) }
     internal val overviewSettingsRepository by lazy { OverviewSettingsRepository(this) }
     internal val announcementRepository by lazy { AnnouncementRepository(this) }
     internal val appUpdateRepository by lazy { AppUpdateRepository() }
     internal val schoolCalendarRepository by lazy { SchoolCalendarRepository() }
     internal val moocRepository by lazy { MoocRepository(this, authRepository, moocHelper) }
-    internal val electricityRepository by lazy {
+    internal val electricityRepository: ElectricityRepository by lazy {
         ElectricityRepository(this, authRepository, campusCardHelper) { dormId ->
             updateDormElectricityWidgets(this, dormId)
+            scheduleNotificationCoordinator.onScheduleDataUpdated()
         }
     }
     internal val profileRepository by lazy { ProfileRepository(authRepository, ssoHelper, educationHelper, moocHelper) }
@@ -90,20 +93,31 @@ class CSUSTPlanetApplication : Application() {
     internal val examScheduleRepository by lazy {
         ExamScheduleRepository(this, authRepository, educationHelper)
     }
-    internal val chaoxingAssignmentsRepository by lazy {
+    internal val chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository by lazy {
         ChaoxingAssignmentsRepository(this, authRepository, chaoxingHelper) {
             applicationScope.launch { updateChaoxingAssignmentsWidgets(this@CSUSTPlanetApplication) }.join()
+            scheduleNotificationCoordinator.onScheduleDataUpdated()
         }
     }
-    internal val scheduleEventRepository by lazy {
+    internal val scheduleEventRepository: ScheduleEventRepository by lazy {
         ScheduleEventRepository(this, courseScheduleRepository, physicsRepository, examScheduleRepository,
             moocRepository, chaoxingAssignmentsRepository, electricityRepository)
+    }
+    internal val alarmScheduler by lazy { AlarmScheduler(this) }
+    internal val scheduleNotificationCoordinator: ScheduleNotificationCoordinator by lazy {
+        ScheduleNotificationCoordinator(this, scheduleEventRepository, alarmScheduler)
     }
 
     override fun onCreate() {
         super.onCreate()
         CsustKitAndroid.initialize(this)
+        ensureAlarmTasksInitialized()
         startMatomo(BuildConfig.MATOMO_SITE_ID)
+    }
+
+    @Synchronized
+    internal fun ensureAlarmTasksInitialized() {
+        scheduleNotificationCoordinator.start()
     }
 
     private fun startMatomo(siteId: Int) {

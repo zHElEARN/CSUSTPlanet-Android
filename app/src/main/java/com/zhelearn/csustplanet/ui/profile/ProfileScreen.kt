@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Person
@@ -63,6 +64,7 @@ private data class ProfileOption(
 private val settingsOptions = listOf(
     ProfileOption(R.string.profile_appearance, Icons.Outlined.DarkMode),
     ProfileOption(R.string.profile_network, Icons.Outlined.Language),
+    ProfileOption(R.string.profile_notifications, Icons.Outlined.Notifications),
 )
 
 private val supportOptions = listOf(
@@ -77,6 +79,7 @@ internal fun ProfileScreen(
     onOpenLogin: () -> Unit,
     onOpenDetails: () -> Unit,
     onOpenNetwork: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAgreement: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -116,6 +119,8 @@ internal fun ProfileScreen(
                     )
                 } else if (option.titleRes == R.string.profile_network) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenNetwork))
+                } else if (option.titleRes == R.string.profile_notifications) {
+                    ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenNotifications))
                 } else {
                     ProfileListItem(option)
                 }
