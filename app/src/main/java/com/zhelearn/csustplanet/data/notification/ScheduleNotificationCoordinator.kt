@@ -58,6 +58,7 @@ internal class ScheduleNotificationCoordinator(
     private val alarmScheduler: AlarmScheduler,
 ) : AlarmTask, DefaultLifecycleObserver {
     private val appContext = context.applicationContext
+    override val id: String = "schedule_notifications"
     private val store = ScheduleNotificationStore(appContext)
     private val sender = ScheduleNotificationSender(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

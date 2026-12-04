@@ -68,6 +68,7 @@ import com.zhelearn.csustplanet.ui.features.mooc.moocEntries
 import com.zhelearn.csustplanet.ui.features.mooc.AssignmentsRoute
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
+import com.zhelearn.csustplanet.data.notification.CourseLiveUpdateCoordinator
 import com.zhelearn.csustplanet.data.notification.ScheduleNotificationCoordinator
 import com.zhelearn.csustplanet.ui.features.schedule.courseScheduleEntries
 import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
@@ -162,6 +163,7 @@ internal fun CSUSTPlanetApp(
     courseScheduleRepository: CourseScheduleRepository,
     scheduleEventRepository: ScheduleEventRepository,
     scheduleNotificationCoordinator: ScheduleNotificationCoordinator,
+    courseLiveUpdateCoordinator: CourseLiveUpdateCoordinator,
     examScheduleRepository: ExamScheduleRepository,
     electricityRepository: ElectricityRepository,
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
@@ -244,7 +246,8 @@ internal fun CSUSTPlanetApp(
             val provider = remember(
                 navigation, auth, connectionMode, preferences, announcementRepository,
                 overviewSettingsRepository, licensesRepository, profileRepository, gradeRepository,
-                courseScheduleRepository, scheduleNotificationCoordinator, electricityRepository,
+                courseScheduleRepository, scheduleNotificationCoordinator, courseLiveUpdateCoordinator,
+                electricityRepository,
                 examScheduleRepository, physicsRepository, classroomRepository,
                 schoolCalendarRepository, moocRepository, chaoxingAssignmentsRepository,
             ) {
@@ -266,7 +269,7 @@ internal fun CSUSTPlanetApp(
                         val state by model.state.collectAsStateWithLifecycle()
                         NetworkSettingsScreen(state, goBack, model::setEnabled, model::clearError)
                     }
-                    notificationEntries(scheduleNotificationCoordinator, stack, goBack)
+                    notificationEntries(scheduleNotificationCoordinator, courseLiveUpdateCoordinator, stack, goBack)
                     entry<FeedbackRoute> {
                         FeedbackScreen(onBack = goBack, onOpenSurvey = {
                             if (stack.lastOrNull() == FeedbackRoute) stack.add(FeedbackSurveyRoute)

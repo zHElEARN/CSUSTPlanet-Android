@@ -22,6 +22,7 @@ import com.zhelearn.csustplanet.data.analytics.MatomoLifecycleTracker
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
+import com.zhelearn.csustplanet.data.notification.CourseLiveUpdateCoordinator
 import com.zhelearn.csustplanet.data.notification.ScheduleNotificationCoordinator
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
@@ -107,6 +108,9 @@ class CSUSTPlanetApplication : Application() {
     internal val scheduleNotificationCoordinator: ScheduleNotificationCoordinator by lazy {
         ScheduleNotificationCoordinator(this, scheduleEventRepository, alarmScheduler)
     }
+    internal val courseLiveUpdateCoordinator: CourseLiveUpdateCoordinator by lazy {
+        CourseLiveUpdateCoordinator(this, courseScheduleRepository, alarmScheduler)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -118,6 +122,7 @@ class CSUSTPlanetApplication : Application() {
     @Synchronized
     internal fun ensureAlarmTasksInitialized() {
         scheduleNotificationCoordinator.start()
+        courseLiveUpdateCoordinator.start()
     }
 
     private fun startMatomo(siteId: Int) {

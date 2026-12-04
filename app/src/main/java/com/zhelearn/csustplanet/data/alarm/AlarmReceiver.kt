@@ -31,13 +31,18 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!isAlarmTrigger && !isResyncTrigger) return
 
         val scheduledAtMillis = intent.getLongExtra(EXTRA_SCHEDULED_AT_MILLIS, -1L).takeIf { it > 0L }
+        val targetTaskIds = intent.getStringArrayListExtra(EXTRA_TARGET_TASK_IDS)?.toSet()
         val pendingResult = goAsync()
         val now = Instant.now()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
                 app.ensureAlarmTasksInitialized()
                 if (isAlarmTrigger) {
-                    app.alarmScheduler.onAlarmTriggered(scheduledAtMillis = scheduledAtMillis, actualNow = now)
+                    app.alarmScheduler.onAlarmTriggered(
+                        scheduledAtMillis = scheduledAtMillis,
+                        targetTaskIds = targetTaskIds,
+                        actualNow = now,
+                    )
                 } else {
                     app.alarmScheduler.onSystemResync(now)
                 }
@@ -53,6 +58,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
     internal companion object {
         const val EXTRA_SCHEDULED_AT_MILLIS = "scheduled_at_millis"
+        const val EXTRA_TARGET_TASK_IDS = "target_task_ids"
 
         fun actionAlarmTrigger(context: Context): String = "${context.packageName}.ACTION_ALARM_TRIGGER"
     }

@@ -15,8 +15,27 @@
     <string name="notification_exact_alarm_denied">未开启</string>
     <string name="notification_exact_alarm_open_settings_enable">前往系统设置开启闹钟和提醒</string>
     <string name="notification_exact_alarm_open_settings_manage">前往系统设置管理闹钟和提醒</string>
-    <string name="notification_permissions_footer">日程通知需要同时开启「通知权限」与「闹钟和提醒」权限，以确保在设定时间准时送达。</string>
-    <string name="notification_permissions_footer_no_exact_alarm">日程通知需要开启「通知权限」，以确保在设定时间准时送达。</string>
+    <string name="notification_promoted_title">实时更新</string>
+    <string name="notification_promoted_open_settings_enable">前往系统设置开启实时更新</string>
+    <string name="notification_promoted_open_settings_manage">前往系统设置管理实时更新</string>
+    <string name="notification_permissions_footer">日程通知与课程实时更新需要开启「通知权限」与「闹钟和提醒」权限，以确保按时触发与送达。</string>
+    <string name="notification_permissions_footer_promoted">日程通知与课程实时更新需要开启「通知权限」与「闹钟和提醒」权限；若系统支持，开启「实时更新」权限后课程状态将以状态栏胶囊形式展示，未开启时将降级为常驻通知。</string>
+    <string name="notification_permissions_footer_no_exact_alarm">日程通知与课程实时更新需要开启「通知权限」，以确保按时送达。</string>
+
+    <string name="course_live_update_title">课程实时更新</string>
+    <string name="course_live_update_footer_promoted">开启后，将在上课前 20 分钟、上课中和下课后 5 分钟通过实时更新显示当前课程状态与倒计时。</string>
+    <string name="course_live_update_footer_fallback">开启后，将在上课前 20 分钟、上课中和下课后 5 分钟通过常驻通知显示当前课程状态与倒计时。</string>
+    <string name="course_live_update_permission_denied_message">请在系统设置开启通知权限，然后回到 App 开启课程实时更新。</string>
+    <string name="course_live_update_exact_alarm_denied_message">课程实时更新需要精确闹钟权限才能准时拉起和切换课程状态。请在系统设置开启「闹钟和提醒」权限，然后回到 App 开启课程实时更新。</string>
+    <string name="course_live_update_promoted_fallback_title">已开启（当前为常驻通知）</string>
+    <string name="course_live_update_promoted_fallback_message">系统「实时更新」权限未开启或当前机型不支持，课程状态将以常驻通知形式显示。如系统支持，可前往设置开启「实时更新」；同时建议确认已开启应用「自启动」权限以保证定时刷新，如果你已开启该权限，可忽略此提示。</string>
+    <string name="course_live_update_background_guide_message">已开启课程实时更新。由于部分手机系统在应用退出后台后会限制定时唤醒，建议前往系统「应用设置」开启「自启动」权限，否则可能无法准时拉起和更新课程状态。如果你已开启该权限，可忽略此提示。</string>
+
+    <string name="course_live_update_channel_description">在上课前 20 分钟、上课中与下课后 5 分钟实时显示课程状态与倒计时</string>
+    <string name="course_live_update_phase_upcoming">即将上课</string>
+    <string name="course_live_update_phase_in_progress">上课中</string>
+    <string name="course_live_update_phase_ended">已下课</string>
+    <string name="course_live_update_subtext">%1$s %2$s - %3$s</string>
 
     <string name="notification_section_schedule">日程通知</string>
     <string name="notification_schedule_entry">日程通知设置</string>
@@ -55,7 +74,7 @@
     <string name="schedule_notification_exact_alarm_denied_message">日程通知需要精确闹钟权限才能准时提醒。请在系统设置开启「闹钟和提醒」权限，然后回到 App 开启日程通知。</string>
     <string name="schedule_notification_go_settings">前往设置</string>
     <string name="schedule_notification_background_guide_title">提示：请开启自启动权限</string>
-    <string name="schedule_notification_background_guide_message">已开启日程通知。由于部分手机系统在应用退出后台后会限制定时唤醒，建议前往系统「应用设置」开启「自启动」权限，否则可能无法准时收到通知。</string>
+    <string name="schedule_notification_background_guide_message">已开启日程通知。由于部分手机系统在应用退出后台后会限制定时唤醒，建议前往系统「应用设置」开启「自启动」权限，否则可能无法准时收到通知。如果你已开启该权限，可忽略此提示。</string>
     <string name="schedule_notification_background_guide_ok">知道了</string>
 
     <string name="schedule_notification_channel_name">日程提醒</string>

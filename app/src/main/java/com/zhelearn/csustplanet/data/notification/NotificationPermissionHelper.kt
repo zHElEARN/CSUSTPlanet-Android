@@ -17,8 +17,12 @@ import com.zhelearn.csustplanet.data.alarm.ExactAlarmPermission
 internal data class NotificationPermissionState(
     val notificationGranted: Boolean,
     val exactAlarmGranted: Boolean,
+    val promotedNotificationGranted: Boolean = true,
 ) {
     val allSchedulePermissionsGranted: Boolean
+        get() = notificationGranted && exactAlarmGranted
+
+    val allLiveUpdatePermissionsGranted: Boolean
         get() = notificationGranted && exactAlarmGranted
 }
 
@@ -27,6 +31,9 @@ internal object NotificationPermissionHelper {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     fun requiresExactAlarmPermission(): Boolean = ExactAlarmPermission.isRequired()
+
+    fun requiresPromotedNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
     fun isNotificationGranted(context: Context): Boolean {
         val runtimeGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -46,9 +53,15 @@ internal object NotificationPermissionHelper {
 
     fun isExactAlarmGranted(context: Context): Boolean = ExactAlarmPermission.isGranted(context)
 
+    fun isPromotedNotificationGranted(context: Context): Boolean {
+        if (!requiresPromotedNotificationPermission()) return true
+        return NotificationManagerCompat.from(context).canPostPromotedNotifications()
+    }
+
     fun currentState(context: Context): NotificationPermissionState = NotificationPermissionState(
         notificationGranted = isNotificationGranted(context),
         exactAlarmGranted = isExactAlarmGranted(context),
+        promotedNotificationGranted = isPromotedNotificationGranted(context),
     )
 
     fun openAppNotificationSettings(context: Context): Boolean {
@@ -60,6 +73,17 @@ internal object NotificationPermissionHelper {
     }
 
     fun openExactAlarmSettings(context: Context): Boolean = ExactAlarmPermission.openSettings(context)
+
+    fun openPromotedNotificationSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (startIntentSafely(context, intent)) return true
+        }
+        return openAppNotificationSettings(context)
+    }
 
     fun openAppDetailsSettings(context: Context): Boolean {
         val intent = Intent(

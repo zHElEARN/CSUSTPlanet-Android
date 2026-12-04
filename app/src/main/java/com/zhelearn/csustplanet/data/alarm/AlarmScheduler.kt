@@ -39,11 +39,24 @@ internal class AlarmScheduler(context: Context) {
         }
     }
 
-    suspend fun onAlarmTriggered(scheduledAtMillis: Long? = null, actualNow: Instant = Instant.now()) {
+    suspend fun onAlarmTriggered(
+        scheduledAtMillis: Long? = null,
+        targetTaskIds: Set<String>? = null,
+        actualNow: Instant = Instant.now(),
+    ) {
         mutex.withLock {
             val effectiveNow = resolveEffectiveNow(scheduledAtMillis, actualNow)
+            val scheduledAt = scheduledAtMillis?.let(Instant::ofEpochMilli)
             tasks.forEach { task ->
-                runTaskSafely(task, "onAlarm") { task.onAlarm(effectiveNow) }
+                val isTargeted = targetTaskIds == null || task.id in targetTaskIds
+                val isMissedDuringDelay = !isTargeted &&
+                    scheduledAt != null &&
+                    effectiveNow.isAfter(scheduledAt) &&
+                    runTaskSafely(task, "nextTriggerTime") { task.nextTriggerTime(scheduledAt) }
+                        ?.let { !it.isAfter(effectiveNow) } == true
+                if (isTargeted || isMissedDuringDelay) {
+                    runTaskSafely(task, "onAlarm") { task.onAlarm(effectiveNow) }
+                }
             }
             rescheduleLocked(maxOf(effectiveNow, Instant.now()))
         }
@@ -64,22 +77,28 @@ internal class AlarmScheduler(context: Context) {
             return
         }
 
-        val nextTrigger = tasks
-            .mapNotNull { task -> runTaskSafely(task, "nextTriggerTime") { task.nextTriggerTime(now) } }
-            .filter { it.isAfter(now) }
-            .minOrNull()
+        val scheduledTriggers = tasks.mapNotNull { task ->
+            val trigger = runTaskSafely(task, "nextTriggerTime") { task.nextTriggerTime(now) }
+                ?.takeIf { it.isAfter(now) }
+                ?: return@mapNotNull null
+            task.id to trigger
+        }
+        val nextTrigger = scheduledTriggers.minOfOrNull { it.second }
 
         if (nextTrigger == null) {
             cancelLocked()
             return
         }
 
+        val targetTaskIds = scheduledTriggers
+            .filter { it.second == nextTrigger }
+            .map { it.first }
         val targetMillis = nextTrigger.toEpochMilli()
         try {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 targetMillis,
-                createPendingIntent(targetMillis),
+                createPendingIntent(targetMillis, targetTaskIds),
             )
         } catch (error: SecurityException) {
             Log.w(TAG, "Exact alarm permission rejected while scheduling", error)
@@ -120,11 +139,17 @@ internal class AlarmScheduler(context: Context) {
             null
         }
 
-    private fun alarmIntent(scheduledAtMillis: Long? = null): Intent =
+    private fun alarmIntent(
+        scheduledAtMillis: Long? = null,
+        targetTaskIds: List<String>? = null,
+    ): Intent =
         Intent(appContext, AlarmReceiver::class.java).apply {
             action = AlarmReceiver.actionAlarmTrigger(appContext)
             if (scheduledAtMillis != null) {
                 putExtra(AlarmReceiver.EXTRA_SCHEDULED_AT_MILLIS, scheduledAtMillis)
+            }
+            if (targetTaskIds != null) {
+                putStringArrayListExtra(AlarmReceiver.EXTRA_TARGET_TASK_IDS, ArrayList(targetTaskIds))
             }
         }
 
@@ -135,10 +160,13 @@ internal class AlarmScheduler(context: Context) {
         PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun createPendingIntent(scheduledAtMillis: Long): PendingIntent = PendingIntent.getBroadcast(
+    private fun createPendingIntent(
+        scheduledAtMillis: Long,
+        targetTaskIds: List<String>,
+    ): PendingIntent = PendingIntent.getBroadcast(
         appContext,
         ALARM_REQUEST_CODE,
-        alarmIntent(scheduledAtMillis),
+        alarmIntent(scheduledAtMillis, targetTaskIds),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }

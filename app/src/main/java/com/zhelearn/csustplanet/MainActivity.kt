@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import com.zhelearn.csustplanet.data.ThemeMode
+import com.zhelearn.csustplanet.data.notification.OPEN_COURSE_SCHEDULE_FROM_LIVE_UPDATE
 import com.zhelearn.csustplanet.data.notification.OPEN_SCHEDULE_FROM_NOTIFICATION
 import com.zhelearn.csustplanet.ui.appupdate.AppUpdateDialogHost
 import com.zhelearn.csustplanet.ui.appupdate.AppUpdateViewModel
@@ -30,6 +31,7 @@ import com.zhelearn.csustplanet.ui.features.chaoxing.ChaoxingAssignmentsRoute
 import com.zhelearn.csustplanet.ui.features.electricity.DormDetailRoute
 import com.zhelearn.csustplanet.ui.features.electricity.ElectricityRoute
 import com.zhelearn.csustplanet.ui.features.grades.GradeAnalysisRoute
+import com.zhelearn.csustplanet.ui.features.schedule.CourseScheduleRoute
 import com.zhelearn.csustplanet.ui.profile.UserAgreementDialog
 import com.zhelearn.csustplanet.ui.profile.UserAgreementViewModel
 import com.zhelearn.csustplanet.ui.theme.AppearanceViewModel
@@ -42,6 +44,7 @@ private const val PENDING_DORM_WIDGET = "pending_dorm_widget"
 private const val PENDING_GRADE_ANALYSIS_WIDGET = "pending_grade_analysis_widget"
 private const val PENDING_CHAOXING_ASSIGNMENTS_WIDGET = "pending_chaoxing_assignments_widget"
 private const val PENDING_SCHEDULE_NOTIFICATION = "pending_schedule_notification"
+private const val PENDING_COURSE_LIVE_UPDATE = "pending_course_live_update"
 
 private fun dormWidgetDestination(dormId: Long): NavKey =
     if (dormId == 0L) ElectricityRoute else DormDetailRoute(dormId)
@@ -50,6 +53,7 @@ private fun Intent.widgetDestination(): NavKey? = when (action) {
     OPEN_GRADE_ANALYSIS_WIDGET -> GradeAnalysisRoute
     OPEN_CHAOXING_ASSIGNMENTS_WIDGET -> ChaoxingAssignmentsRoute
     OPEN_SCHEDULE_FROM_NOTIFICATION -> MainTabRoute(AppTab.Schedule)
+    OPEN_COURSE_SCHEDULE_FROM_LIVE_UPDATE -> CourseScheduleRoute
     else -> dormWidgetRequest(this)?.let(::dormWidgetDestination)
 }
 
@@ -81,6 +85,7 @@ class MainActivity : ComponentActivity() {
             savedInstanceState.getBoolean(PENDING_GRADE_ANALYSIS_WIDGET) -> GradeAnalysisRoute
             savedInstanceState.getBoolean(PENDING_CHAOXING_ASSIGNMENTS_WIDGET) -> ChaoxingAssignmentsRoute
             savedInstanceState.getBoolean(PENDING_SCHEDULE_NOTIFICATION) -> MainTabRoute(AppTab.Schedule)
+            savedInstanceState.getBoolean(PENDING_COURSE_LIVE_UPDATE) -> CourseScheduleRoute
             else -> savedInstanceState.getLong(PENDING_DORM_WIDGET, -1)
                 .takeIf { it >= 0 }?.let(::dormWidgetDestination)
         }
@@ -122,6 +127,7 @@ class MainActivity : ComponentActivity() {
                         courseScheduleRepository = planetApplication.courseScheduleRepository,
                         scheduleEventRepository = planetApplication.scheduleEventRepository,
                         scheduleNotificationCoordinator = planetApplication.scheduleNotificationCoordinator,
+                        courseLiveUpdateCoordinator = planetApplication.courseLiveUpdateCoordinator,
                         electricityRepository = planetApplication.electricityRepository,
                         examScheduleRepository = planetApplication.examScheduleRepository,
                         physicsRepository = planetApplication.physicsRepository,
@@ -164,6 +170,7 @@ class MainActivity : ComponentActivity() {
             GradeAnalysisRoute -> outState.putBoolean(PENDING_GRADE_ANALYSIS_WIDGET, true)
             ChaoxingAssignmentsRoute -> outState.putBoolean(PENDING_CHAOXING_ASSIGNMENTS_WIDGET, true)
             MainTabRoute(AppTab.Schedule) -> outState.putBoolean(PENDING_SCHEDULE_NOTIFICATION, true)
+            CourseScheduleRoute -> outState.putBoolean(PENDING_COURSE_LIVE_UPDATE, true)
             ElectricityRoute -> outState.putLong(PENDING_DORM_WIDGET, 0)
             is DormDetailRoute -> outState.putLong(PENDING_DORM_WIDGET, destination.id)
         }
