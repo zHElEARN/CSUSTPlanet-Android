@@ -1,6 +1,8 @@
 package com.zhelearn.csustplanet
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -113,8 +115,10 @@ import com.zhelearn.csustplanet.ui.profile.ProfileDetailViewModel
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.flow.combine
 
-private fun navigationFadeTransition(): ContentTransform =
-    fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
+// 全 App 统一的一条淡入淡出：退出比进入更快，缩短两页同时半透明的“重影期”。
+private fun navigationTransition(): ContentTransform =
+    fadeIn(animationSpec = tween(240, easing = LinearOutSlowInEasing)) togetherWith
+        fadeOut(animationSpec = tween(150, easing = FastOutLinearInEasing))
 
 @Serializable
 internal data object LoginRoute : NavKey
@@ -327,9 +331,9 @@ internal fun CSUSTPlanetApp(
             entries = entries,
             modifier = Modifier.fillMaxSize(),
             onBack = { navigation.goBack(activeRoot, useDrawer) },
-            transitionSpec = { navigationFadeTransition() },
-            popTransitionSpec = { navigationFadeTransition() },
-            predictivePopTransitionSpec = { navigationFadeTransition() },
+            transitionSpec = { navigationTransition() },
+            popTransitionSpec = { navigationTransition() },
+            predictivePopTransitionSpec = { navigationTransition() },
         )
     }
     val reloginCaptcha by auth.reloginCaptcha.collectAsStateWithLifecycle()
