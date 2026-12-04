@@ -6,9 +6,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.zhelearn.csustplanet.MainActivity
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.schedule.schoolZone
@@ -21,6 +24,13 @@ private const val COURSE_LIVE_UPDATE_CHANNEL_ID = "course_live_updates"
 private const val COURSE_LIVE_UPDATE_NOTIFICATION_ID = 2001
 private const val CONTENT_INTENT_REQUEST_CODE = 2001
 private const val EXTRA_SESSION_KEY = "com.zhelearn.csustplanet.extra.LIVE_UPDATE_SESSION_KEY"
+private const val SEGMENT_UPCOMING_LENGTH = 16
+private const val SEGMENT_IN_PROGRESS_LENGTH = 84
+private const val PROGRESS_UPCOMING = 5
+private const val PROGRESS_IN_PROGRESS = 61
+private const val PROGRESS_ENDED = 100
+private val COLOR_UPCOMING = Color.parseColor("#F59E0B")
+private val COLOR_IN_PROGRESS = Color.parseColor("#06B6D4")
 
 internal class CourseLiveUpdateSender(context: Context) {
     private val appContext = context.applicationContext
@@ -103,9 +113,13 @@ internal class CourseLiveUpdateSender(context: Context) {
             .addExtras(Bundle().apply { putString(EXTRA_SESSION_KEY, occurrence.sessionKey) })
 
         if (body.isNotEmpty()) {
-            builder
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            builder.setContentText(body)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            builder.setStyle(buildProgressStyle(state.phase))
+        } else if (body.isNotEmpty()) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
         }
 
         when (state.phase) {
@@ -136,5 +150,28 @@ internal class CourseLiveUpdateSender(context: Context) {
 
     fun cancel() {
         notificationManager.cancel(COURSE_LIVE_UPDATE_NOTIFICATION_ID)
+    }
+
+    private fun buildProgressStyle(phase: CourseLiveUpdatePhase): NotificationCompat.ProgressStyle {
+        val (progress, trackerIconRes) = when (phase) {
+            CourseLiveUpdatePhase.Upcoming -> PROGRESS_UPCOMING to R.drawable.ic_live_update_upcoming
+            CourseLiveUpdatePhase.InProgress -> PROGRESS_IN_PROGRESS to R.drawable.ic_live_update_in_progress
+            CourseLiveUpdatePhase.Ended -> PROGRESS_ENDED to R.drawable.ic_live_update_ended
+        }
+        return NotificationCompat.ProgressStyle()
+            .setStyledByProgress(true)
+            .setProgress(progress)
+            .setProgressTrackerIcon(IconCompat.createWithResource(appContext, trackerIconRes))
+            .setProgressSegments(
+                listOf(
+                    NotificationCompat.ProgressStyle.Segment(SEGMENT_UPCOMING_LENGTH).setColor(COLOR_UPCOMING),
+                    NotificationCompat.ProgressStyle.Segment(SEGMENT_IN_PROGRESS_LENGTH).setColor(COLOR_IN_PROGRESS),
+                ),
+            )
+            .setProgressPoints(
+                listOf(
+                    NotificationCompat.ProgressStyle.Point(SEGMENT_UPCOMING_LENGTH).setColor(COLOR_IN_PROGRESS),
+                ),
+            )
     }
 }
