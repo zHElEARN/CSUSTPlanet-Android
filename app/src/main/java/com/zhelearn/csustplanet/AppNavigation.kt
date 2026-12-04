@@ -74,12 +74,21 @@ internal class AppNavigationState(
     fun openFromMain(origin: MainTabRoute, route: NavKey, useDrawer: Boolean) {
         val originStack = backStacks.getValue(origin)
         if (activeRoot(useDrawer) != origin || originStack.lastOrNull() != origin) return
+        // On compact screens, overview cards drill down within the overview stack.
+        if (!useDrawer && origin.tab == AppTab.Overview && featureRootFor(route) != null) {
+            originStack.add(route)
+            return
+        }
         if (!openFeature(route)) originStack.add(route)
     }
 
+    private fun featureRootFor(route: NavKey): NavKey? {
+        val root = (route as? FeatureChildRoute)?.featureRoot ?: route
+        return root.takeIf { it in featureRoots }
+    }
+
     fun openFeature(route: NavKey): Boolean {
-        val featureRoot = (route as? FeatureChildRoute)?.featureRoot ?: route
-        if (featureRoot !in featureRoots) return false
+        val featureRoot = featureRootFor(route) ?: return false
 
         val stack = backStacks.getValue(featureRoot)
         stack.clear()
