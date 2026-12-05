@@ -26,12 +26,6 @@ internal data class TodayWidgetCourse(
     val endTime: String,
 )
 
-internal sealed interface TodayCoursesHeaderStatus {
-    data object BeforeSemester : TodayCoursesHeaderStatus
-    data class InSemester(val week: Int) : TodayCoursesHeaderStatus
-    data object AfterSemester : TodayCoursesHeaderStatus
-}
-
 internal sealed interface TodayCoursesBody {
     data class BeforeSemester(val daysUntilStart: Int) : TodayCoursesBody
     data object AfterSemester : TodayCoursesBody
@@ -42,14 +36,12 @@ internal sealed interface TodayCoursesBody {
 internal data class TodayCoursesWidgetSnapshot(
     val date: LocalDate,
     val scheduleName: String?,
-    val headerStatus: TodayCoursesHeaderStatus,
+    val headerStatus: CourseWidgetHeaderStatus,
     val body: TodayCoursesBody,
     val courseColors: Map<String, Color>,
 )
 
 internal object TodayCoursesWidgetPlan {
-    const val SEMESTER_START_THRESHOLD_DAYS = 7
-
     fun resolveSnapshot(
         active: ActiveCourseSchedule,
         now: Instant,
@@ -66,11 +58,11 @@ internal object TodayCoursesWidgetPlan {
 
         val (headerStatus, body) = when (status) {
             is SemesterStatus.BeforeSemester -> {
-                TodayCoursesHeaderStatus.BeforeSemester to
+                CourseWidgetHeaderStatus.BeforeSemester to
                     TodayCoursesBody.BeforeSemester(status.daysUntilStart.toInt())
             }
             is SemesterStatus.AfterSemester -> {
-                TodayCoursesHeaderStatus.AfterSemester to TodayCoursesBody.AfterSemester
+                CourseWidgetHeaderStatus.AfterSemester to TodayCoursesBody.AfterSemester
             }
             is SemesterStatus.InSemester -> {
                 val rustCourses = schedule.toRustCourses()
@@ -88,7 +80,7 @@ internal object TodayCoursesWidgetPlan {
                         courses = tomorrowCourses,
                     )
                 }
-                TodayCoursesHeaderStatus.InSemester(status.week.toInt()) to resolvedBody
+                CourseWidgetHeaderStatus.InSemester(status.week.toInt()) to resolvedBody
             }
         }
 

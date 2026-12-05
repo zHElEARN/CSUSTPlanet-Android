@@ -2,7 +2,6 @@ package com.zhelearn.csustplanet.widget.schedule
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,7 +19,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -43,11 +41,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.zhelearn.csustplanet.CSUSTPlanetApplication
-import com.zhelearn.csustplanet.MainActivity
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
-import java.time.DayOfWeek
-import java.time.LocalDate
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -56,7 +51,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-internal const val OPEN_COURSE_SCHEDULE_WIDGET = "com.zhelearn.csustplanet.OPEN_COURSE_SCHEDULE_WIDGET"
 private const val TAG = "TodayCoursesWidget"
 
 private const val MAX_VISIBLE_COURSES = 10
@@ -71,19 +65,11 @@ private val responsiveSizes = buildSet {
 }
 
 private val largeHeightThreshold = 285.dp
-private val panelVerticalPadding = 10.dp
-private val panelHorizontalPadding = 12.dp
-private val dividerPadding = 4.dp
-private val dividerHeight = 1.dp
 private val rowSpacing = 4.dp
 private val compactMinRowHeight = 46.dp
 private val compactMaxRowHeight = 56.dp
 private val wideMinRowHeight = 44.dp
 private val wideMaxRowHeight = 56.dp
-
-private val accentRed = ColorProvider(Color(0xFFD93025), Color(0xFFFF6961))
-private val subtleDivider = ColorProvider(Color(0x22000000), Color(0x28FFFFFF))
-private val fallbackCourseColor = Color(0xFF8E8E93)
 
 private data class CourseListMetrics(
     val capacity: Int,
@@ -113,8 +99,8 @@ private data class TodayWidgetLayout(
 private fun calculateLayout(size: DpSize, fontScale: Float): TodayWidgetLayout {
     val compact = size.width < wideWidth
     val headerHeight = 20.dp * fontScale
-    val bodyHeight = (size.height - panelVerticalPadding * 2 - headerHeight -
-        dividerPadding * 2 - dividerHeight).coerceAtLeast(0.dp)
+    val bodyHeight = (size.height - widgetPanelVerticalPadding * 2 - headerHeight -
+        widgetDividerPadding * 2 - widgetDividerHeight).coerceAtLeast(0.dp)
     return TodayWidgetLayout(
         compact = compact,
         large = !compact && size.height >= largeHeightThreshold,
@@ -198,18 +184,14 @@ private fun TodayCoursesContent(
     layout: TodayWidgetLayout,
 ) {
     val colors = GlanceTheme.colors
-    val openApp = actionStartActivity(
-        Intent(context, MainActivity::class.java)
-            .setAction(OPEN_COURSE_SCHEDULE_WIDGET)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-    )
+    val openApp = openCourseScheduleAction(context)
     val panel = GlanceModifier
         .fillMaxSize()
         .background(colors.widgetBackground)
         .appWidgetBackground()
         .cornerRadius(24.dp)
         .clickable(openApp)
-        .padding(horizontal = panelHorizontalPadding, vertical = panelVerticalPadding)
+        .padding(horizontal = widgetPanelHorizontalPadding, vertical = widgetPanelVerticalPadding)
 
     if (snapshot == null) {
         Box(panel, contentAlignment = Alignment.Center) {
@@ -219,10 +201,17 @@ private fun TodayCoursesContent(
     }
 
     Column(panel) {
-        CourseWidgetHeader(context, snapshot, layout)
-        Box(GlanceModifier.fillMaxWidth().padding(vertical = dividerPadding)) {
-            Box(GlanceModifier.fillMaxWidth().height(dividerHeight).background(subtleDivider)) {}
-        }
+        CourseWidgetHeader(
+            context = context,
+            title = context.getString(R.string.overview_my_schedule),
+            date = snapshot.date,
+            scheduleName = snapshot.scheduleName,
+            headerStatus = snapshot.headerStatus,
+            compact = layout.compact,
+            width = layout.width,
+            fontScale = layout.fontScale,
+        )
+        CourseWidgetDivider()
         val bodyModifier = GlanceModifier.fillMaxWidth().defaultWeight()
         when (val body = snapshot.body) {
             is TodayCoursesBody.BeforeSemester -> {
@@ -266,79 +255,6 @@ private fun TodayCoursesContent(
 }
 
 @Composable
-private fun CourseWidgetHeader(
-    context: Context,
-    snapshot: TodayCoursesWidgetSnapshot,
-    layout: TodayWidgetLayout,
-) {
-    val colors = GlanceTheme.colors
-    val weekdayText = weekdayShortText(context, snapshot.date)
-    val statusText = when (val status = snapshot.headerStatus) {
-        TodayCoursesHeaderStatus.BeforeSemester -> context.getString(R.string.overview_semester_not_started)
-        TodayCoursesHeaderStatus.AfterSemester -> context.getString(R.string.overview_semester_ended)
-        is TodayCoursesHeaderStatus.InSemester -> context.getString(R.string.schedule_course_week, status.week)
-    }
-    val statusColor = when (snapshot.headerStatus) {
-        is TodayCoursesHeaderStatus.InSemester -> colors.onSurface
-        else -> colors.onSurfaceVariant
-    }
-
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (!layout.compact) {
-            val titleText = context.getString(R.string.overview_my_schedule)
-            val scheduleLabel = snapshot.scheduleName ?: context.getString(R.string.overview_default_semester)
-            val estimatedScheduleWidth = estimateTextWidthDp(scheduleLabel, 13f * layout.fontScale)
-            val fixedWidth = panelHorizontalPadding * 2 +
-                estimateTextWidthDp(titleText, 14f * layout.fontScale) +
-                estimateTextWidthDp(weekdayText, 14f * layout.fontScale) +
-                estimateTextWidthDp(statusText, 14f * layout.fontScale) +
-                16.dp
-            val availableForSchedule = (layout.width - fixedWidth).coerceAtLeast(0.dp)
-            val constrainScheduleName = estimatedScheduleWidth > availableForSchedule
-
-            Row(
-                modifier = GlanceModifier.defaultWeight().padding(end = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = titleText,
-                    style = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                )
-                Spacer(GlanceModifier.width(5.dp))
-                Text(
-                    text = scheduleLabel,
-                    modifier = if (constrainScheduleName) {
-                        GlanceModifier.defaultWeight().padding(end = 5.dp)
-                    } else {
-                        GlanceModifier.padding(end = 5.dp)
-                    },
-                    style = TextStyle(color = colors.onSurfaceVariant, fontSize = 13.sp),
-                    maxLines = 1,
-                )
-                Text(
-                    text = weekdayText,
-                    style = TextStyle(color = accentRed, fontSize = 14.sp),
-                    maxLines = 1,
-                )
-            }
-        } else {
-            Text(
-                text = weekdayText,
-                style = TextStyle(color = accentRed, fontSize = 14.sp),
-                maxLines = 1,
-            )
-            Spacer(GlanceModifier.defaultWeight())
-        }
-        Text(
-            text = statusText,
-            style = TextStyle(color = statusColor, fontSize = 14.sp),
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
 private fun TomorrowPreviewContent(
     context: Context,
     courses: List<TodayWidgetCourse>,
@@ -365,7 +281,7 @@ private fun TomorrowPreviewContent(
             Text(
                 text = context.getString(R.string.overview_tomorrow_preview_title),
                 modifier = GlanceModifier.padding(end = titleGap),
-                style = TextStyle(color = accentRed, fontSize = summaryFontSize, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = widgetAccentRed, fontSize = summaryFontSize, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
             Text(
@@ -411,7 +327,7 @@ private fun CourseWidgetList(
             CourseRow(
                 context = context,
                 course = course,
-                baseColor = courseColors[course.courseName] ?: fallbackCourseColor,
+                baseColor = courseColors[course.courseName] ?: widgetFallbackCourseColor,
                 compact = compact,
                 modifier = GlanceModifier
                     .fillMaxWidth()
@@ -538,57 +454,6 @@ private fun CourseRow(
 }
 
 @Composable
-private fun CourseWidgetEmptyState(context: Context) {
-    val colors = GlanceTheme.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = context.getString(R.string.course_schedule_empty),
-            style = TextStyle(color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        Text(
-            text = context.getString(R.string.course_widget_empty_hint),
-            modifier = GlanceModifier.padding(top = 3.dp),
-            style = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp, textAlign = TextAlign.Center),
-            maxLines = 2,
-        )
-    }
-}
-
-@Composable
-private fun CourseWidgetBeforeSemester(context: Context, date: LocalDate, daysUntilStart: Int) {
-    val colors = GlanceTheme.colors
-    val subtitle = if (daysUntilStart > TodayCoursesWidgetPlan.SEMESTER_START_THRESHOLD_DAYS) {
-        val messages = context.resources.getStringArray(R.array.overview_holiday_messages)
-        messages[date.dayOfYear % messages.size]
-    } else {
-        context.getString(R.string.overview_semester_countdown, daysUntilStart)
-    }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = context.getString(R.string.overview_semester_not_started),
-            style = TextStyle(color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        Spacer(GlanceModifier.height(4.dp))
-        Text(
-            text = subtitle,
-            style = TextStyle(color = colors.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center),
-            maxLines = 2,
-        )
-    }
-}
-
-@Composable
-private fun CourseWidgetAfterSemester(context: Context) {
-    Text(
-        text = context.getString(R.string.overview_semester_ended),
-        style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold),
-        maxLines = 1,
-    )
-}
-
-@Composable
 private fun TomorrowEmptyState(context: Context, hadCoursesToday: Boolean, compact: Boolean) {
     val colors = GlanceTheme.colors
     val reason = context.getString(
@@ -612,30 +477,4 @@ private fun TomorrowEmptyState(context: Context, hadCoursesToday: Boolean, compa
             maxLines = 1,
         )
     }
-}
-
-private fun weekdayShortText(context: Context, date: LocalDate): String {
-    val weekdays = context.resources.getStringArray(R.array.course_widget_weekdays)
-    val index = when (date.dayOfWeek) {
-        DayOfWeek.SUNDAY -> 0
-        DayOfWeek.MONDAY -> 1
-        DayOfWeek.TUESDAY -> 2
-        DayOfWeek.WEDNESDAY -> 3
-        DayOfWeek.THURSDAY -> 4
-        DayOfWeek.FRIDAY -> 5
-        DayOfWeek.SATURDAY -> 6
-    }
-    return weekdays[index]
-}
-
-private fun estimateTextWidthDp(text: String, fontSizeSp: Float): Dp {
-    var width = 0f
-    text.forEach { ch ->
-        width += when {
-            ch == ' ' || ch == '-' || ch == '.' -> fontSizeSp * 0.34f
-            ch.code <= 0x7F -> fontSizeSp * 0.54f
-            else -> fontSizeSp
-        }
-    }
-    return width.dp
 }

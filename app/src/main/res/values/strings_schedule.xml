@@ -211,4 +211,34 @@
     <string name="course_widget_preview_course_2">写作与沟通</string>
     <string name="course_widget_preview_meta_2">金6-304 陈璐</string>
     <string name="course_widget_preview_time_2" translatable="false">10:10 - 11:50</string>
+    <string name="weekly_course_widget_title">本周课程</string>
+    <string name="weekly_course_widget_description">查看本周的课程安排</string>
+    <string name="weekly_course_widget_month_suffix">月</string>
+    <string name="weekly_course_widget_classroom">@%1$s</string>
+    <string-array name="weekly_course_widget_weekdays_short">
+        <item>日</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+    </string-array>
+    <string name="weekly_course_widget_preview_month">9月</string>
+    <string name="weekly_course_widget_preview_sun">日</string>
+    <string name="weekly_course_widget_preview_mon">一</string>
+    <string name="weekly_course_widget_preview_tue">二</string>
+    <string name="weekly_course_widget_preview_wed">三</string>
+    <string name="weekly_course_widget_preview_thu">四</string>
+    <string name="weekly_course_widget_preview_fri">五</string>
+    <string name="weekly_course_widget_preview_sat">六</string>
+    <string name="weekly_course_widget_preview_sec_1" translatable="false">1–2</string>
+    <string name="weekly_course_widget_preview_sec_2" translatable="false">3–4</string>
+    <string name="weekly_course_widget_preview_sec_3" translatable="false">5–6</string>
+    <string name="weekly_course_widget_preview_course_mon">体育\n@田径场</string>
+    <string name="weekly_course_widget_preview_course_tue">操作系统\n@金12</string>
+    <string name="weekly_course_widget_preview_course_wed_1">离散结构\n@金12</string>
+    <string name="weekly_course_widget_preview_course_wed_2">写作沟通\n@金6</string>
+    <string name="weekly_course_widget_preview_course_thu">马原\n@金12</string>
+    <string name="weekly_course_widget_preview_course_fri">算法\n@金12</string>
 </resources>

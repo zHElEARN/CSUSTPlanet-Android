@@ -11,7 +11,6 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.zhelearn.csustplanet.data.alarm.AlarmScheduler
 import com.zhelearn.csustplanet.data.alarm.AlarmTask
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
-import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,18 +30,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 private const val TAG = "TodayCoursesWidget"
-private val EARLY_REFERENCE_WINDOW: Duration = Duration.ofSeconds(5)
-
-internal data class WidgetRenderTrigger(
-    val revision: Long = 0L,
-    val referenceTime: Instant = Instant.EPOCH,
-) {
-    fun resolveNow(actualNow: Instant = Instant.now()): Instant {
-        if (!referenceTime.isAfter(actualNow)) return actualNow
-        val ahead = Duration.between(actualNow, referenceTime)
-        return if (ahead <= EARLY_REFERENCE_WINDOW) referenceTime else actualNow
-    }
-}
 
 @OptIn(FlowPreview::class)
 internal class TodayCoursesWidgetCoordinator(
