@@ -47,7 +47,9 @@ internal class AlarmScheduler(context: Context) {
         mutex.withLock {
             val effectiveNow = resolveEffectiveNow(scheduledAtMillis, actualNow)
             val scheduledAt = scheduledAtMillis?.let(Instant::ofEpochMilli)
+            val exactAllowed = canScheduleExactAlarms()
             tasks.forEach { task ->
+                if (task.requiresExactAlarm && !exactAllowed) return@forEach
                 val isTargeted = targetTaskIds == null || task.id in targetTaskIds
                 val isMissedDuringDelay = !isTargeted &&
                     scheduledAt != null &&
@@ -72,12 +74,24 @@ internal class AlarmScheduler(context: Context) {
     }
 
     private suspend fun rescheduleLocked(now: Instant) {
-        if (!canScheduleExactAlarms()) {
+        val exactAllowed = canScheduleExactAlarms()
+        if (exactAllowed) {
+            if (!scheduleEligibleTasksLocked(now, exact = true)) {
+                scheduleEligibleTasksLocked(now, exact = false)
+            }
+        } else {
+            scheduleEligibleTasksLocked(now, exact = false)
+        }
+    }
+
+    private suspend fun scheduleEligibleTasksLocked(now: Instant, exact: Boolean): Boolean {
+        val eligibleTasks = if (exact) tasks else tasks.filter { !it.requiresExactAlarm }
+        if (eligibleTasks.isEmpty()) {
             cancelLocked()
-            return
+            return true
         }
 
-        val scheduledTriggers = tasks.mapNotNull { task ->
+        val scheduledTriggers = eligibleTasks.mapNotNull { task ->
             val trigger = runTaskSafely(task, "nextTriggerTime") { task.nextTriggerTime(now) }
                 ?.takeIf { it.isAfter(now) }
                 ?: return@mapNotNull null
@@ -87,22 +101,33 @@ internal class AlarmScheduler(context: Context) {
 
         if (nextTrigger == null) {
             cancelLocked()
-            return
+            return true
         }
 
         val targetTaskIds = scheduledTriggers
             .filter { it.second == nextTrigger }
             .map { it.first }
         val targetMillis = nextTrigger.toEpochMilli()
-        try {
-            alarmManager.setExactAndAllowWhileIdle(
+        val pendingIntent = createPendingIntent(targetMillis, targetTaskIds)
+        if (exact) {
+            return try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    targetMillis,
+                    pendingIntent,
+                )
+                true
+            } catch (error: SecurityException) {
+                Log.w(TAG, "Exact alarm permission rejected while scheduling", error)
+                false
+            }
+        } else {
+            alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 targetMillis,
-                createPendingIntent(targetMillis, targetTaskIds),
+                pendingIntent,
             )
-        } catch (error: SecurityException) {
-            Log.w(TAG, "Exact alarm permission rejected while scheduling", error)
-            cancelLocked()
+            return true
         }
     }
 

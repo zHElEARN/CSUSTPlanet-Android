@@ -188,4 +188,27 @@
     <string name="course_schedule_time">上课时间</string>
     <string name="course_schedule_classroom">上课教室</string>
     <string name="course_schedule_no_classroom">未安排教室</string>
+    <string name="course_widget_description">显示我的课表安排</string>
+    <string name="course_widget_empty_hint">请先在 App 中查询课表</string>
+    <string name="course_widget_no_classroom">无教室</string>
+    <string name="course_widget_no_teacher">无教师</string>
+    <string name="course_widget_time_range">%1$s - %2$s</string>
+    <string name="course_widget_tomorrow_count_prefix">共</string>
+    <string-array name="course_widget_weekdays">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
+    <string name="course_widget_preview_weekday">周三</string>
+    <string name="course_widget_preview_week">第 2 周</string>
+    <string name="course_widget_preview_course_1">离散结构</string>
+    <string name="course_widget_preview_meta_1">金12-106 肖红光</string>
+    <string name="course_widget_preview_time_1" translatable="false">08:00 - 09:40</string>
+    <string name="course_widget_preview_course_2">写作与沟通</string>
+    <string name="course_widget_preview_meta_2">金6-304 陈璐</string>
+    <string name="course_widget_preview_time_2" translatable="false">10:10 - 11:50</string>
 </resources>

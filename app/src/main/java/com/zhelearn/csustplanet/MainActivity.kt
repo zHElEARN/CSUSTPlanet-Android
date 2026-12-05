@@ -39,6 +39,7 @@ import com.zhelearn.csustplanet.ui.theme.CSUSTPlanetTheme
 import com.zhelearn.csustplanet.widget.chaoxing.OPEN_CHAOXING_ASSIGNMENTS_WIDGET
 import com.zhelearn.csustplanet.widget.electricity.dormWidgetRequest
 import com.zhelearn.csustplanet.widget.grades.OPEN_GRADE_ANALYSIS_WIDGET
+import com.zhelearn.csustplanet.widget.schedule.OPEN_COURSE_SCHEDULE_WIDGET
 
 private const val PENDING_DORM_WIDGET = "pending_dorm_widget"
 private const val PENDING_GRADE_ANALYSIS_WIDGET = "pending_grade_analysis_widget"
@@ -53,7 +54,8 @@ private fun Intent.widgetDestination(): NavKey? = when (action) {
     OPEN_GRADE_ANALYSIS_WIDGET -> GradeAnalysisRoute
     OPEN_CHAOXING_ASSIGNMENTS_WIDGET -> ChaoxingAssignmentsRoute
     OPEN_SCHEDULE_FROM_NOTIFICATION -> MainTabRoute(AppTab.Schedule)
-    OPEN_COURSE_SCHEDULE_FROM_LIVE_UPDATE -> CourseScheduleRoute
+    OPEN_COURSE_SCHEDULE_FROM_LIVE_UPDATE,
+    OPEN_COURSE_SCHEDULE_WIDGET -> CourseScheduleRoute
     else -> dormWidgetRequest(this)?.let(::dormWidgetDestination)
 }
 

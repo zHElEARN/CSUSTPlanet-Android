@@ -34,6 +34,7 @@ import com.zhelearn.csustplanet.data.profile.ProfileRepository
 import com.zhelearn.csustplanet.widget.chaoxing.updateChaoxingAssignmentsWidgets
 import com.zhelearn.csustplanet.widget.electricity.updateDormElectricityWidgets
 import com.zhelearn.csustplanet.widget.grades.updateGradeAnalysisWidgets
+import com.zhelearn.csustplanet.widget.schedule.TodayCoursesWidgetCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,6 +112,9 @@ class CSUSTPlanetApplication : Application() {
     internal val courseLiveUpdateCoordinator: CourseLiveUpdateCoordinator by lazy {
         CourseLiveUpdateCoordinator(this, courseScheduleRepository, alarmScheduler)
     }
+    internal val todayCoursesWidgetCoordinator: TodayCoursesWidgetCoordinator by lazy {
+        TodayCoursesWidgetCoordinator(this, courseScheduleRepository, alarmScheduler)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -123,6 +127,7 @@ class CSUSTPlanetApplication : Application() {
     internal fun ensureAlarmTasksInitialized() {
         scheduleNotificationCoordinator.start()
         courseLiveUpdateCoordinator.start()
+        todayCoursesWidgetCoordinator.start()
     }
 
     private fun startMatomo(siteId: Int) {
