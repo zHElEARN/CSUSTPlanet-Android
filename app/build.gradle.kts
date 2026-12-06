@@ -155,6 +155,15 @@ val generateRustLicenses = tasks.register<Exec>("generateRustLicenses") {
 }
 
 androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(
+                output.versionName.zip(output.versionCode) { versionName, versionCode ->
+                    "CSUSTPlanet-v$versionName-build$versionCode-${variant.buildType}.apk"
+                }
+            )
+        }
+    }
     onVariants(selector().withBuildType("debug")) { variant ->
         val variantName = variant.name.replaceFirstChar { it.uppercase() }
         tasks.named<AboutLibrariesTask>("prepareLibraryDefinitions$variantName") {
