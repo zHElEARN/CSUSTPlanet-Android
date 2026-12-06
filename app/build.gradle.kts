@@ -39,8 +39,8 @@ android {
         applicationId = "com.zhelearn.CSUSTPlanet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 39
-        versionName = "3.0.0"
+        versionCode = 40
+        versionName = "3.0.1"
         buildConfigField("String", "APP_UPDATE_PAGE_URL", buildConfigString(userConfig.getProperty("appUpdatePageUrl", "")))
         buildConfigField("String", "MATOMO_URL", buildConfigString(userConfig.getProperty("matomoUrl", "")))
         buildConfigField("int", "MATOMO_SITE_ID", buildConfigInt("matomoSiteId"))
