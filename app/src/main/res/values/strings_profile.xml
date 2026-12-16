@@ -75,6 +75,8 @@
     <string name="licenses_full_text">许可证全文</string>
     <string name="licenses_missing_body">未找到许可证正文</string>
     <string name="profile_about">关于云岭星球</string>
+    <string name="profile_check_update">检查更新</string>
+    <string name="profile_new_version">新版本 %1$s</string>
     <string name="feedback_recommended">推荐方式</string>
     <string name="feedback_survey">填写意见调研问卷</string>
     <string name="feedback_survey_description">快速反馈您遇到的问题或建议</string>

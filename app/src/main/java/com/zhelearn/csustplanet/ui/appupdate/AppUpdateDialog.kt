@@ -92,7 +92,11 @@ private fun AppUpdateDialog(
             }
         },
         dismissButton = if (prompt.forceUpdate) null else {
-            { TextButton(onClick = onIgnore, enabled = !savingIgnore) { Text(stringResource(R.string.app_update_ignore)) } }
+            if (prompt.manual) {
+                { TextButton(onClick = onDismiss) { Text(stringResource(R.string.app_update_close)) } }
+            } else {
+                { TextButton(onClick = onIgnore, enabled = !savingIgnore) { Text(stringResource(R.string.app_update_ignore)) } }
+            }
         },
     )
 }

@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
             val storedThemeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
             val themeMode = storedThemeMode ?: ThemeMode.System
             val saveFailed by appearanceViewModel.saveFailed.collectAsStateWithLifecycle()
+            val appUpdateState by appUpdateViewModel.state.collectAsStateWithLifecycle()
             val darkTheme = when (themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -143,6 +144,9 @@ class MainActivity : ComponentActivity() {
                         onThemeModeChange = appearanceViewModel::setThemeMode,
                         themeSaveFailed = saveFailed,
                         onThemeSaveErrorShown = appearanceViewModel::onSaveErrorShown,
+                        appUpdateState = appUpdateState,
+                        onCheckAppUpdate = { appUpdateViewModel.check(manual = true) },
+                        onAppUpdateUpToDateNoticeShown = appUpdateViewModel::clearUpToDateNotice,
                         widgetDestination = pendingWidgetDestination,
                         onWidgetDestinationOpened = { pendingWidgetDestination = null },
                     )

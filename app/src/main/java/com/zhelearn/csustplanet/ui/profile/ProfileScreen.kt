@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -51,9 +52,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.zhelearn.csustplanet.BuildConfig
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.ThemeMode
 import com.zhelearn.csustplanet.data.auth.AuthState
+import com.zhelearn.csustplanet.ui.appupdate.AppUpdateState
 import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 
 private data class ProfileOption(
@@ -69,6 +72,7 @@ private val settingsOptions = listOf(
 
 private val supportOptions = listOf(
     ProfileOption(R.string.profile_about, Icons.Outlined.Info),
+    ProfileOption(R.string.profile_check_update, Icons.Outlined.SystemUpdate),
     ProfileOption(R.string.profile_feedback, Icons.Outlined.Feedback),
     ProfileOption(R.string.profile_agreement, Icons.Outlined.Description),
 )
@@ -76,6 +80,8 @@ private val supportOptions = listOf(
 @Composable
 internal fun ProfileScreen(
     authState: AuthState,
+    appUpdateState: AppUpdateState,
+    onCheckAppUpdate: () -> Unit,
     onOpenLogin: () -> Unit,
     onOpenDetails: () -> Unit,
     onOpenNetwork: () -> Unit,
@@ -130,6 +136,21 @@ internal fun ProfileScreen(
             ProfileSection(R.string.profile_support, supportOptions) { option ->
                 if (option.titleRes == R.string.profile_about) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenAbout))
+                } else if (option.titleRes == R.string.profile_check_update) {
+                    ProfileListItem(
+                        option = option,
+                        modifier = Modifier.clickable(enabled = !appUpdateState.checking, role = Role.Button, onClick = onCheckAppUpdate),
+                        trailingContent = {
+                            if (appUpdateState.checking) {
+                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                val label = appUpdateState.latestVersion?.let {
+                                    stringResource(R.string.profile_new_version, it.versionName)
+                                } ?: BuildConfig.VERSION_NAME
+                                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        },
+                    )
                 } else if (option.titleRes == R.string.profile_feedback) {
                     ProfileListItem(option, Modifier.clickable(role = Role.Button, onClick = onOpenFeedback))
                 } else if (option.titleRes == R.string.profile_agreement) {
@@ -272,15 +293,16 @@ private fun ProfileListItem(
     option: ProfileOption,
     modifier: Modifier = Modifier,
     @StringRes summaryRes: Int? = null,
+    trailingContent: @Composable () -> Unit = {
+        Icon(imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+    },
 ) {
     ListItem(
         content = { Text(stringResource(option.titleRes)) },
         modifier = modifier,
         supportingContent = summaryRes?.let { { Text(stringResource(it)) } },
         leadingContent = { Icon(imageVector = option.icon, contentDescription = null) },
-        trailingContent = {
-            Icon(imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
-        },
+        trailingContent = trailingContent,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }

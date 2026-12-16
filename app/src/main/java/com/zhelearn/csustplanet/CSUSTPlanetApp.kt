@@ -84,6 +84,7 @@ import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
+import com.zhelearn.csustplanet.ui.appupdate.AppUpdateState
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.LoginViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -177,6 +178,9 @@ internal fun CSUSTPlanetApp(
     onThemeModeChange: (ThemeMode) -> Unit,
     themeSaveFailed: Boolean,
     onThemeSaveErrorShown: () -> Unit,
+    appUpdateState: AppUpdateState,
+    onCheckAppUpdate: () -> Unit,
+    onAppUpdateUpToDateNoticeShown: () -> Unit,
     widgetDestination: NavKey?,
     onWidgetDestinationOpened: () -> Unit,
 ) {
@@ -197,6 +201,12 @@ internal fun CSUSTPlanetApp(
         hostState = snackbarHostState,
         messageRes = R.string.profile_theme_save_error.takeIf { themeSaveFailed },
         onMessageShown = onThemeSaveErrorShown,
+    )
+    SnackbarMessage(
+        hostState = snackbarHostState,
+        message = stringResource(R.string.app_update_up_to_date, BuildConfig.VERSION_NAME)
+            .takeIf { appUpdateState.upToDateNotice },
+        onMessageShown = onAppUpdateUpToDateNoticeShown,
     )
 
     LaunchedEffect(useDrawer) { navigation.onLayoutChanged(useDrawer) }
@@ -223,6 +233,8 @@ internal fun CSUSTPlanetApp(
             showBottomBar = !useDrawer,
             unreadAnnouncements = unreadAnnouncements,
             authState = authState,
+            appUpdateState = appUpdateState,
+            onCheckAppUpdate = onCheckAppUpdate,
             announcementRepository = announcementRepository,
             overviewSettingsRepository = overviewSettingsRepository,
             courseScheduleRepository = courseScheduleRepository,
@@ -356,6 +368,8 @@ private fun MainScreen(
     showBottomBar: Boolean,
     unreadAnnouncements: Int,
     authState: AuthState,
+    appUpdateState: AppUpdateState,
+    onCheckAppUpdate: () -> Unit,
     announcementRepository: AnnouncementRepository,
     overviewSettingsRepository: OverviewSettingsRepository,
     courseScheduleRepository: CourseScheduleRepository,
@@ -421,6 +435,8 @@ private fun MainScreen(
             AppTab.Features -> FeaturesScreen(onOpenFeature = onOpenFeature, modifier = pageModifier)
             AppTab.Profile -> ProfileScreen(
                 authState = authState,
+                appUpdateState = appUpdateState,
+                onCheckAppUpdate = onCheckAppUpdate,
                 onOpenLogin = { onOpenFeature(LoginRoute) },
                 onOpenDetails = { onOpenFeature(ProfileDetailRoute) },
                 onOpenNetwork = { onOpenFeature(NetworkSettingsRoute) },
