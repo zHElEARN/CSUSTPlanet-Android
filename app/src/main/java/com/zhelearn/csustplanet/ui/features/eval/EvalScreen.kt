@@ -28,6 +28,7 @@ import com.zhelearn.csustplanet.ui.components.webview.*
 import java.io.IOException
 
 private const val bridgeName = "csustEvalBridge"
+private val allOrigins = setOf("*")
 private const val viewportScript = """
     var meta = document.createElement('meta');
     meta.name = 'viewport';
@@ -41,12 +42,11 @@ internal fun EvalScreen(state: EvalState, model: EvalViewModel, mode: Connection
     val controller = remember { WebViewController() }
     val context = LocalContext.current
     val url = remember(mode) { makeUrl(mode, ServiceDomain.EVAL, "/api/manage/cas/toUrl?type=pc").toUri() }
-    val origins = remember(url) { setOf("${url.scheme}://${url.authority}") }
-    val scripts = remember(origins) {
+    val scripts = remember {
         val source = context.assets.open("EvalAutofill.js").bufferedReader().use { it.readText() }
-        listOf(WebViewUserScript(viewportScript, origins), WebViewUserScript(source, origins))
+        listOf(WebViewUserScript(viewportScript, allOrigins), WebViewUserScript(source, allOrigins))
     }
-    val bridge = remember(model, origins) { WebViewMessageBridge(bridgeName, origins, model::onMessage, model::navigationStarted) }
+    val bridge = remember(model) { WebViewMessageBridge(bridgeName, allOrigins, model::onMessage, model::navigationStarted) }
     val host = remember { SnackbarHostState() }
     SnackbarMessage(host, state.success, model::clearSuccess)
     Scaffold(topBar = {
