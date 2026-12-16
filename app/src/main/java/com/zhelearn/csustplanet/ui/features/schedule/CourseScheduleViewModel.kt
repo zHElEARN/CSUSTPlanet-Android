@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
+import com.zhelearn.csustplanet.data.schedule.CourseScheduleDisplaySettings
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleData
 import com.zhelearn.csustplanet.data.schedule.ScheduleCalculations
@@ -30,7 +31,8 @@ internal data class ScheduleState(val weekCount: Int, val sectionTimes: List<Sec
     val customCourseIds: List<String> = emptyList(),
     val loading: Boolean = false, val semestersLoading: Boolean = false, val semesters: List<String> = emptyList(),
     val semesterChoice: String? = null, val selectedSemester: String? = null, val error: ErrorMessage? = null,
-    val selectedOccurrence: ScheduledOccurrence? = null) {
+    val selectedOccurrence: ScheduledOccurrence? = null,
+    val displaySettings: CourseScheduleDisplaySettings = CourseScheduleDisplaySettings.Default) {
     val isCustom: Boolean get() = customScheduleId != null
     fun customCourseIdFor(occurrence: ScheduledOccurrence): String? =
         customCourseIds.getOrNull(occurrence.courseIndex)
@@ -46,6 +48,11 @@ internal class CourseScheduleViewModel(private val repository: CourseScheduleRep
                 val first = !mutable.value.ready
                 applySchedule(active)
                 if (first && !active.isCustom) refresh(null)
+            }
+        }
+        viewModelScope.launch {
+            repository.displaySettings.settings.collect { displaySettings ->
+                mutable.update { it.copy(displaySettings = displaySettings) }
             }
         }
     }

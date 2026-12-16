@@ -70,6 +70,7 @@ internal class CourseScheduleRepository(context: Context, private val auth: Auth
     val customSchedules = CustomCourseScheduleStore(
         CustomCourseScheduleDatabase.build(context),
     )
+    val displaySettings = CourseScheduleDisplaySettingsStore(context)
 
     // Keep selection checks and deletion ordered across Room and DataStore.
     private val selectionMutex = Mutex()

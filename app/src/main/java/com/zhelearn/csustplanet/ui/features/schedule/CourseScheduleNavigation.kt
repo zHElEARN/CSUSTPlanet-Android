@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable internal data object CourseScheduleRoute : NavKey
 @Serializable internal data object CourseScheduleSettingsRoute : NavKey
+@Serializable internal data object CourseScheduleDisplaySettingsRoute : NavKey
 @Serializable internal data class CourseScheduleManageRoute(val scheduleId: String) : NavKey
 @Serializable internal data class CustomCourseDetailRoute(val scheduleId: String, val courseId: String) : NavKey
 @Serializable internal data class QuickAddCustomCourseRoute(
@@ -45,6 +46,7 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             onWeek = model::week,
             onErrorShown = model::clearError,
             onOpenSettings = { onOpen(CourseScheduleSettingsRoute) },
+            onOpenDisplaySettings = { onOpen(CourseScheduleDisplaySettingsRoute) },
             onQuickAddCourse = { scheduleId, day, startSection, endSection, week ->
                 onOpen(QuickAddCustomCourseRoute(scheduleId, day, startSection, endSection, week))
             },
@@ -67,6 +69,17 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             onCreate = model::create,
             onClearMessage = model::clearMessage,
             onClearFieldError = model::clearFieldError,
+        )
+    }
+    entry<CourseScheduleDisplaySettingsRoute> {
+        val model = viewModel { CourseScheduleDisplaySettingsViewModel(repository) }
+        val state by model.state.collectAsStateWithLifecycle()
+        CourseScheduleDisplaySettingsScreen(
+            state = state,
+            onBack = onBack,
+            onUpdate = model::update,
+            onReset = model::reset,
+            onClearError = model::clearError,
         )
     }
     entry<CourseScheduleManageRoute> { route ->

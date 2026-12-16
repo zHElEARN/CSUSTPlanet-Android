@@ -14,6 +14,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FindInPage
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
@@ -34,8 +36,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zhelearn.csustplanet.R
@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 
 internal typealias Occurrence = ScheduledOccurrence
 private data class EmptySlot(val week: Int, val day: Int, val section: Int)
-private val weekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
+internal val scheduleWeekdays = listOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
 private fun schoolToday() = LocalDate.now(ZoneId.of("Asia/Shanghai"))
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -64,6 +64,7 @@ internal fun CourseScheduleScreen(
     onWeek: (Int) -> Unit,
     onErrorShown: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDisplaySettings: () -> Unit,
     onQuickAddCourse: (scheduleId: String, day: Int, startSection: Int, endSection: Int, week: Int) -> Unit,
     onManageCourse: (scheduleId: String, courseId: String?) -> Unit,
     onSelectOccurrence: (Occurrence?) -> Unit,
@@ -87,9 +88,6 @@ internal fun CourseScheduleScreen(
                     if (state.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Outlined.Refresh, stringResource(R.string.course_schedule_refresh))
                 }
-                IconButton(onClick = { semesterSheet = true; onOpenSemesters() }, enabled = !state.loading) {
-                    Icon(Icons.Outlined.Tune, stringResource(R.string.course_schedule_choose_semester))
-                }
             }
             val customScheduleId = state.customScheduleId
             if (customScheduleId != null && state.schedule != null) {
@@ -101,9 +99,16 @@ internal fun CourseScheduleScreen(
                     Icon(Icons.Outlined.Add, stringResource(R.string.custom_schedule_add_course))
                 }
             }
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, stringResource(R.string.custom_schedule_settings))
-            }
+            CourseScheduleActionsMenu(
+                showChooseSemester = state.ready && !state.isCustom,
+                chooseSemesterEnabled = !state.loading,
+                onOpenSettings = onOpenSettings,
+                onOpenDisplaySettings = onOpenDisplaySettings,
+                onChooseSemester = {
+                    semesterSheet = true
+                    onOpenSemesters()
+                },
+            )
         }
     }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
         val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
@@ -234,6 +239,7 @@ private fun CourseScheduleBody(
                         schedule = schedule,
                         calculations = calculations,
                         sectionTimes = state.sectionTimes,
+                        displaySettings = state.displaySettings,
                         week = week,
                         selectedSlot = selectedSlot?.takeIf { it.week == week },
                         onSelect = onSelect,
@@ -298,10 +304,56 @@ private fun CourseScheduleInspector(
 }
 
 @Composable
+private fun CourseScheduleActionsMenu(
+    showChooseSemester: Boolean,
+    chooseSemesterEnabled: Boolean,
+    onOpenSettings: () -> Unit,
+    onOpenDisplaySettings: () -> Unit,
+    onChooseSemester: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.custom_schedule_more_actions))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.custom_schedule_settings)) },
+                leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onOpenSettings()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.course_schedule_display_settings)) },
+                leadingIcon = { Icon(Icons.Outlined.FormatSize, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onOpenDisplaySettings()
+                },
+            )
+            if (showChooseSemester) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.course_schedule_choose_semester)) },
+                    leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                    enabled = chooseSemesterEnabled,
+                    onClick = {
+                        expanded = false
+                        onChooseSemester()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ScheduleTable(
     schedule: CourseScheduleData,
     calculations: ScheduleCalculations,
     sectionTimes: List<SectionTime>,
+    displaySettings: CourseScheduleDisplaySettings,
     week: Int,
     selectedSlot: EmptySlot?,
     onSelect: (Occurrence) -> Unit,
@@ -315,7 +367,7 @@ private fun ScheduleTable(
     val courseColors = remember(schedule.courses) {
         courseColors(schedule.courses)
     }
-    val rowHeight = 60.dp
+    val rowHeight = displaySettings.sectionHeightDp.dp
     Column(Modifier.fillMaxSize().padding(horizontal = 5.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -326,7 +378,7 @@ private fun ScheduleTable(
                 val date = dates[index]
                 val isToday = isToday(date.atStartOfDay(schoolZone).toInstant())
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(weekdays[index], style = MaterialTheme.typography.labelSmall,
+                    Text(scheduleWeekdays[index], style = MaterialTheme.typography.labelSmall,
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(Modifier.size(26.dp).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                         Text("${date.dayOfMonth}", style = MaterialTheme.typography.labelLarge,
@@ -339,9 +391,9 @@ private fun ScheduleTable(
             Column(Modifier.width(34.dp)) {
                 sectionTimes.forEachIndexed { index, times ->
                     Column(Modifier.height(rowHeight).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("${index + 1}", style = MaterialTheme.typography.labelMedium)
-                        Text(times.start, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(times.end, fontSize = 8.sp, lineHeight = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${index + 1}", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                        Text(times.start, fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(times.end, fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -399,11 +451,15 @@ private fun ScheduleTable(
                             CourseScheduleConflictCard(group, onSelect, modifier)
                         } else {
                             val color = courseColors.getValue(first.course.name)
-                            Column(modifier.background(color, MaterialTheme.shapes.small).clickable { onSelect(first) }.padding(3.dp)) {
-                                Text(first.course.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
-                                first.session.classroom?.takeIf { it.isNotEmpty() }?.let { Text("@$it", color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                                first.course.teacher?.takeIf { it.isNotEmpty() }?.let { Text(it, color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                            }
+                            CourseScheduleCard(
+                                courseName = first.course.name,
+                                classroom = first.session.classroom,
+                                teacher = first.course.teacher,
+                                color = color,
+                                displaySettings = displaySettings,
+                                modifier = modifier,
+                                onClick = { onSelect(first) },
+                            )
                         }
                     }
                 }

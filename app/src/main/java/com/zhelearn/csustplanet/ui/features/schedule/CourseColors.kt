@@ -11,6 +11,8 @@ private val colors = listOf(
     0xffd99618, 0xff008e9b, 0xffe66f4a, 0xff008da8, 0xffc34a36,
 )
 
+internal fun coursePaletteColor(index: Int): Color = Color(colors[index.mod(colors.size)])
+
 internal fun courseColors(courses: List<ScheduleCourse>): Map<String, Color> =
     courses.map { it.name }.distinct().sorted()
-        .mapIndexed { index, name -> name to Color(colors[index % colors.size]) }.toMap()
+        .mapIndexed { index, name -> name to coursePaletteColor(index) }.toMap()
