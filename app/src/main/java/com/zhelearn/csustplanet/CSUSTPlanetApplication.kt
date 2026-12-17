@@ -45,6 +45,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+private const val CAMPUS_USER_AGENT =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36"
+
 class CSUSTPlanetApplication : Application() {
     internal val userPreferences by lazy { UserPreferencesRepository(this) }
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -57,7 +60,7 @@ class CSUSTPlanetApplication : Application() {
         }
     }
     private lateinit var connectionMode: ConnectionMode
-    private val networkSession by lazy { CsustSession() }
+    private val networkSession by lazy { CsustSession(userAgent = CAMPUS_USER_AGENT) }
     private val ssoHelper = lazy { SsoHelper(connectionMode, networkSession) }
     private val moocHelper = lazy { MoocHelper(connectionMode, networkSession) }
     private val educationHelper = lazy { EduHelper(connectionMode, networkSession) }
