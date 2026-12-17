@@ -6,6 +6,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +28,13 @@ import com.zhelearn.csustplanet.ui.components.SnackbarMessage
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode: ConnectionMode, onBack: () -> Unit) {
+internal fun LoginScreen(
+    state: AuthState,
+    model: LoginViewModel,
+    connectionMode: ConnectionMode,
+    onBack: () -> Unit,
+    onOpenHelp: () -> Unit,
+) {
     val pager = rememberPagerState(pageCount = { 2 })
     var webOpened by remember { mutableStateOf(false) }
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 1) webOpened = true }
@@ -49,7 +57,7 @@ internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode
                 }
             }
             HorizontalPager(state = pager, modifier = Modifier.weight(1f).clipToBounds(), beyondViewportPageCount = 1) { page ->
-                if (page == 0) AccountLoginContent(model, editable, canSubmit)
+                if (page == 0) AccountLoginContent(model, editable, canSubmit, onOpenHelp)
                 else if (webOpened && !model.loading) SsoBrowser(model.username, model.password, connectionMode, model::browserSuccess)
             }
         }
@@ -57,7 +65,7 @@ internal fun LoginScreen(state: AuthState, model: LoginViewModel, connectionMode
 }
 
 @Composable
-private fun AccountLoginContent(model: LoginViewModel, editable: Boolean, canSubmit: Boolean) {
+private fun AccountLoginContent(model: LoginViewModel, editable: Boolean, canSubmit: Boolean, onOpenHelp: () -> Unit) {
     var showPassword by remember { mutableStateOf(false) }
     var wasFocused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -87,6 +95,17 @@ private fun AccountLoginContent(model: LoginViewModel, editable: Boolean, canSub
             Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth()) {
                 if (model.submitting) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(22.dp), strokeWidth = 2.dp)
                 Text(stringResource(if (model.submitting) R.string.auth_signing_in else R.string.auth_sign_in))
+            }
+            TextButton(
+                onClick = { focus.clearFocus(); onOpenHelp() },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                )
+                Text(stringResource(R.string.auth_login_help_button))
             }
         }
     }

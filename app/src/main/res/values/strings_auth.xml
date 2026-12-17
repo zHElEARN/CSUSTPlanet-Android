@@ -17,9 +17,11 @@
     <string name="auth_navigate_back">返回</string>
     <string name="auth_cancel">取消</string>
     <string name="auth_confirm">确定</string>
-    <string name="auth_credential_notice">如果您不记得账号或密码，可以切换到“网页登录”尝试找回。
+    <string name="auth_credential_notice">请使用学校统一身份认证账号密码（非教务系统密码）。如果不记得密码，可以切换到“网页登录”尝试找回。
 
 账号密码将安全地保存在您的设备本地。当登录状态失效时，程序会自动帮您重新登录，无需反复手动输入。</string>
+    <string name="auth_login_help_title">账号与密码说明</string>
+    <string name="auth_login_help_button">登录不上？查看账号与密码说明</string>
     <string name="auth_captcha">验证码</string>
     <string name="auth_captcha_image">图形验证码</string>
     <string name="auth_captcha_required">统一身份认证需要验证码</string>

@@ -87,6 +87,7 @@ import com.zhelearn.csustplanet.data.profile.ProfileRepository
 import com.zhelearn.csustplanet.data.contributors.ContributorsRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.ui.appupdate.AppUpdateState
+import com.zhelearn.csustplanet.ui.auth.LoginHelpScreen
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
 import com.zhelearn.csustplanet.ui.auth.LoginViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -126,6 +127,9 @@ private fun navigationTransition(): ContentTransform =
 
 @Serializable
 internal data object LoginRoute : NavKey
+
+@Serializable
+internal data object LoginHelpRoute : NavKey
 
 @Serializable
 internal data object NetworkSettingsRoute : NavKey
@@ -278,8 +282,10 @@ internal fun CSUSTPlanetApp(
                             model = viewModel { LoginViewModel(auth) },
                             connectionMode = connectionMode,
                             onBack = { if (stack.lastOrNull() == LoginRoute) goBack() },
+                            onOpenHelp = { if (stack.lastOrNull() == LoginRoute) stack.add(LoginHelpRoute) },
                         )
                     }
+                    entry<LoginHelpRoute> { LoginHelpScreen(onBack = goBack) }
                     entry<NetworkSettingsRoute> {
                         val model = viewModel { NetworkSettingsViewModel(preferences) }
                         val state by model.state.collectAsStateWithLifecycle()
