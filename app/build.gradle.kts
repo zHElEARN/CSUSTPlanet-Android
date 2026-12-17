@@ -134,6 +134,7 @@ dependencies {
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
+    implementation("ovh.plrapps:mapcompose:3.2.8")
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.46.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }

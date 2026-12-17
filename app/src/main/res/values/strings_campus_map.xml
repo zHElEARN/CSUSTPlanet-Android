@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="campus_map_select_campus">切换校区</string>
+    <string name="campus_map_all_campuses">全部校区</string>
+    <string name="campus_map_switch_layer">切换底图</string>
+    <string name="campus_map_layer_amap_standard">高德地图</string>
+    <string name="campus_map_layer_amap_satellite">高德卫星图</string>
+    <string name="campus_map_layer_tencent">腾讯地图</string>
+    <string name="campus_map_online_map">在线地图</string>
+    <string name="campus_map_more_actions">更多操作</string>
+    <string name="campus_map_toggle_list">建筑列表</string>
+    <string name="campus_map_loading">加载中…</string>
+    <string name="campus_map_search_placeholder">搜索建筑、地点…</string>
+    <string name="campus_map_category_all">全部</string>
+    <string name="campus_map_no_search_results">未找到与“%1$s”相关的地点</string>
+    <string name="campus_map_empty_buildings">暂无建筑数据</string>
+    <string name="campus_map_load_error">加载校园地图数据失败</string>
+    <string name="campus_map_building_subtitle">%1$s校区 · %2$s</string>
+</resources>
