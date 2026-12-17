@@ -30,6 +30,7 @@ import com.zhelearn.csustplanet.data.schedule.ScheduleEventRepository
 import com.zhelearn.csustplanet.data.electricity.ElectricityRepository
 import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRepository
+import com.zhelearn.csustplanet.data.contributors.ContributorsRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
 import com.zhelearn.csustplanet.widget.chaoxing.updateChaoxingAssignmentsWidgets
@@ -89,6 +90,7 @@ class CSUSTPlanetApplication : Application() {
     }
     internal val profileRepository by lazy { ProfileRepository(authRepository, ssoHelper, educationHelper, moocHelper) }
     internal val licensesRepository by lazy { OpenSourceLicensesRepository(this) }
+    internal val contributorsRepository by lazy { ContributorsRepository(this) }
     internal val gradeRepository by lazy {
         GradeRepository(this, authRepository, educationHelper) {
             applicationScope.launch { updateGradeAnalysisWidgets(this@CSUSTPlanetApplication) }.join()

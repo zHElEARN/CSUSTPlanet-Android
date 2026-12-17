@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,7 +48,7 @@ import com.zhelearn.csustplanet.ui.components.centeredContentWidth
 import java.io.IOException
 
 @Composable
-internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
+internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit, onOpenContributors: () -> Unit) {
     val context = LocalContext.current
     val hdrImage = remember(context) {
         context.assets.open("about_icon_hdr.jpg").use { BitmapFactory.decodeStream(it) }
@@ -103,10 +104,17 @@ internal fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
                 Text(stringResource(R.string.about_more), Modifier.padding(horizontal = 4.dp),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLicenses),
-                        content = { Text(stringResource(R.string.about_open_source)) },
-                        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                    Column {
+                        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLicenses),
+                            content = { Text(stringResource(R.string.about_open_source)) },
+                            trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenContributors),
+                            content = { Text(stringResource(R.string.about_contributors)) },
+                            trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                    }
                 }
             }
         }

@@ -84,6 +84,7 @@ import com.zhelearn.csustplanet.data.exams.ExamScheduleRepository
 import com.zhelearn.csustplanet.data.grades.GradeRecord
 import com.zhelearn.csustplanet.data.grades.GradeRepository
 import com.zhelearn.csustplanet.data.profile.ProfileRepository
+import com.zhelearn.csustplanet.data.contributors.ContributorsRepository
 import com.zhelearn.csustplanet.data.licenses.OpenSourceLicensesRepository
 import com.zhelearn.csustplanet.ui.appupdate.AppUpdateState
 import com.zhelearn.csustplanet.ui.auth.LoginScreen
@@ -162,6 +163,7 @@ internal fun CSUSTPlanetApp(
     gradeRepository: GradeRepository,
     profileRepository: ProfileRepository,
     licensesRepository: OpenSourceLicensesRepository,
+    contributorsRepository: ContributorsRepository,
     courseScheduleRepository: CourseScheduleRepository,
     scheduleEventRepository: ScheduleEventRepository,
     scheduleNotificationCoordinator: ScheduleNotificationCoordinator,
@@ -259,7 +261,7 @@ internal fun CSUSTPlanetApp(
         key(root.toString()) {
             val provider = remember(
                 navigation, auth, connectionMode, preferences, announcementRepository,
-                overviewSettingsRepository, licensesRepository, profileRepository, gradeRepository,
+                overviewSettingsRepository, licensesRepository, contributorsRepository, profileRepository, gradeRepository,
                 courseScheduleRepository, scheduleNotificationCoordinator, courseLiveUpdateCoordinator,
                 electricityRepository,
                 examScheduleRepository, physicsRepository, classroomRepository,
@@ -290,7 +292,7 @@ internal fun CSUSTPlanetApp(
                         })
                     }
                     entry<FeedbackSurveyRoute> { FeedbackSurveyScreen(onBack = goBack) }
-                    aboutEntries(licensesRepository, stack, goBack)
+                    aboutEntries(licensesRepository, contributorsRepository, stack, goBack)
                     entry<UserAgreementRoute> { UserAgreementScreen(onBack = goBack) }
                     entry<ProfileDetailRoute> {
                         val model = viewModel { ProfileDetailViewModel(profileRepository) }
