@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.calendar.SystemCalendarException
 import com.zhelearn.csustplanet.data.calendar.SystemCalendarExporter
-import com.zhelearn.csustplanet.data.calendar.SystemCalendarIssue
+import com.zhelearn.csustplanet.data.calendar.errorMessageRes
 import com.zhelearn.csustplanet.data.schedule.ActiveCourseSchedule
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleDisplaySettings
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
@@ -172,12 +172,7 @@ internal class CourseScheduleViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SystemCalendarException) {
-                val fallbackRes = when (e.issue) {
-                    SystemCalendarIssue.PermissionDenied -> R.string.course_schedule_calendar_permission_denied_message
-                    SystemCalendarIssue.CalendarCreationFailed -> R.string.course_schedule_calendar_create_failed
-                    SystemCalendarIssue.WriteFailed -> R.string.course_schedule_calendar_export_failed
-                }
-                mutable.update { it.copy(error = ErrorMessage(null, fallbackRes)) }
+                mutable.update { it.copy(error = ErrorMessage(null, e.issue.errorMessageRes())) }
             } catch (e: Exception) {
                 mutable.update { it.copy(error = e.toErrorMessage(R.string.course_schedule_calendar_export_failed)) }
             } finally {

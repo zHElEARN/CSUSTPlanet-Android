@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,11 +42,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.calendar.SystemCalendarPermissions
-import com.zhelearn.csustplanet.data.notification.NotificationPermissionHelper
 import com.zhelearn.csustplanet.data.notification.ReminderLeadTime
+import com.zhelearn.csustplanet.ui.components.CalendarPermissionDeniedDialog
 import com.zhelearn.csustplanet.ui.profile.notification.ReminderLeadTimeCustomDialog
 import com.zhelearn.csustplanet.ui.profile.notification.ReminderLeadTimeSelectorRow
-import kotlinx.coroutines.launch
 
 private val calendarReminderMaxLeadTime = ReminderLeadTime.days(1)
 private val calendarReminderPresets = listOf(
@@ -74,8 +71,6 @@ internal fun CourseScheduleCalendarExportSheet(
     onExport: (List<Int>) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val openSettingsError = stringResource(R.string.notification_open_settings_error)
 
     var firstEnabled by rememberSaveable { mutableStateOf(true) }
     var firstMinutes by rememberSaveable { mutableIntStateOf(10) }
@@ -219,27 +214,9 @@ internal fun CourseScheduleCalendarExportSheet(
     }
 
     if (showPermissionDeniedDialog) {
-        AlertDialog(
-            onDismissRequest = { showPermissionDeniedDialog = false },
-            title = { Text(stringResource(R.string.course_schedule_calendar_permission_denied_title)) },
-            text = { Text(stringResource(R.string.course_schedule_calendar_permission_denied_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPermissionDeniedDialog = false
-                        if (!NotificationPermissionHelper.openAppDetailsSettings(context)) {
-                            scope.launch { snackbarHost.showSnackbar(openSettingsError) }
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.schedule_notification_go_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPermissionDeniedDialog = false }) {
-                    Text(stringResource(R.string.custom_schedule_cancel))
-                }
-            },
+        CalendarPermissionDeniedDialog(
+            snackbarHost = snackbarHost,
+            onDismiss = { showPermissionDeniedDialog = false },
         )
     }
 }

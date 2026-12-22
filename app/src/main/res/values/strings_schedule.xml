@@ -108,7 +108,7 @@
     <string name="course_schedule_calendar_permission_denied_title">日历权限未开启</string>
     <string name="course_schedule_calendar_permission_denied_message">日历权限被拒绝，请在系统设置开启权限。</string>
     <string name="course_schedule_calendar_no_events">没有可导出的日历事件。</string>
-    <string name="course_schedule_calendar_create_failed">无法创建本地课表日历，请重试。</string>
+    <string name="course_schedule_calendar_create_failed">无法创建本地日历，请重试。</string>
     <string name="course_schedule_calendar_export_failed">添加到系统日历失败，请重试。</string>
     <string name="course_schedule_calendar_export_success">课表已成功添加到日历</string>
     <string name="course_schedule_calendar_suffix">课表</string>

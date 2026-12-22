@@ -19,4 +19,10 @@
     <string name="exam_schedule_admission_ticket">准考证：%1$s</string>
     <string name="exam_schedule_query_error">无法获取考试安排，请刷新重试</string>
     <string name="exam_schedule_semesters_error">无法获取学期列表，请刷新重试</string>
+    <string name="exam_schedule_export_calendar">全部添加到日历</string>
+    <string name="exam_schedule_calendar_suffix">考试</string>
+    <string name="exam_schedule_calendar_event_title">考试：%1$s</string>
+    <string name="exam_schedule_calendar_note_teacher">课程老师：%1$s</string>
+    <string name="exam_schedule_calendar_export_success">全部添加到日历成功</string>
+    <string name="exam_schedule_calendar_no_events">没有可导出的日历事件。</string>
 </resources>

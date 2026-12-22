@@ -1,15 +1,20 @@
 package com.zhelearn.csustplanet.ui.features.exams
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -22,10 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustkit.SemesterType
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarPermissions
+import com.zhelearn.csustplanet.ui.components.CalendarPermissionDeniedDialog
 import com.zhelearn.csustplanet.ui.components.CenteredLoadingIndicator
 import com.zhelearn.csustplanet.ui.components.EmptyState
 import com.zhelearn.csustplanet.ui.components.PageTopAppBar
@@ -43,12 +51,26 @@ internal fun ExamScheduleScreen(
     onRefreshSemesters: () -> Unit,
     onSelectSemester: (String?) -> Unit,
     onSelectType: (SemesterType?) -> Unit,
+    onExportToCalendar: () -> Unit,
     onErrorShown: () -> Unit,
+    onNoticeShown: () -> Unit,
 ) {
+    val context = LocalContext.current
     val exams = state.exams.orEmpty()
     var showFilter by rememberSaveable { mutableStateOf(false) }
+    var showPermissionDeniedDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHost = remember { SnackbarHostState() }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (SystemCalendarPermissions.isGranted(context)) {
+            onExportToCalendar()
+        } else {
+            showPermissionDeniedDialog = true
+        }
+    }
     SnackbarMessage(snackbarHost, state.error, onErrorShown)
+    SnackbarMessage(snackbarHost, state.noticeRes, onNoticeShown)
 
     Scaffold(
         topBar = {
@@ -68,6 +90,25 @@ internal fun ExamScheduleScreen(
                         Icons.Outlined.Tune,
                         contentDescription = stringResource(R.string.exam_schedule_filter),
                     )
+                }
+                IconButton(
+                    onClick = {
+                        if (SystemCalendarPermissions.isGranted(context)) {
+                            onExportToCalendar()
+                        } else {
+                            permissionLauncher.launch(SystemCalendarPermissions.required)
+                        }
+                    },
+                    enabled = exams.isNotEmpty() && !state.isLoadingExams && !state.isExportingCalendar,
+                ) {
+                    if (state.isExportingCalendar) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            Icons.Outlined.EditCalendar,
+                            contentDescription = stringResource(R.string.exam_schedule_export_calendar),
+                        )
+                    }
                 }
             }
         },
@@ -113,6 +154,13 @@ internal fun ExamScheduleScreen(
             onRefreshSemesters = onRefreshSemesters,
             onSelectSemester = onSelectSemester,
             onSelectType = onSelectType,
+        )
+    }
+
+    if (showPermissionDeniedDialog) {
+        CalendarPermissionDeniedDialog(
+            snackbarHost = snackbarHost,
+            onDismiss = { showPermissionDeniedDialog = false },
         )
     }
 }

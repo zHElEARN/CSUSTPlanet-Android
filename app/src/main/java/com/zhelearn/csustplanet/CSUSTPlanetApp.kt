@@ -311,7 +311,7 @@ internal fun CSUSTPlanetApp(
                     gradeEntries(gradeRepository, stack, goBack)
                     courseScheduleEntries(courseScheduleRepository, systemCalendarExporter, stack, goBack)
                     electricityEntries(electricityRepository, goBack) { stack.add(it) }
-                    examScheduleEntry(examScheduleRepository, goBack)
+                    examScheduleEntry(examScheduleRepository, systemCalendarExporter, goBack)
                     examQueryEntry(goBack)
                     campusMapEntries(campusMapRepository, stack, goBack)
                     webVpnConverterEntry(goBack)

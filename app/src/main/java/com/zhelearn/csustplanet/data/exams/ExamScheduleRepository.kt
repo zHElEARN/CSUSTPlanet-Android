@@ -8,11 +8,15 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zhelearn.csustkit.EduHelperInterface
 import com.zhelearn.csustkit.ExamScheduleQuery
 import com.zhelearn.csustkit.SemesterOptions
+import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.cache.Cached
 import com.zhelearn.csustplanet.data.cache.observeCached
 import com.zhelearn.csustplanet.data.cache.writeCached
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarEventDraft
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarExporter
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -77,4 +81,22 @@ internal class ExamScheduleRepository(
         cache.writeCached(examsKey, exams)
         exams
     }
+}
+
+internal suspend fun SystemCalendarExporter.exportExamSchedule(exams: List<ExamRecord>) {
+    val drafts = exams
+        .filter { it.endsAtMillis >= it.startsAtMillis }
+        .map { exam ->
+            SystemCalendarEventDraft(
+                title = string(R.string.exam_schedule_calendar_event_title, exam.courseName),
+                start = Instant.ofEpochMilli(exam.startsAtMillis),
+                end = Instant.ofEpochMilli(exam.endsAtMillis),
+                description = string(R.string.exam_schedule_calendar_note_teacher, exam.teacher),
+                location = exam.examRoom.takeIf { it.isNotBlank() },
+            )
+        }
+    addEvents(
+        drafts = drafts,
+        suffix = string(R.string.exam_schedule_calendar_suffix),
+    )
 }

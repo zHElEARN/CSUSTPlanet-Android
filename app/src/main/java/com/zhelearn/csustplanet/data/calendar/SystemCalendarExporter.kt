@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.CalendarContract
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import com.zhelearn.csustplanet.R
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,13 @@ internal enum class SystemCalendarIssue {
     PermissionDenied,
     CalendarCreationFailed,
     WriteFailed,
+}
+
+@StringRes
+internal fun SystemCalendarIssue.errorMessageRes(): Int = when (this) {
+    SystemCalendarIssue.PermissionDenied -> R.string.course_schedule_calendar_permission_denied_message
+    SystemCalendarIssue.CalendarCreationFailed -> R.string.course_schedule_calendar_create_failed
+    SystemCalendarIssue.WriteFailed -> R.string.course_schedule_calendar_export_failed
 }
 
 internal class SystemCalendarException(
@@ -63,7 +71,9 @@ internal class SystemCalendarExporter(context: Context) {
         withContext(Dispatchers.IO) {
             requirePermission()
             val calendarId = getOrCreateLocalCalendar(suffix)
-            val newDrafts = drafts.filterNot { eventExists(calendarId, it) }
+            val newDrafts = drafts
+                .distinctBy { Triple(it.title, it.start, it.end) }
+                .filterNot { eventExists(calendarId, it) }
             insertEventsInBatches(calendarId, newDrafts)
         }
     }
