@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarExporter
 import com.zhelearn.csustplanet.data.schedule.CourseScheduleRepository
 import com.zhelearn.csustplanet.data.schedule.schoolWeekCount
 import kotlinx.serialization.Serializable
@@ -25,6 +26,7 @@ import kotlinx.serialization.Serializable
 
 internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
     repository: CourseScheduleRepository,
+    calendarExporter: SystemCalendarExporter,
     backStack: NavBackStack<NavKey>,
     onBack: () -> Unit,
 ) {
@@ -33,7 +35,7 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
         if (backStack.lastOrNull() == route) onBack()
     }
     entry<CourseScheduleRoute> {
-        val model = viewModel { CourseScheduleViewModel(repository) }
+        val model = viewModel { CourseScheduleViewModel(repository, calendarExporter) }
         val state by model.state.collectAsStateWithLifecycle()
         CourseScheduleScreen(
             state = state,
@@ -45,6 +47,10 @@ internal fun EntryProviderScope<NavKey>.courseScheduleEntries(
             onApplySemester = { model.refresh(state.semesterChoice) },
             onWeek = model::week,
             onErrorShown = model::clearError,
+            onNoticeShown = model::clearNotice,
+            onOpenCalendarExport = model::openCalendarExportSheet,
+            onDismissCalendarExport = model::dismissCalendarExportSheet,
+            onExportToCalendar = model::exportToCalendar,
             onOpenSettings = { onOpen(CourseScheduleSettingsRoute) },
             onOpenDisplaySettings = { onOpen(CourseScheduleDisplaySettingsRoute) },
             onQuickAddCourse = { scheduleId, day, startSection, endSection, week ->

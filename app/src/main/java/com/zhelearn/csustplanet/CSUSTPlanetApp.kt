@@ -58,6 +58,7 @@ import com.zhelearn.csustplanet.data.auth.AuthState
 import com.zhelearn.csustplanet.data.chaoxing.ChaoxingAssignmentsRepository
 import com.zhelearn.csustplanet.data.mooc.MoocRepository
 import com.zhelearn.csustplanet.data.calendar.SchoolCalendarRepository
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarExporter
 import com.zhelearn.csustplanet.data.campusmap.CampusMapRepository
 import com.zhelearn.csustplanet.data.physics.PhysicsRepository
 import com.zhelearn.csustplanet.ui.features.physics.physicsEntries
@@ -177,6 +178,7 @@ internal fun CSUSTPlanetApp(
     chaoxingAssignmentsRepository: ChaoxingAssignmentsRepository,
     moocRepository: MoocRepository,
     schoolCalendarRepository: SchoolCalendarRepository,
+    systemCalendarExporter: SystemCalendarExporter,
     campusMapRepository: CampusMapRepository,
     announcementRepository: AnnouncementRepository,
     overviewSettingsRepository: OverviewSettingsRepository,
@@ -269,7 +271,7 @@ internal fun CSUSTPlanetApp(
                 courseScheduleRepository, scheduleNotificationCoordinator, courseLiveUpdateCoordinator,
                 electricityRepository,
                 examScheduleRepository, physicsRepository, classroomRepository,
-                schoolCalendarRepository, campusMapRepository, moocRepository, chaoxingAssignmentsRepository,
+                schoolCalendarRepository, systemCalendarExporter, campusMapRepository, moocRepository, chaoxingAssignmentsRepository,
             ) {
                 val goBack = { navigation.goBack(root, drawerVisible) }
                 val provideEntry = entryProvider<NavKey> {
@@ -307,7 +309,7 @@ internal fun CSUSTPlanetApp(
                             { model.refreshEducation() }, { model.refreshMooc() }, model::clearError)
                     }
                     gradeEntries(gradeRepository, stack, goBack)
-                    courseScheduleEntries(courseScheduleRepository, stack, goBack)
+                    courseScheduleEntries(courseScheduleRepository, systemCalendarExporter, stack, goBack)
                     electricityEntries(electricityRepository, goBack) { stack.add(it) }
                     examScheduleEntry(examScheduleRepository, goBack)
                     examQueryEntry(goBack)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FindInPage
@@ -63,6 +64,10 @@ internal fun CourseScheduleScreen(
     onApplySemester: () -> Unit,
     onWeek: (Int) -> Unit,
     onErrorShown: () -> Unit,
+    onNoticeShown: () -> Unit,
+    onOpenCalendarExport: () -> Unit,
+    onDismissCalendarExport: () -> Unit,
+    onExportToCalendar: (List<Int>) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDisplaySettings: () -> Unit,
     onQuickAddCourse: (scheduleId: String, day: Int, startSection: Int, endSection: Int, week: Int) -> Unit,
@@ -78,6 +83,7 @@ internal fun CourseScheduleScreen(
         if (selectedSlot?.week != state.week) selectedSlot = null
     }
     SnackbarMessage(snack, state.error, onErrorShown)
+    SnackbarMessage(snack, state.noticeRes, onNoticeShown)
     Scaffold(topBar = {
         val subtitle = if (state.isCustom) state.scheduleName else state.selectedSemester?.let {
             stringResource(R.string.course_schedule_semester_title, it)
@@ -100,17 +106,18 @@ internal fun CourseScheduleScreen(
                 }
             }
             CourseScheduleActionsMenu(
-                showChooseSemester = state.ready && !state.isCustom,
-                chooseSemesterEnabled = !state.loading,
+                showSchoolActions = state.ready && !state.isCustom,
+                schoolActionsEnabled = !state.loading,
                 onOpenSettings = onOpenSettings,
                 onOpenDisplaySettings = onOpenDisplaySettings,
                 onChooseSemester = {
                     semesterSheet = true
                     onOpenSemesters()
                 },
+                onOpenCalendarExport = onOpenCalendarExport,
             )
         }
-    }, snackbarHost = { if (!semesterSheet) SnackbarHost(snack) }) { padding ->
+    }, snackbarHost = { if (!semesterSheet && !state.calendarExportSheetVisible) SnackbarHost(snack) }) { padding ->
         val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
         val showInspector = LocalWindowInfo.current.containerDpSize.width >= 1000.dp
         val manageSelectedOccurrence: (() -> Unit)? = state.customScheduleId?.let { scheduleId ->
@@ -190,6 +197,14 @@ internal fun CourseScheduleScreen(
             semesterSheet = false
             onApplySemester()
         }
+    }
+    if (state.calendarExportSheetVisible) {
+        CourseScheduleCalendarExportSheet(
+            isExporting = state.exportingCalendar,
+            snackbarHost = snack,
+            onDismiss = onDismissCalendarExport,
+            onExport = onExportToCalendar,
+        )
     }
 }
 
@@ -305,11 +320,12 @@ private fun CourseScheduleInspector(
 
 @Composable
 private fun CourseScheduleActionsMenu(
-    showChooseSemester: Boolean,
-    chooseSemesterEnabled: Boolean,
+    showSchoolActions: Boolean,
+    schoolActionsEnabled: Boolean,
     onOpenSettings: () -> Unit,
     onOpenDisplaySettings: () -> Unit,
     onChooseSemester: () -> Unit,
+    onOpenCalendarExport: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -333,14 +349,23 @@ private fun CourseScheduleActionsMenu(
                     onOpenDisplaySettings()
                 },
             )
-            if (showChooseSemester) {
+            if (showSchoolActions) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.course_schedule_choose_semester)) },
                     leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
-                    enabled = chooseSemesterEnabled,
+                    enabled = schoolActionsEnabled,
                     onClick = {
                         expanded = false
                         onChooseSemester()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.course_schedule_export_calendar)) },
+                    leadingIcon = { Icon(Icons.Outlined.EditCalendar, contentDescription = null) },
+                    enabled = schoolActionsEnabled,
+                    onClick = {
+                        expanded = false
+                        onOpenCalendarExport()
                     },
                 )
             }

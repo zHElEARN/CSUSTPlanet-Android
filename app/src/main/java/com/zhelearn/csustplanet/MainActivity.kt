@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
                         overviewSettingsRepository = planetApplication.overviewSettingsRepository,
                         announcementRepository = planetApplication.announcementRepository,
                         schoolCalendarRepository = planetApplication.schoolCalendarRepository,
+                        systemCalendarExporter = planetApplication.systemCalendarExporter,
                         campusMapRepository = planetApplication.campusMapRepository,
                         moocRepository = planetApplication.moocRepository,
                         chaoxingAssignmentsRepository = planetApplication.chaoxingAssignmentsRepository,

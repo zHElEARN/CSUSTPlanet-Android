@@ -18,15 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -369,8 +362,6 @@ private fun ScheduleKindRuleCard(
     onSelectLeadTime: (ReminderLeadTime) -> Unit,
     onOpenCustomPicker: () -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -398,78 +389,13 @@ private fun ScheduleKindRuleCard(
             AnimatedVisibility(visible = rule.isEnabled) {
                 Column {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { menuExpanded = true }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.schedule_notification_lead_time),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Box {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = reminderLeadTimeText(rule.leadTime),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Icon(
-                                    imageVector = Icons.Outlined.UnfoldMore,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-
-                            DropdownMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false },
-                            ) {
-                                ScheduleNotificationRule.leadTimePresets.forEach { preset ->
-                                    val selected = preset == rule.leadTime
-                                    DropdownMenuItem(
-                                        text = { Text(reminderLeadTimeText(preset)) },
-                                        trailingIcon = if (selected) {
-                                            { Icon(Icons.Outlined.Check, contentDescription = null) }
-                                        } else null,
-                                        onClick = {
-                                            menuExpanded = false
-                                            onSelectLeadTime(preset)
-                                        },
-                                    )
-                                }
-
-                                if (rule.leadTime !in ScheduleNotificationRule.leadTimePresets) {
-                                    HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = { Text(reminderLeadTimeText(rule.leadTime)) },
-                                        trailingIcon = { Icon(Icons.Outlined.Check, contentDescription = null) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onOpenCustomPicker()
-                                        },
-                                    )
-                                }
-
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.schedule_notification_custom_menu)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onOpenCustomPicker()
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    ReminderLeadTimeSelectorRow(
+                        label = stringResource(R.string.schedule_notification_lead_time),
+                        leadTime = rule.leadTime,
+                        presets = ScheduleNotificationRule.leadTimePresets,
+                        onSelectLeadTime = onSelectLeadTime,
+                        onOpenCustomPicker = onOpenCustomPicker,
+                    )
                 }
             }
         }
