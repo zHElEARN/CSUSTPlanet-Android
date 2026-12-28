@@ -18,7 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zhelearn.csustplanet.R
+import com.zhelearn.csustplanet.data.physics.PhysicsCourse
 import com.zhelearn.csustplanet.ui.components.*
+import java.time.Instant
 
 @Composable
 private fun PhysicsListFrame(title: String, subtitle: String, isEmpty: Boolean, loading: Boolean, message: String?,
@@ -44,7 +46,11 @@ private fun PhysicsListFrame(title: String, subtitle: String, isEmpty: Boolean, 
 
 @Composable
 internal fun PhysicsScheduleScreen(state: PhysicsScheduleState, onBack: () -> Unit, refresh: () -> Unit, clear: () -> Unit, login: () -> Unit) {
-    val courses = state.cache?.value.orEmpty()
+    val now = Instant.now().toEpochMilli()
+    val courses = state.cache?.value.orEmpty().let { list ->
+        val (finished, upcoming) = list.partition { it.end < now }
+        upcoming.sortedBy(PhysicsCourse::start) + finished.sortedBy(PhysicsCourse::start)
+    }
     PhysicsListFrame(stringResource(R.string.physics_schedule_title), stringResource(R.string.physics_schedule_count, courses.size),
         state.cache == null, state.loading, state.message, onBack, refresh, clear, login) {
         if (courses.isEmpty()) item { EmptyState(stringResource(R.string.physics_schedule_empty), stringResource(R.string.physics_schedule_empty_description), Modifier.fillParentMaxSize()) }
