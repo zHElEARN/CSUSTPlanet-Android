@@ -25,4 +25,10 @@
     <string name="physics_operation">操作</string>
     <string name="physics_report">报告</string>
     <string name="physics_total">总成绩</string>
+    <string name="physics_export_calendar">全部添加到日历</string>
+    <string name="physics_calendar_suffix">大物实验</string>
+    <string name="physics_calendar_event_title">大物实验：%1$s</string>
+    <string name="physics_calendar_note_teacher">任课教师：%1$s</string>
+    <string name="physics_calendar_no_events">没有可导出的日历事件。</string>
+    <string name="physics_calendar_export_success">全部添加到日历成功</string>
 </resources>

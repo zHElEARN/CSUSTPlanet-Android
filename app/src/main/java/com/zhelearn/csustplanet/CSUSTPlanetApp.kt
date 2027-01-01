@@ -317,7 +317,7 @@ internal fun CSUSTPlanetApp(
                     webVpnConverterEntry(goBack)
                     electricityRechargeEntry(auth, { authState.account != null }, connectionMode, goBack)
                     evalEntry(auth, connectionMode, goBack)
-                    physicsEntries(physicsRepository, stack, goBack)
+                    physicsEntries(physicsRepository, systemCalendarExporter, stack, goBack)
                     classroomEntry(classroomRepository, courseScheduleRepository, goBack)
                     schoolCalendarEntries(schoolCalendarRepository, stack, goBack)
                     moocEntries(moocRepository, auth, connectionMode, stack, goBack)

@@ -10,6 +10,7 @@ import com.zhelearn.csustkit.ConnectionMode
 import com.zhelearn.csustkit.CsustSession
 import com.zhelearn.csustkit.PhysicsExperimentHelper
 import com.zhelearn.csustkit.PhysicsExperimentHelperInterface
+import com.zhelearn.csustplanet.R
 import com.zhelearn.csustplanet.data.auth.AccountCredentials
 import com.zhelearn.csustplanet.data.auth.AuthRepository
 import com.zhelearn.csustplanet.data.auth.EncryptedSessionStore
@@ -18,7 +19,10 @@ import com.zhelearn.csustplanet.data.cache.Cached
 import com.zhelearn.csustplanet.data.cache.cacheKey
 import com.zhelearn.csustplanet.data.cache.observeCached
 import com.zhelearn.csustplanet.data.cache.writeCached
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarEventDraft
+import com.zhelearn.csustplanet.data.calendar.SystemCalendarExporter
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -68,4 +72,27 @@ internal class PhysicsRepository(context: Context, private val mode: () -> Conne
     suspend fun grades(): List<PhysicsGrade> = (helper ?: throw PhysicsNotLoggedIn()).getCourseGrades().map {
         PhysicsGrade(it.courseCode, it.courseName, it.itemName, it.previewGrade, it.operationGrade, it.reportGrade, it.totalGrade)
     }
+}
+
+internal suspend fun SystemCalendarExporter.exportPhysicsSchedule(courses: List<PhysicsCourse>) {
+    val drafts = courses
+        .filter { it.end >= it.start }
+        .map { course ->
+            val noteParts = buildList {
+                if (course.teacher.isNotBlank()) add(string(R.string.physics_calendar_note_teacher, course.teacher))
+                if (course.batch.isNotBlank()) add(string(R.string.physics_batch, course.batch))
+                if (course.hours > 0L) add(string(R.string.physics_hours, course.hours))
+            }
+            SystemCalendarEventDraft(
+                title = string(R.string.physics_calendar_event_title, course.name),
+                start = Instant.ofEpochMilli(course.start),
+                end = Instant.ofEpochMilli(course.end),
+                description = noteParts.joinToString("\n").takeIf { it.isNotBlank() },
+                location = course.location.takeIf { it.isNotBlank() },
+            )
+        }
+    addEvents(
+        drafts = drafts,
+        suffix = string(R.string.physics_calendar_suffix),
+    )
 }
